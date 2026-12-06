@@ -12,11 +12,9 @@ with pkgs;
   go
   git-credential-manager
   nodejs
-  nodePackages.vercel
   yarn
   pnpm
   bun
-  wrangler
   ngrok
   python3
   gnome-tweaks
