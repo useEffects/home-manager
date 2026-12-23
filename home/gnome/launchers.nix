@@ -33,6 +33,14 @@ in
 {
   home.packages = [ pkgs.gnome-console ];
 
+  dconf.settings."org/gnome/shell".favorite-apps = [
+    "code.desktop"
+    "kitty.desktop"
+    "firefox.desktop"
+    "github-copilot-desktop.desktop"
+    "org.gnome.Nautilus.desktop"
+  ];
+
   xdg.dataFile.applications = {
     source = entries;
     recursive = true;
