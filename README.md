@@ -14,6 +14,12 @@ settings to both hosts. `appearance/` shares Catppuccin and fonts (Inter and
 CaskaydiaCove Nerd Font Mono). `users/aprilia/` defines the account name and home.
 `hosts/` keeps only machine-specific hardware, boot settings and migration data.
 
+NixOS installs the upstream Catppuccin GTK 3 and GTK 4 stylesheets in the
+system theme path and defaults to Mocha without locking the user's theme.
+Home Manager applies the full GTK stylesheet per user and adds the official
+palette colors for libadwaita widgets. GNOME Shell and Qt use their own
+stylesheets and palettes rather than GTK CSS.
+
 Home Manager and the main nixpkgs input are locked together. The legacy input
 keeps Vercel and Neofetch available. Neither shared profile installs Slack or
 TeX Live. The system input pins the Lenovo's current NixOS revision separately.
@@ -35,16 +41,20 @@ below. Before switching an existing
 desktop with unmanaged Firefox profiles, set `profiles.default.path` to the
 existing profile directory in the host module. Fully quit
 and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
-version-pinned, signed Mozilla Add-ons packages in the Nix store. Firefox
-doesn't need to download them at startup. The Lenovo's Firefox registry and
-browsing data are not replaced. Select the
+version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
+browser includes these bundles even on systems whose OS policy overrides the
+package policy. The Lenovo's original Firefox registry and browsing data are
+not replaced. Select the
 websites you want from the [official Catppuccin userstyles](https://github.com/catppuccin/userstyles)
 in Stylus.
 
-Log out and back in to start GNOME Shell with its extensions. Copilot Desktop
-has a built-in **Catppuccin Mocha** theme under **Settings → Themes**; Home
-Manager does not overwrite the app's private preference database.
-Console uses Zsh and a native Mocha terminal palette, independently of the
+Log out and back in for newly installed GNOME Shell extensions. Home Manager
+keeps Copilot CLI settings writable, silences its beeps, and lets it use the
+terminal palette. `COPILOT_TELEMETRY_DISABLED` opts out of Copilot-owned CLI
+telemetry; it does not disable server-side telemetry or separately configured
+OpenTelemetry. Copilot Desktop's own theme and sounds remain in its app settings.
+Stock Discord doesn't load the official custom CSS port.
+Console uses Zsh and a native Catppuccin terminal palette, independently of the
 system login shell. Each switch publishes the profile's desktop entries to the
 user applications directory and refreshes its desktop database. The Firefox
 launcher always runs the Home Manager browser; the Lenovo system layer also
@@ -58,8 +68,9 @@ Home Manager builds Latte as a native specialisation of the default Mocha
 configuration. Each host keeps a single rollback generation containing both
 variants. GNOME's **Dark Style** Quick Settings button activates the matching
 cached variant without building, using `sudo`, or adding a history entry.
-Shell extensions load at login, and programs that only read their settings
-on startup need to be reopened after switching themes. Vitals shows CPU,
+Both Shell palettes are available before the selection is applied, including
+the panel, Quick Settings, and search results. Some open applications need to
+be reopened to load new GTK styles. Vitals shows CPU,
 RAM, both network rates, and root disk usage in the GNOME panel.
 
 ## Lenovo NixOS and account migration
@@ -113,8 +124,9 @@ Don't reuse Lenovo's disk UUIDs or commit secrets from the desktop installer.
 
 The MediaTek MT7920 uses the NixOS kernel driver `mt7921e`; it is not managed by
 Home Manager. If the driver reports `D3cold to D0, device inaccessible` and
-NetworkManager has no Wi-Fi device, fully shut down, disconnect external power,
-wait 30 seconds, and boot again. Check `lspci -nnk -s 01:00.0` for
+NetworkManager has no Wi-Fi device, fully shut down (not Restart), unplug the
+charger and USB devices, and use [Lenovo's power-drain procedure](https://support.lenovo.com/us/en/solutions/ht509520)
+before booting again. Check `lspci -nnk -s 01:00.0` for
 `Kernel driver in use: mt7921e` and `nmcli device status` for a Wi-Fi interface.
 If the same error returns, troubleshoot it from the NixOS system configuration,
 not by changing this flake or disabling Ethernet.
