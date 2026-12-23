@@ -1,8 +1,12 @@
+{ config, ... }:
+
 {
   imports = [
     ../common/gnome
     ./wallpaper.nix
   ];
+
+  programs.firefox.configPath = "${config.xdg.configHome}/mozilla/firefox";
 
   xdg = {
     configFile."home-manager".source = ../..;

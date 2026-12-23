@@ -1,6 +1,7 @@
 { ... }:
 {
   imports = [
+    ./firefox
     ./vscode
     ./git
     ./zsh
