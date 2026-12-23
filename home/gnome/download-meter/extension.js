@@ -14,6 +14,8 @@ import {formatRate, getRate} from './rate.js';
 export default class DownloadMeter extends Extension {
     enable() {
         const cancellable = this._cancellable = new Gio.Cancellable();
+        this._styledStatusIcons = new Map();
+        this._styleStatusIcons();
         this._indicator = new PanelMenu.Button(0, 'Download speed', true);
         this._indicator.setSensitive(false);
         this._indicator.accessible_role = Atk.Role.LABEL;
@@ -60,7 +62,22 @@ export default class DownloadMeter extends Extension {
         this._label.text = formatRate(null);
     }
 
+    _styleStatusIcons() {
+        const quickSettings = Main.panel.statusArea.quickSettings;
+        const icons = [
+            [quickSettings?._network?._primaryIndicator, 'catppuccin-network-status'],
+            [quickSettings?._volumeOutput?._indicator, 'catppuccin-volume-status'],
+        ];
+        for (const [icon, styleClass] of icons) {
+            if (icon && !this._styledStatusIcons.has(icon)) {
+                icon.add_style_class_name(styleClass);
+                this._styledStatusIcons.set(icon, styleClass);
+            }
+        }
+    }
+
     _sample(cancellable) {
+        this._styleStatusIcons();
         if (this._sampling)
             return;
 
@@ -105,6 +122,9 @@ export default class DownloadMeter extends Extension {
         if (this._timer)
             GLib.Source.remove(this._timer);
         this._indicator.destroy();
+        for (const [icon, styleClass] of this._styledStatusIcons)
+            icon.remove_style_class_name(styleClass);
+        this._styledStatusIcons.clear();
 
         this._cancellable = this._client = this._indicator = this._label = this._previous = null;
         this._timer = 0;

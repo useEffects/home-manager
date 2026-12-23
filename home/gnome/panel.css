@@ -15,6 +15,14 @@
   padding-right: 6px;
 }
 
+#panel .panel-button .catppuccin-network-status {
+  color: @teal@;
+}
+
+#panel .panel-button .catppuccin-volume-status {
+  color: @mauve@;
+}
+
 #panel .panel-button,
 #panel .panel-button.clock-display .clock {
   border-radius: 5px;
