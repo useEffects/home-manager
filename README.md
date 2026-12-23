@@ -1,21 +1,22 @@
-# Home Manager
+# NixOS and Home Manager
 
 This repository separates standalone Home Manager profiles from system-level
 NixOS settings:
 
 | Profile | User | Machine |
 |---|---|---|
-| `lenovo` | `april` | Lenovo laptop |
+| `lenovo` | `aprilia` | Lenovo laptop |
 | `desktop` | `aprilia` | Desktop |
 
-`home/` owns user programs, GNOME, and Copilot configuration. `machines/` owns
-per-machine overrides. `appearance/` shares the Catppuccin Mocha Pink palette
-and fonts (Inter and CaskaydiaCove Nerd Font Mono). The official Catppuccin
-modules handle the supported ports; GNOME Shell uses the upstream Catppuccin
-GTK theme package. `nixos/lenovo/` owns the login shell and the GDM theme.
+`home/` owns the shared applications, desktop, GNOME metrics, and Copilot
+configuration. `nixos/common/` supplies the same GNOME, GDM, and system browser
+settings to both hosts. `appearance/` shares Catppuccin and fonts (Inter and
+CaskaydiaCove Nerd Font Mono). `users/aprilia/` defines the account name and home.
+`hosts/` keeps only machine-specific hardware, boot settings and migration data.
 
 Home Manager and the main nixpkgs input are locked together. The legacy input
-keeps Vercel and Neofetch available. TeX Live and Slack are desktop-only.
+keeps Vercel and Neofetch available. Neither shared profile installs Slack or
+TeX Live. The system input pins the Lenovo's current NixOS revision separately.
 Zotero is left unmanaged while [nixpkgs depends on an end-of-life Firefox ESR
 runtime](https://github.com/NixOS/nixpkgs/issues/595059). This does not remove its data.
 
@@ -28,11 +29,15 @@ nix build --no-link --max-jobs 1 --cores 1 .#homeConfigurations.lenovo.activatio
 home-manager switch --flake .#lenovo --max-jobs 1 --cores 1
 ```
 
-Use `desktop` in both commands on the desktop. Before switching an existing
+Use `desktop` in both commands on the desktop. On Lenovo, don't run the
+`lenovo` Home Manager profile while signed in as `april`; see the migration
+below. Before switching an existing
 desktop with unmanaged Firefox profiles, set `profiles.default.path` to the
-existing profile directory in the machine module, as on the Lenovo. Fully quit
-and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus. The
-Lenovo's Firefox registry and browsing data are not replaced. Select the
+existing profile directory in the host module. Fully quit
+and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
+version-pinned, signed Mozilla Add-ons packages in the Nix store. Firefox
+doesn't need to download them at startup. The Lenovo's Firefox registry and
+browsing data are not replaced. Select the
 websites you want from the [official Catppuccin userstyles](https://github.com/catppuccin/userstyles)
 in Stylus.
 
@@ -44,7 +49,7 @@ system login shell. Each switch publishes the profile's desktop entries to the
 user applications directory and refreshes its desktop database. The Firefox
 launcher always runs the Home Manager browser; the Lenovo system layer also
 provides the same add-on policies to the system browser.
-On the Lenovo, `~/.config/home-manager` points to the activated source snapshot.
+`~/.config/home-manager` points to the activated source snapshot.
 Run `home-manager generations` to find previous generations for rollback.
 
 ### Dark Style
@@ -57,24 +62,52 @@ Shell extensions load at login, and programs that only read their settings
 on startup need to be reopened after switching themes. Vitals shows CPU,
 RAM, both network rates, and root disk usage in the GNOME panel.
 
-## Lenovo NixOS and GDM
+## Lenovo NixOS and account migration
 
-From this checkout in a normal host terminal, stage the system generation for
-the next boot:
+The installed Lenovo hardware scan and boot settings are in `hosts/lenovo/`.
+No files are imported from `/etc/nixos` when building this flake. From the
+checkout in a normal host terminal, stage the new system without disturbing the
+current login:
 
 ```sh
 sudo env 'NIX_CONFIG=extra-experimental-features = nix-command flakes' \
-  nixos-rebuild boot --no-flake --max-jobs 1 --cores 1 \
-  -I "nixos-config=$PWD/nixos/lenovo/installed.nix" \
-  -I nixos-installed-config=/etc/nixos/configuration.nix \
-  -I nixpkgs=/nix/var/nix/profiles/per-user/root/channels/nixos
+  nixos-rebuild boot --flake "$PWD#lenovo" --max-jobs 1 --cores 1
 ```
 
-The bridge imports the machine's existing `configuration.nix` and preserves its
-hardware, filesystems, bootloader, and state version. If the installer config
-is elsewhere, use its real path for `nixos-installed-config`. A flake-based
-system can import `nixosModules.lenovo` instead. `boot` does not restart the
-current desktop; choose the previous generation from the boot menu to roll back.
+This keeps `april` and `/home/april` intact and creates a separate `/home/aprilia`.
+Boot into it, sign in as `april`, and set the new user's password with
+`sudo passwd aprilia`. Sign in as `aprilia` and verify the login before changing
+the fallback account. No existing home directory is moved or copied.
+
+The original checkout may be private to `april`. To apply Home Manager from
+the new login, first build and retain the new user's activation package from
+the checkout as `april`:
+
+```sh
+nix build --max-jobs 1 --cores 1 --print-out-paths \
+  --out-link "$HOME/.local/state/home-manager/aprilia-migration" \
+  .#homeConfigurations.lenovo.activationPackage
+```
+
+In the `aprilia` login, run `/nix/store/…-home-manager-generation/activate`
+using the store path printed above. During migration, the
+`lenovo-april-migration` package is a temporary Home Manager activation for
+the original account and preserves its Firefox profile. Neither activation
+changes the login credentials.
+
+## Desktop NixOS
+
+The desktop Home Manager profile and shared `nixosModules.desktop` are ready.
+Before building the desktop system, capture **that machine's** hardware scan
+in `hosts/desktop/hardware-configuration.nix` and its boot and state settings
+in `hosts/desktop/system.nix` (which must import the scan). On the desktop:
+
+```sh
+sudo nixos-generate-config --show-hardware-config > hosts/desktop/hardware-configuration.nix
+```
+
+Once both files are tracked, the flake exposes `nixosConfigurations.desktop`.
+Don't reuse Lenovo's disk UUIDs or commit secrets from the desktop installer.
 
 ## Lenovo Wi-Fi
 

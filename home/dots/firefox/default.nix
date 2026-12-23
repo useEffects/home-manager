@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 
 {
   catppuccin.firefox = {
@@ -9,7 +9,7 @@
     enable = true;
     configPath = lib.mkDefault ".mozilla/firefox";
     profiles.default = { };
-    policies = import ../../../appearance/firefox-policies.nix;
+    policies = import ../../../appearance/firefox-policies.nix { inherit pkgs; };
   };
 
   xdg.mimeApps = {

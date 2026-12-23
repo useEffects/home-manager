@@ -15,6 +15,7 @@ in
   ];
 
   nixpkgs.config.allowUnfree = true;
+  xdg.configFile."home-manager".source = ../.;
 
   home = {
     stateVersion = "24.05"; # Please read the comment before changing.
