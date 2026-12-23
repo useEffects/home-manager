@@ -1,7 +1,35 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   policies = import ../../../appearance/firefox-policies.nix { inherit pkgs; };
+  windowControls = import ../../../appearance/window-controls.nix;
+  palette = lib.importJSON "${config.catppuccin.sources.palette}/palette.json";
+  titlebarButtons =
+    scheme: flavor:
+    let
+      classes = {
+        close = ".titlebar-close";
+        minimize = ".titlebar-min";
+        maximize = ":is(.titlebar-max, .titlebar-restore)";
+      };
+    in
+    ''
+      @media (prefers-color-scheme: ${scheme}) and (forced-colors: none) {
+        ${lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (control: hue: ''
+            .titlebar-button${classes.${control}} > .toolbarbutton-icon {
+              background-color: ${palette.${flavor}.colors.${hue}.hex} !important;
+              stroke: ${palette.mocha.colors.crust.hex} !important;
+            }
+          '') windowControls.colors
+        )}
+      }
+    '';
 in
 {
   catppuccin.firefox = {
@@ -11,7 +39,10 @@ in
   programs.firefox = {
     enable = true;
     configPath = lib.mkDefault ".mozilla/firefox";
-    profiles.default = { };
+    profiles.default = {
+      settings."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
+      userChrome = titlebarButtons "dark" "mocha" + titlebarButtons "light" "latte";
+    };
     inherit policies;
     package = pkgs.firefox.overrideAttrs (old: {
       # Firefox compares this literally to the executable in the default desktop entry.

@@ -16,9 +16,11 @@ CaskaydiaCove Nerd Font Mono). `users/aprilia/` defines the account name and hom
 
 NixOS installs the upstream Catppuccin GTK 3 and GTK 4 stylesheets in the
 system theme path and defaults to Mocha without locking the user's theme.
-Home Manager applies the full GTK stylesheet per user and adds the official
-palette colors for libadwaita widgets. GNOME Shell and Qt use their own
-stylesheets and palettes rather than GTK CSS.
+The GTK 2 fallback uses a native Catppuccin `gtkrc`. Home Manager applies the
+upstream GTK 3 and GTK 4 styles per user with flat window surfaces, and
+libadwaita uses the same palette. Qt 5 and Qt 6 use the official Catppuccin
+palettes with Fusion, including Qt-based KDE apps that follow the Qt settings.
+Apps that draw their own UI still need an app-specific theme.
 
 Home Manager and the main nixpkgs input are locked together. The legacy input
 keeps Vercel and Neofetch available. Neither shared profile installs Slack or
@@ -68,25 +70,33 @@ Home Manager builds Latte as a native specialisation of the default Mocha
 configuration. Each host keeps a single rollback generation containing both
 variants. GNOME's **Dark Style** Quick Settings button activates the matching
 cached variant without building, using `sudo`, or adding a history entry.
-Both Shell palettes are available before the selection is applied, including
-the panel, Quick Settings, and search results. Some open applications need to
-be reopened to load new GTK styles. Vitals shows CPU,
-RAM, both network rates, and root disk usage in the GNOME panel.
+Both Shell palettes are available before the selection is applied. The Shell
+theme adapts Catppuccin's split menu buttons to the GNOME 51 layout. GTK 4.20
+and later keep both palettes in the same stylesheet, so open windows can follow
+GNOME's color preference after loading it. The app grid, dash, and search use
+the same flat palette. The dash pins only VS Code, Kitty, Firefox, Copilot Desktop,
+and Files; other apps remain searchable. Native GTK titlebars and Firefox use
+left-aligned Catppuccin traffic lights. VS Code uses native decorations.
+Restart applications that were open before installing the new titlebar CSS.
+
+The full-width panel shows CPU, RAM, and root disk usage on the left, a 12-hour
+clock in the center, and download speed for NetworkManager's primary
+connection on the right. Sign out and back in once to load the download
+extension if it was installed after your GNOME session started.
 
 ## Lenovo NixOS and account migration
 
 The installed Lenovo hardware scan and boot settings are in `hosts/lenovo/`.
-No files are imported from `/etc/nixos` when building this flake. From the
-checkout in a normal host terminal, stage the new system without disturbing the
-current login:
+No files are imported from `/etc/nixos` when building this flake. From a normal
+host terminal in the checkout, build and activate the configuration immediately:
 
 ```sh
 sudo env 'NIX_CONFIG=extra-experimental-features = nix-command flakes' \
-  nixos-rebuild boot --flake "$PWD#lenovo" --max-jobs 1 --cores 1
+  nixos-rebuild switch --flake "$PWD#lenovo" --max-jobs 1 --cores 1
 ```
 
 This keeps `april` and `/home/april` intact and creates a separate `/home/aprilia`.
-Boot into it, sign in as `april`, and set the new user's password with
+While signed in as `april`, set the new user's password with
 `sudo passwd aprilia`. Sign in as `aprilia` and verify the login before changing
 the fallback account. No existing home directory is moved or copied.
 
