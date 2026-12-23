@@ -1,0 +1,71 @@
+#panel,
+#panel:overview {
+  height: 38px;
+  background-color: @base@;
+  border: none;
+  box-shadow: none;
+  color: @text@;
+}
+
+#panelLeft {
+  padding-left: 6px;
+}
+
+#panelRight {
+  padding-right: 6px;
+}
+
+#panel .panel-button,
+#panel .panel-button.clock-display .clock {
+  border-radius: 5px;
+}
+
+#panel #panelCenter .clock-display .clock {
+  background-color: transparent;
+  color: @text@;
+}
+
+#panel #panelLeft .panel-button#panelActivities .workspace-dot {
+  background-color: @accent@;
+}
+
+#panel .vitals-panel-item {
+  margin: 6px 0;
+  padding: 0 9px;
+  spacing: 5px;
+}
+
+#panel .vitals-panel-icon {
+  icon-size: 15px;
+}
+
+#panel .vitals-panel-icon-processor {
+  color: @mauve@;
+}
+
+#panel .vitals-panel-icon-memory {
+  color: @blue@;
+}
+
+#panel .vitals-panel-icon-storage {
+  color: @maroon@;
+}
+
+#panel .panel-button.download-meter {
+  -natural-hpadding: 8px;
+  -minimum-hpadding: 4px;
+}
+
+#panel .download-meter-content {
+  color: @text@;
+  spacing: 6px;
+}
+
+#panel .download-meter .system-status-icon {
+  color: @teal@;
+  icon-size: 15px;
+}
+
+#panel .download-meter-rate {
+  min-width: 5em;
+}

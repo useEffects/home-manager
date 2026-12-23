@@ -8,6 +8,7 @@
 let
   inherit (config.catppuccin) accent;
   families = import ../../appearance/font-settings.nix;
+  windowControls = import ../../appearance/window-controls.nix;
   wallpaper = "file://${../../wallpapers/catppuccin-wavy.jpg}";
   userThemes = pkgs.gnomeExtensions.user-themes;
   extensions = [
@@ -15,6 +16,7 @@ let
     pkgs.gnomeExtensions.appindicator
     pkgs.gnomeExtensions.vitals
   ];
+  downloadMeter = lib.importJSON ./download-meter/metadata.json;
 in
 
 {
@@ -29,6 +31,9 @@ in
   qt = {
     enable = true;
     platformTheme.name = "qtct";
+    style.name = "Fusion";
+    qt5ctSettings.Appearance.style = config.qt.style.name;
+    qt6ctSettings.Appearance.style = config.qt.style.name;
   };
 
   home.packages = [ pkgs.gnome-tweaks ];
@@ -43,17 +48,18 @@ in
     settings = {
       "org/gnome/shell" = {
         disable-user-extensions = false;
-        enabled-extensions = map (extension: extension.extensionUuid) extensions;
+        enabled-extensions = map (extension: extension.extensionUuid) extensions ++ [ downloadMeter.uuid ];
       };
       "org/gnome/shell/extensions/vitals" = {
         hot-sensors = [
           "_processor_usage_"
           "_memory_usage_"
-          "__network-rx_max__"
-          "__network-tx_max__"
-          "_storage_used_"
+          "_storage_used_%_"
         ];
+        icon-style = 1;
         include-public-ip = false;
+        position-in-panel = 0;
+        show-network = false;
         storage-path = "/";
       };
       "org/gnome/desktop/background" = {
@@ -62,16 +68,20 @@ in
       };
       "org/gnome/desktop/interface" = {
         accent-color = accent;
+        clock-format = "12h";
         document-font-name = "${families.sans} 12";
         monospace-font-name = "${families.mono} 11";
       };
-      "org/gnome/desktop/wm/preferences".button-layout = ":minimize,maximize,close";
+      "org/gnome/desktop/wm/preferences".button-layout = windowControls.layout;
     };
   };
 
   xdg = {
     enable = true;
-    dataFile = lib.listToAttrs (
+    dataFile = {
+      "gnome-shell/extensions/${downloadMeter.uuid}".source = ./download-meter;
+    }
+    // lib.listToAttrs (
       map (
         extension:
         lib.nameValuePair "gnome-shell/extensions/${extension.extensionUuid}" {
