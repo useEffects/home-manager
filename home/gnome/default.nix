@@ -8,6 +8,7 @@
 let
   inherit (config.catppuccin) flavor accent;
   families = import ../../appearance/font-settings.nix;
+  wallpaper = "file://${../../wallpapers/catppuccin-wavy.jpg}";
   size = "standard";
   tweaks = [
     "rimless"
@@ -79,6 +80,10 @@ in
         ];
         include-public-ip = false;
         storage-path = "/";
+      };
+      "org/gnome/desktop/background" = {
+        picture-uri = wallpaper;
+        picture-uri-dark = wallpaper;
       };
       "org/gnome/desktop/interface" = {
         accent-color = accent;
