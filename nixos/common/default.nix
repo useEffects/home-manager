@@ -14,7 +14,10 @@ let
   };
 in
 {
-  imports = [ ../../appearance ];
+  imports = [
+    ../../appearance
+    ./gtk.nix
+  ];
 
   nix.settings.experimental-features = [
     "nix-command"
@@ -74,14 +77,4 @@ in
     };
   };
 
-  programs.dconf.profiles.gdm.databases = [
-    {
-      settings."org/gnome/desktop/interface" = {
-        accent-color = config.catppuccin.accent;
-        color-scheme = "prefer-dark";
-        font-name = "${families.sans} 11";
-        monospace-font-name = "${families.mono} 11";
-      };
-    }
-  ];
 }

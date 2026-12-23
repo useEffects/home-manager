@@ -6,15 +6,9 @@
 }:
 
 let
-  inherit (config.catppuccin) flavor accent;
+  inherit (config.catppuccin) accent;
   families = import ../../appearance/font-settings.nix;
   wallpaper = "file://${../../wallpapers/catppuccin-wavy.jpg}";
-  size = "standard";
-  tweaks = [
-    "rimless"
-    "normal"
-  ];
-  themeName = "catppuccin-${flavor}-${accent}-${size}+${lib.concatStringsSep "," tweaks}";
   userThemes = pkgs.gnomeExtensions.user-themes;
   extensions = [
     userThemes
@@ -27,6 +21,7 @@ in
   imports = [
     ./console.nix
     ./launchers.nix
+    ./themes.nix
     ./theme-switcher.nix
   ];
 
@@ -43,25 +38,6 @@ in
     size = 24;
   };
 
-  gtk = {
-    enable = true;
-    colorScheme = if flavor == "latte" then "light" else "dark";
-    font = {
-      name = families.sans;
-      package = pkgs.inter;
-      size = 11;
-    };
-    theme = {
-      name = themeName;
-      package = pkgs.catppuccin-gtk.override {
-        variant = flavor;
-        accents = [ accent ];
-        inherit size tweaks;
-      };
-    };
-    gtk4.theme = config.gtk.theme;
-  };
-
   dconf = {
     enable = true;
     settings = {
@@ -69,7 +45,6 @@ in
         disable-user-extensions = false;
         enabled-extensions = map (extension: extension.extensionUuid) extensions;
       };
-      "org/gnome/shell/extensions/user-theme".name = themeName;
       "org/gnome/shell/extensions/vitals" = {
         hot-sensors = [
           "_processor_usage_"
@@ -96,10 +71,7 @@ in
 
   xdg = {
     enable = true;
-    dataFile = {
-      "themes/${themeName}".source = "${config.gtk.theme.package}/share/themes/${themeName}";
-    }
-    // lib.listToAttrs (
+    dataFile = lib.listToAttrs (
       map (
         extension:
         lib.nameValuePair "gnome-shell/extensions/${extension.extensionUuid}" {
