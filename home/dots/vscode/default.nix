@@ -19,6 +19,9 @@ in
       userSettings = lib.importJSON ./settings.json // {
         "editor.fontFamily" = "'${families.mono}', monospace";
         "terminal.integrated.fontFamily" = families.mono;
+        "window.autoDetectColorScheme" = true;
+        "workbench.preferredDarkColorTheme" = "Catppuccin Mocha";
+        "workbench.preferredLightColorTheme" = "Catppuccin Latte";
       };
     };
     mutableExtensionsDir = false;

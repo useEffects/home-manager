@@ -7,6 +7,11 @@ in
   catppuccin.kitty.enable = true;
   programs.kitty = {
     enable = true;
+    autoThemeFiles = {
+      dark = "Catppuccin-Mocha";
+      light = "Catppuccin-Latte";
+      noPreference = "Catppuccin-Latte";
+    };
     settings = {
       font_family = families.mono;
       font_size = 14;

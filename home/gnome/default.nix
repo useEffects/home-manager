@@ -18,6 +18,7 @@ let
   extensions = [
     userThemes
     pkgs.gnomeExtensions.appindicator
+    pkgs.gnomeExtensions.vitals
   ];
 in
 
@@ -25,6 +26,7 @@ in
   imports = [
     ./console.nix
     ./launchers.nix
+    ./theme-switcher.nix
   ];
 
   catppuccin.qt5ct.enable = true;
@@ -42,7 +44,7 @@ in
 
   gtk = {
     enable = true;
-    colorScheme = "dark";
+    colorScheme = if flavor == "latte" then "light" else "dark";
     font = {
       name = families.sans;
       package = pkgs.inter;
@@ -67,6 +69,17 @@ in
         enabled-extensions = map (extension: extension.extensionUuid) extensions;
       };
       "org/gnome/shell/extensions/user-theme".name = themeName;
+      "org/gnome/shell/extensions/vitals" = {
+        hot-sensors = [
+          "_processor_usage_"
+          "_memory_usage_"
+          "__network-rx_max__"
+          "__network-tx_max__"
+          "_storage_used_"
+        ];
+        include-public-ip = false;
+        storage-path = "/";
+      };
       "org/gnome/desktop/interface" = {
         accent-color = accent;
         document-font-name = "${families.sans} 12";

@@ -39,8 +39,23 @@ in Stylus.
 Log out and back in to start GNOME Shell with its extensions. Copilot Desktop
 has a built-in **Catppuccin Mocha** theme under **Settings → Themes**; Home
 Manager does not overwrite the app's private preference database.
+Console uses Zsh and a native Mocha terminal palette, independently of the
+system login shell. Each switch publishes the profile's desktop entries to the
+user applications directory and refreshes its desktop database. The Firefox
+launcher always runs the Home Manager browser; the Lenovo system layer also
+provides the same add-on policies to the system browser.
 On the Lenovo, `~/.config/home-manager` points to the activated source snapshot.
 Run `home-manager generations` to find previous generations for rollback.
+
+### Dark Style
+
+Home Manager builds Latte as a native specialisation of the default Mocha
+configuration. Each host keeps a single rollback generation containing both
+variants. GNOME's **Dark Style** Quick Settings button activates the matching
+cached variant without building, using `sudo`, or adding a history entry.
+Shell extensions load at login, and programs that only read their settings
+on startup need to be reopened after switching themes. Vitals shows CPU,
+RAM, both network rates, and root disk usage in the GNOME panel.
 
 ## Lenovo NixOS and GDM
 
