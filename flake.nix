@@ -45,5 +45,11 @@
         desktop = mkHome "aprilia" ./machines/desktop;
         lenovo = mkHome "april" ./machines/lenovo;
       };
+      nixosModules.lenovo = {
+        imports = [
+          catppuccin.nixosModules.catppuccin
+          ./nixos/lenovo
+        ];
+      };
     };
 }
