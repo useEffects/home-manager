@@ -6,8 +6,8 @@
 }:
 
 let
-  flavor = "mocha";
-  accent = "pink";
+  inherit (config.catppuccin) flavor accent;
+  families = import ../../appearance/font-settings.nix;
   size = "standard";
   tweaks = [
     "rimless"
@@ -22,11 +22,27 @@ let
 in
 
 {
+  catppuccin.qt5ct.enable = true;
+  qt = {
+    enable = true;
+    platformTheme.name = "qtct";
+  };
+
   home.packages = [ pkgs.gnome-tweaks ];
+  home.pointerCursor = {
+    enable = true;
+    gtk.enable = true;
+    size = 24;
+  };
 
   gtk = {
     enable = true;
     colorScheme = "dark";
+    font = {
+      name = families.sans;
+      package = pkgs.inter;
+      size = 11;
+    };
     theme = {
       name = themeName;
       package = pkgs.catppuccin-gtk.override {
@@ -36,12 +52,6 @@ in
       };
     };
     gtk4.theme = config.gtk.theme;
-    iconTheme = {
-      name = "Papirus-Dark";
-      package = pkgs.catppuccin-papirus-folders.override {
-        inherit flavor accent;
-      };
-    };
   };
 
   dconf = {
@@ -52,23 +62,27 @@ in
         enabled-extensions = map (extension: extension.extensionUuid) extensions;
       };
       "org/gnome/shell/extensions/user-theme".name = themeName;
+      "org/gnome/desktop/interface" = {
+        accent-color = accent;
+        document-font-name = "${families.sans} 12";
+        monospace-font-name = "${families.mono} 11";
+      };
       "org/gnome/desktop/wm/preferences".button-layout = ":minimize,maximize,close";
     };
   };
 
   xdg = {
     enable = true;
-    dataFile =
-      {
-        "themes/${themeName}".source = "${config.gtk.theme.package}/share/themes/${themeName}";
-      }
-      // lib.listToAttrs (
-        map (
-          extension:
-          lib.nameValuePair "gnome-shell/extensions/${extension.extensionUuid}" {
-            source = "${extension}/share/gnome-shell/extensions/${extension.extensionUuid}";
-          }
-        ) extensions
-      );
+    dataFile = {
+      "themes/${themeName}".source = "${config.gtk.theme.package}/share/themes/${themeName}";
+    }
+    // lib.listToAttrs (
+      map (
+        extension:
+        lib.nameValuePair "gnome-shell/extensions/${extension.extensionUuid}" {
+          source = "${extension}/share/gnome-shell/extensions/${extension.extensionUuid}";
+        }
+      ) extensions
+    );
   };
 }

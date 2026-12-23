@@ -1,10 +1,7 @@
 { config, ... }:
 
-let
-  currentPath = ./.;
-in
-
 {
+  catppuccin.zsh-syntax-highlighting.enable = true;
   programs.zsh = {
     enable = true;
     dotDir = config.home.homeDirectory;
@@ -16,7 +13,6 @@ in
       path = "${config.xdg.dataHome}/zsh/history";
     };
     initContent = ''
-      source "${currentPath}/mocha-colors.zsh"      
       bindkey '^[[1;5D' backward-word
       bindkey '^[[1;5C' forward-word
     '';

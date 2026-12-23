@@ -20,7 +20,6 @@ with pkgs.vscode-extensions;
   bradlc.vscode-tailwindcss
   twxs.cmake
   james-yu.latex-workshop
-  catppuccin.catppuccin-vsc
   tamasfe.even-better-toml
 ]
 ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [

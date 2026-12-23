@@ -3,9 +3,7 @@
     "files.autoSave": "afterDelay",
     "window.zoomLevel": 2,
     "editor.wordWrap": "on",
-    "editor.fontFamily": "'Cascadia Code', Consolas, 'Courier New', monospace",
     "editor.fontLigatures": true,
-    "workbench.colorTheme": "Catppuccin Mocha",
     "nix.formatterPath": "nixfmt",
     "update.mode": "none",
     "vim.enableNeovim": true,
@@ -278,7 +276,6 @@
                 "k"
             ]
         },
-        // vim-cutlass implementation
         {
             "before": [
                 "D"
@@ -343,7 +340,6 @@
                 "c"
             ]
         },
-        // "move"/"cut" remap
         {
             "before": [
                 "x"
@@ -464,5 +460,5 @@
         }
     ],
     "vim.replaceWithRegister": true,
-    "vim.useSystemClipboard": false,
+    "vim.useSystemClipboard": false
 }

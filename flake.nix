@@ -6,6 +6,10 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    catppuccin = {
+      url = "github:catppuccin/nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -13,6 +17,7 @@
       nixpkgs,
       nixpkgs-legacy,
       home-manager,
+      catppuccin,
       ...
     }:
     let
@@ -23,8 +28,8 @@
           pkgs = nixpkgs.legacyPackages.${system};
           extraSpecialArgs.legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
           modules = [
-            ./machines/common
-            ./users
+            catppuccin.homeModules.catppuccin
+            ./home
             machine
             {
               home = {
