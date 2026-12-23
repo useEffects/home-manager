@@ -46,9 +46,9 @@ let
     };
 
   trafficLights =
-    button: variant:
+    button:
     let
-      p = colors variant;
+      p = colors windowControls.paletteFlavor;
     in
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (control: hue: ''
@@ -103,7 +103,9 @@ let
           box-shadow: none;
         }
 
-        ${trafficLights (control: "windowcontrols > button.${control}") variant}
+        ${trafficLights (
+          control: "windowcontrols > button.${control}:not(.suggested-action):not(.destructive-action)"
+        )}
       }
     '';
 
@@ -235,7 +237,7 @@ in
           color: ${(colors flavor).text};
         }
 
-        ${trafficLights (control: "button.titlebutton.${control}") flavor}
+        ${trafficLights (control: "button.titlebutton.${control}")}
       '';
     };
     gtk4 = {

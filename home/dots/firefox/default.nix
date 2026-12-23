@@ -7,29 +7,30 @@
 
 let
   policies = import ../../../appearance/firefox-policies.nix { inherit pkgs; };
+  githubUserstyle = pkgs.fetchurl {
+    name = "catppuccin-github.user.css";
+    url = "https://raw.githubusercontent.com/catppuccin/userstyles/e60d1fc2afd0f8e28598f06f6df9c8458fbbfbe5/styles/github/catppuccin.user.less";
+    hash = "sha256-jqPDityRV45MlKuklHCIHpAoclec9vygw1Ibmt6xu8I=";
+  };
   windowControls = import ../../../appearance/window-controls.nix;
   palette = lib.importJSON "${config.catppuccin.sources.palette}/palette.json";
-  titlebarButtons =
-    scheme: flavor:
-    let
-      classes = {
-        close = ".titlebar-close";
-        minimize = ".titlebar-min";
-        maximize = ":is(.titlebar-max, .titlebar-restore)";
-      };
-    in
-    ''
-      @media (prefers-color-scheme: ${scheme}) and (forced-colors: none) {
-        ${lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (control: hue: ''
-            .titlebar-button${classes.${control}} > .toolbarbutton-icon {
-              background-color: ${palette.${flavor}.colors.${hue}.hex} !important;
-              stroke: ${palette.mocha.colors.crust.hex} !important;
-            }
-          '') windowControls.colors
-        )}
-      }
-    '';
+  titlebarClasses = {
+    close = ".titlebar-close";
+    minimize = ".titlebar-min";
+    maximize = ":is(.titlebar-max, .titlebar-restore)";
+  };
+  titlebarButtons = ''
+    @media (forced-colors: none) {
+      ${lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (control: hue: ''
+          .titlebar-button${titlebarClasses.${control}} > .toolbarbutton-icon {
+            background-color: ${palette.${windowControls.paletteFlavor}.colors.${hue}.hex} !important;
+            stroke: ${palette.mocha.colors.crust.hex} !important;
+          }
+        '') windowControls.colors
+      )}
+    }
+  '';
 in
 {
   catppuccin.firefox = {
@@ -41,7 +42,7 @@ in
     configPath = lib.mkDefault ".mozilla/firefox";
     profiles.default = {
       settings."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
-      userChrome = titlebarButtons "dark" "mocha" + titlebarButtons "light" "latte";
+      userChrome = titlebarButtons;
     };
     inherit policies;
     package = pkgs.firefox.overrideAttrs (old: {
@@ -66,13 +67,21 @@ in
     });
   };
 
-  xdg.mimeApps = {
-    enable = true;
-    defaultApplications = lib.genAttrs [
-      "text/html"
-      "application/xhtml+xml"
-      "x-scheme-handler/http"
-      "x-scheme-handler/https"
-    ] (_: "firefox.desktop");
+  xdg = {
+    dataFile."catppuccin/userstyles/github.user.css".source =
+      pkgs.runCommandLocal "catppuccin-github-pink.user.css" { }
+        ''
+          substitute ${githubUserstyle} "$out" \
+            --replace-fail '"pink:Pink", "mauve:Mauve*"' '"pink:Pink*", "mauve:Mauve"'
+        '';
+    mimeApps = {
+      enable = true;
+      defaultApplications = lib.genAttrs [
+        "text/html"
+        "application/xhtml+xml"
+        "x-scheme-handler/http"
+        "x-scheme-handler/https"
+      ] (_: "firefox.desktop");
+    };
   };
 }
