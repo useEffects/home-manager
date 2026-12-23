@@ -1,7 +1,7 @@
-{ pkgs, ... }:
+{ pkgs, legacyPkgs, ... }:
 
 let
-  packagesList = import ./packages.nix { pkgs = pkgs; };
+  packagesList = import ./packages.nix { inherit pkgs legacyPkgs; };
 in
 
 {
@@ -11,12 +11,7 @@ in
     ./fonts
   ];
 
-  nixpkgs = {
-    config = {
-      allowUnfree = true;
-      allowUnfreePredicate = (_: true);
-    };
-  };
+  nixpkgs.config.allowUnfree = true;
 
   home = {
     stateVersion = "24.05"; # Please read the comment before changing.

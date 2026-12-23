@@ -1,43 +1,44 @@
 {
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-legacy.url = "github:NixOS/nixpkgs/bc947f541ae55e999ffdb4013441347d83b00feb";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    catppuccin-vsc.url = "https://flakehub.com/f/catppuccin/vscode/*.tar.gz";
   };
 
   outputs =
     {
-      self,
       nixpkgs,
+      nixpkgs-legacy,
       home-manager,
       ...
     }:
     let
       system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
-      lib = nixpkgs.lib;
-      inputs = self.inputs;
+      mkHome =
+        username: machine:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = nixpkgs.legacyPackages.${system};
+          extraSpecialArgs.legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
+          modules = [
+            ./machines/common
+            ./users
+            machine
+            {
+              home = {
+                inherit username;
+                homeDirectory = "/home/${username}";
+              };
+            }
+          ];
+        };
     in
     {
-      homeConfigurations."desktop" = home-manager.lib.homeManagerConfiguration {
-        inherit pkgs lib;
-        modules = [
-          ./machines/common
-          ./machines/desktop
-          ./users/aprilia
-        ];
-      };
-      homeConfigurations."acer" = home-manager.lib.homeManagerConfiguration {
-        inherit pkgs lib;
-        modules = [
-          ./machines/common
-          ./machines/acer
-          ./users/aprilia
-          { nixpkgs.overlays = [ inputs.catppuccin-vsc.overlays.default ]; }
-        ];
+      homeConfigurations = {
+        desktop = mkHome "aprilia" ./machines/desktop;
+        lenovo = mkHome "april" ./machines/lenovo;
       };
     };
 }

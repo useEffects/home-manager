@@ -1,14 +1,13 @@
 {
   config,
   pkgs,
-  lib,
   ...
 }:
 
 {
   programs.vscode = {
     enable = true;
-    extensions = import ./extensions.nix { inherit pkgs lib; };
+    profiles.default.extensions = import ./extensions.nix { inherit pkgs; };
     mutableExtensionsDir = false;
   };
   home.file = {

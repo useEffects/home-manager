@@ -1,7 +1,7 @@
-{ config, pkgs, ... }:
+{ config, legacyPkgs, ... }:
 {
   home = {
-    packages = with pkgs; [ neofetch ];
+    packages = [ legacyPkgs.neofetch ];
     file = {
       "${config.xdg.configHome}/neofetch/config.conf".source = ./. + "/config.conf";
     };

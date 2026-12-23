@@ -4,11 +4,7 @@
     fontconfig.enable = true;
   };
   home.packages = with pkgs; [
-    (pkgs.nerdfonts.override {
-      fonts = [
-        "CascadiaCode"
-      ];
-    })
+    nerd-fonts.caskaydia-cove
     noto-fonts
   ];
   home.file = {

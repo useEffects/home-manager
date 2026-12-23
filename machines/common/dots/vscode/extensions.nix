@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ pkgs }:
 
 with pkgs.vscode-extensions;
 [
@@ -20,7 +20,7 @@ with pkgs.vscode-extensions;
   bradlc.vscode-tailwindcss
   twxs.cmake
   james-yu.latex-workshop
-  catppuccin.catppuccin-vsc # added by the overlay
+  catppuccin.catppuccin-vsc
   tamasfe.even-better-toml
 ]
 ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [

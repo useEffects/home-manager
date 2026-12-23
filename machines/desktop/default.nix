@@ -1,5 +1,9 @@
-{ pkgs, ... }:
+{ legacyPkgs, pkgs, ... }:
 
 {
-  home.packages = with pkgs; [ ];
+  imports = [ ../common/gnome ];
+  home.packages = [
+    legacyPkgs.texliveFull
+    pkgs.slack
+  ];
 }
