@@ -24,6 +24,12 @@ in
   programs.zsh.enable = true;
   users.users.april.shell = lib.mkForce pkgs.zsh;
 
+  environment.etc."firefox/policies/policies.json".text = lib.mkDefault (
+    builtins.toJSON {
+      policies = import ../../appearance/firefox-policies.nix;
+    }
+  );
+
   catppuccin.tty.enable = true;
   systemd.user.services."org.gnome.Shell@gdm" = {
     overrideStrategy = "asDropin";

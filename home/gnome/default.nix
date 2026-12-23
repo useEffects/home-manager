@@ -22,6 +22,11 @@ let
 in
 
 {
+  imports = [
+    ./console.nix
+    ./launchers.nix
+  ];
+
   catppuccin.qt5ct.enable = true;
   qt = {
     enable = true;

@@ -1,0 +1,47 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  apps = "${config.xdg.dataHome}/applications";
+  firefox = lib.getExe config.programs.firefox.finalPackage;
+  console = lib.getExe' pkgs.gnome-console "kgx";
+  entries = pkgs.runCommandLocal "gnome-profile-launchers" { } ''
+    mkdir -p "$out"
+    for entry in ${config.home.path}/share/applications/*.desktop; do
+      [ -f "$entry" ] || continue
+      name=$(basename "$entry")
+      case "$name" in
+        firefox.desktop)
+          substitute "$entry" "$out/$name" --replace-fail 'Exec=firefox ' 'Exec=${firefox} '
+          ;;
+        org.gnome.Console.desktop)
+          substitute "$entry" "$out/$name" \
+            --replace-fail 'Exec=kgx' 'Exec=${console}' \
+            --replace-fail 'DBusActivatable=true' 'DBusActivatable=false'
+          ;;
+        *)
+          ln -s "$entry" "$out/$name"
+          ;;
+      esac
+    done
+  '';
+in
+{
+  home.packages = [ pkgs.gnome-console ];
+
+  xdg.dataFile.applications = {
+    source = entries;
+    recursive = true;
+  };
+
+  home.activation.refreshDesktopEntries =
+    lib.hm.dag.entryAfter [ "linkGeneration" "installPackages" ]
+      ''
+        run mkdir -p -- ${lib.escapeShellArg apps}
+        run ${lib.getExe' config.xdg.mime.desktopFileUtilsPackage "update-desktop-database"} ${lib.escapeShellArg apps}
+      '';
+}
