@@ -1,5 +1,8 @@
-{ pkgs, ... }:
+{ legacyPkgs, pkgs, ... }:
 
 {
-  home.packages = with pkgs; [ ];
+  home.packages = [
+    legacyPkgs.texliveFull
+    pkgs.slack
+  ];
 }
