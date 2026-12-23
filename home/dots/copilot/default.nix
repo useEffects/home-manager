@@ -1,4 +1,18 @@
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  launchDesktop = pkgs.writeShellScript "launch-catppuccin-copilot" ''
+    export APPIMAGE_GTK_THEME=${lib.escapeShellArg config.gtk.theme.name}
+    export XDG_DATA_DIRS="${config.gtk.theme.package}/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    exec github-copilot-desktop "$@"
+  '';
+in
+{
   programs.github-copilot-cli = {
     enable = true;
     # Keep the existing CLI installation and let it still save other preferences.
@@ -14,6 +28,22 @@
 
   home.sessionVariables.COPILOT_TELEMETRY_DISABLED = "true";
   systemd.user.sessionVariables.COPILOT_TELEMETRY_DISABLED = "true";
+
+  xdg.desktopEntries.github-copilot-desktop = {
+    name = "GitHub Copilot";
+    icon = "github-copilot-desktop";
+    exec = "${launchDesktop} %u";
+    categories = [ "Development" ];
+    mimeType = [
+      "x-scheme-handler/github-app"
+      "x-scheme-handler/ghapp"
+      "x-scheme-handler/gh"
+    ];
+    settings = {
+      StartupWMClass = "github";
+      TryExec = "github-copilot-desktop";
+    };
+  };
 
   xdg.mimeApps = {
     enable = true;

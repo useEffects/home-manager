@@ -46,9 +46,11 @@ and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. Select the
-websites you want from the [official Catppuccin userstyles](https://github.com/catppuccin/userstyles)
-in Stylus.
+not replaced. Open
+`${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/userstyles/github.user.css`
+in Firefox and confirm **Install Style** in Stylus. This official GitHub style
+defaults to Mocha, Latte, and Pink. Additional sites are available from the
+[Catppuccin userstyles catalog](https://github.com/catppuccin/userstyles).
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
 keeps Copilot CLI settings writable, silences its beeps, and lets it use the
@@ -75,14 +77,19 @@ theme adapts Catppuccin's split menu buttons to the GNOME 51 layout. GTK 4.20
 and later keep both palettes in the same stylesheet, so open windows can follow
 GNOME's color preference after loading it. The app grid, dash, and search use
 the same flat palette. The dash pins only VS Code, Kitty, Firefox, Copilot Desktop,
-and Files; other apps remain searchable. Native GTK titlebars and Firefox use
-left-aligned Catppuccin traffic lights. VS Code uses native decorations.
-Restart applications that were open before installing the new titlebar CSS.
+and Files; other apps remain searchable. Searching for “terminal” finds Kitty;
+Console is still available by name. Native GTK titlebars and Firefox use
+right-aligned red, yellow, and green Catppuccin controls. Kitty’s Wayland titlebar
+uses the active terminal background; VS Code uses native decorations. Restart GTK
+3 apps that were open before installing the new titlebar CSS. The pinned Copilot
+launcher explicitly selects Catppuccin for its GTK window frame via the
+AppImage's theme override; its web content uses the app's own theme setting.
 
 The full-width panel shows CPU, RAM, and root disk usage on the left, a 12-hour
 clock in the center, and download speed for NetworkManager's primary
-connection on the right. Sign out and back in once to load the download
-extension if it was installed after your GNOME session started.
+connection alongside teal network and mauve sound icons on the right.
+Sign out and back in once to load the download extension if it was installed
+after your GNOME session started.
 
 ## Lenovo NixOS and account migration
 
