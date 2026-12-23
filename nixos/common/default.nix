@@ -53,13 +53,10 @@ in
   };
 
   programs.zsh.enable = true;
-  programs.firefox.enable = true;
-
-  environment.etc."firefox/policies/policies.json".text = lib.mkDefault (
-    builtins.toJSON {
-      policies = import ../../appearance/firefox-policies.nix { inherit pkgs; };
-    }
-  );
+  programs.firefox = {
+    enable = true;
+    policies = import ../../appearance/firefox-policies.nix { inherit pkgs; };
+  };
 
   catppuccin.tty.enable = true;
   systemd.user.services."org.gnome.Shell@gdm" = {
