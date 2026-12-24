@@ -51,18 +51,36 @@ let
 
   trafficLights =
     button: style:
+    let
+      diameter = "${toString windowControls.diameter}px";
+      iconScale = toString (1.0 * windowControls.iconSize / windowControls.diameter);
+    in
     lib.concatStringsSep "\n" (
-      lib.mapAttrsToList (control: background: ''
-        ${button control} > image {
-          background-color: ${background};
-          border-radius: 9999px;
-          color: ${style.icon};
-          min-width: ${toString windowControls.diameter}px;
-          min-height: ${toString windowControls.diameter}px;
-          padding: 0;
-          -gtk-icon-transform: scale(${toString (1.0 * windowControls.iconSize / windowControls.diameter)});
-        }
-      '') style.buttons
+      lib.mapAttrsToList (
+        control: background:
+        let
+          selector = button control;
+        in
+        ''
+          ${selector}, ${selector}:hover, ${selector}:active {
+            background: none;
+            box-shadow: none;
+          }
+
+          ${selector} > image, ${selector}:hover > image, ${selector}:active > image {
+            background-color: transparent;
+            background-image: radial-gradient(circle closest-side, ${background} 90%, transparent);
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: ${diameter} ${diameter};
+            color: ${style.icon};
+            -gtk-icon-transform: scale(${iconScale});
+          }
+
+          ${selector}:hover > image { opacity: 0.90; }
+          ${selector}:active > image { opacity: 0.75; }
+        ''
+      ) style.buttons
     );
 
   gtk4Style =
@@ -107,7 +125,7 @@ let
           background-image: none;
         }
 
-        headerbar, .card, .boxed-list, popover > contents {
+        headerbar, headerbar.default-decoration, .card, .boxed-list, popover > contents {
           border-color: transparent;
           box-shadow: none;
         }
@@ -239,7 +257,8 @@ in
         @import url("file://${config.gtk.theme.package}/share/themes/${config.gtk.theme.name}/gtk-3.0/gtk.css");
 
         window.background, window.background:backdrop,
-        headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop {
+        headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
+        .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
           background-color: ${(windowStyle flavor).frame};
           background-image: none;
           border-color: transparent;
@@ -247,7 +266,9 @@ in
           color: ${(colors flavor).text};
         }
 
-        ${trafficLights (control: "button.titlebutton.${control}") (windowStyle flavor)}
+        ${trafficLights (
+          control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
+        ) (windowStyle flavor)}
       '';
     };
     gtk4 = {
