@@ -14,85 +14,12 @@ let
     else
       "${config.home.homeDirectory}/${firefox.profilesPath}";
   profilePath = "${profilesPath}/${firefox.profiles.default.path}";
-  githubUserstyle = pkgs.fetchurl {
-    name = "catppuccin-github.user.css";
-    url = "https://raw.githubusercontent.com/catppuccin/userstyles/e60d1fc2afd0f8e28598f06f6df9c8458fbbfbe5/styles/github/catppuccin.user.less";
-    hash = "sha256-jqPDityRV45MlKuklHCIHpAoclec9vygw1Ibmt6xu8I=";
+  stylusCatalog = import ./stylus-catalog.nix {
+    inherit pkgs lib;
+    inherit (windowControls) variants;
+    inherit (config.catppuccin) accent;
+    stylus = lib.removePrefix "file://" policies.ExtensionSettings.${stylusId}.install_url;
   };
-  userstyleLibrary = pkgs.fetchurl {
-    url = "https://userstyles.catppuccin.com/lib/std/v1.less";
-    hash = "sha256-XK9Oqan7Kz81DNyE3+ryl5sPi/OpvV+EkgL7WuLoGfM=";
-  };
-  githubStylusSeed =
-    pkgs.runCommandLocal "catppuccin-stylus-storage.json"
-      {
-        nativeBuildInputs = [
-          pkgs.lessc
-          (pkgs.python3.withPackages (ps: [ ps.tinycss2 ]))
-        ];
-      }
-      ''
-        {
-          printf '@lightFlavor: %s;\n@darkFlavor: %s;\n@accentColor: %s;\n' \
-            ${lib.escapeShellArg windowControls.variants.light} \
-            ${lib.escapeShellArg windowControls.variants.dark} \
-            ${lib.escapeShellArg config.catppuccin.accent}
-          sed '1,/^==\/UserStyle== \*\/$/d' ${githubUserstyle}
-        } > github.less
-        substituteInPlace github.less \
-          --replace-fail '@import "https://userstyles.catppuccin.com/lib/std/v1.less";' "$(cat ${userstyleLibrary})" \
-          --replace-fail '"https:\/\/github\.com(?!(\/home$|\/features($|\/.*)|\/organizations\/plan)).*$"' \
-            '"https://github[.]com/(?!home$|features($|/)|organizations/plan).*$"' \
-          --replace-fail '"https:\/\/notebooks\.githubusercontent\.com\/view\/ipynb.*"' \
-            '"https://notebooks[.]githubusercontent[.]com/view/ipynb.*"'
-        lessc --no-color github.less github.css
-
-        python3 - > "$out" <<'PY'
-        import json
-        from pathlib import Path
-        import uuid
-
-        import tinycss2
-
-        scope_names = {"domain": "domains", "regexp": "regexps", "url": "urls", "url-prefix": "urlPrefixes"}
-        sections = []
-        stylesheet = tinycss2.parse_stylesheet(
-            Path("github.css").read_text(encoding="utf-8"), skip_comments=True, skip_whitespace=True
-        )
-        for rule in stylesheet:
-            if rule.type != "at-rule" or rule.lower_at_keyword != "-moz-document" or rule.content is None:
-                raise SystemExit(f"Expected a site-scoped rule at line {rule.source_line}")
-            section = {"code": tinycss2.serialize(rule.content)}
-            for token in rule.prelude:
-                if token.type in {"whitespace", "comment"} or (token.type == "literal" and token.value == ","):
-                    continue
-                if token.type != "function" or token.lower_name not in scope_names:
-                    raise SystemExit(f"Unsupported style scope at line {token.source_line}")
-                args = [arg for arg in token.arguments if arg.type not in {"whitespace", "comment"}]
-                if len(args) != 1 or args[0].type != "string":
-                    raise SystemExit(f"Expected a string for {token.lower_name} at line {token.source_line}")
-                section.setdefault(scope_names[token.lower_name], []).append(args[0].value)
-            if len(section) == 1:
-                raise SystemExit(f"Empty style scope at line {rule.source_line}")
-            sections.append(section)
-
-        if not sections:
-            raise SystemExit("No GitHub Catppuccin style sections were generated")
-        homepage = "https://github.com/catppuccin/userstyles/tree/main/styles/github"
-        sections[0]["code"] = f"/* Catppuccin GitHub userstyle (MIT): {homepage} */\n{sections[0]['code']}"
-        print(json.dumps({
-            "dbInChromeStorage": True,
-            "style-1": {
-                "id": 1,
-                "_id": str(uuid.uuid5(uuid.NAMESPACE_URL, homepage)),
-                "name": "GitHub Catppuccin",
-                "url": homepage,
-                "enabled": True,
-                "sections": sections,
-            },
-        }))
-        PY
-      '';
   seedStylus = pkgs.writeShellScript "seed-catppuccin-stylus" ''
     set -eu
     profile="$1"
@@ -101,7 +28,7 @@ let
     if [[ -e "$profile/prefs.js" || -e "$profile/.parentlock" || -e "$storage" || -L "$storage" ]]; then
       exit 0
     fi
-    ${lib.getExe' pkgs.coreutils "install"} -Dm600 -- ${githubStylusSeed} "$storage"
+    ${lib.getExe' pkgs.coreutils "install"} -Dm600 -- ${stylusCatalog}/storage.json "$storage"
   '';
   windowControls = import ../../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant (
@@ -152,6 +79,7 @@ in
   home.activation.seedStylus = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     run ${seedStylus} ${lib.escapeShellArg profilePath}
   '';
+  xdg.dataFile."catppuccin/stylus-import.json".source = "${stylusCatalog}/import.json";
 
   catppuccin.firefox = {
     enable = true;
