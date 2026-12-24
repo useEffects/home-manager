@@ -126,9 +126,16 @@
   color: @maroon@;
 }
 
-#panelBox #panel .panel-button.download-meter {
+#panelBox #panel .panel-button.download-meter,
+#panelBox #panel .panel-button.catppuccin-music {
   -natural-hpadding: 8px;
   -minimum-hpadding: 4px;
+}
+
+#panelBox #panel .catppuccin-music-wave {
+  color: @mauve@;
+  width: 28px;
+  height: 14px;
 }
 
 #panelBox #panel .download-meter-content {

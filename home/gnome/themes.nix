@@ -321,6 +321,7 @@ in
   xdg.dataFile = {
     "${panelThemeDir}/extension.js".source = ./panel-theme/extension.js;
     "${panelThemeDir}/metadata.json".source = ./panel-theme/metadata.json;
+    "${panelThemeDir}/music-wave.js".source = ./panel-theme/music-wave.js;
   }
   // lib.mapAttrs' (
     scheme: variant:

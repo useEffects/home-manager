@@ -1,6 +1,8 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {addMusicWave} from './music-wave.js';
+
 export default class PanelTheme extends Extension {
     enable() {
         const {quickSettings} = Main.panel.statusArea;
@@ -21,9 +23,12 @@ export default class PanelTheme extends Extension {
         // GNOME creates the Quick Settings indicators asynchronously.
         this._childAddedId = this._indicators.connect('child-added', styleIcons);
         styleIcons();
+        this._music = addMusicWave();
     }
 
     disable() {
+        this._music?.destroy();
+        this._music = null;
         this._indicators.disconnect(this._childAddedId);
         for (const [icon, styleClass] of this._styledIcons)
             icon.remove_style_class_name(styleClass);
