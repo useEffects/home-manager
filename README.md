@@ -23,7 +23,7 @@ palettes with Fusion, including Qt-based KDE apps that follow the Qt settings.
 Apps that draw their own UI still need an app-specific theme.
 
 Home Manager and the main nixpkgs input are locked together. The legacy input
-keeps Vercel and Neofetch available. Neither shared profile installs Slack or
+keeps Vercel available. Neither shared profile installs Slack or
 TeX Live. The system input pins the Lenovo's current NixOS revision separately.
 Zotero is left unmanaged while [nixpkgs depends on an end-of-life Firefox ESR
 runtime](https://github.com/NixOS/nixpkgs/issues/595059). This does not remove its data.
@@ -94,7 +94,12 @@ installing the new window styles. Copilot Desktop's launcher supplies the same
 GTK 3 frame CSS to its bundled toolkit; web content uses the app's own theme
 setting. Files, Console, and GNOME Settings use GTK 4. Firefox and the Copilot
 AppImage ship GTK 3 integrations, which cannot be replaced by a theme setting.
-Neofetch's GTK 2/3 label only reads legacy theme settings.
+
+`neofetch` opens the shared Fastfetch summary with an aligned layout and a
+blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
+Catppuccin theme. On GNOME Wayland, new Kitty windows request 75% of the
+primary display's logical width and height; other compositors use the
+configured fallback size.
 
 The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
