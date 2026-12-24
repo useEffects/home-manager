@@ -4,6 +4,7 @@
   imports = [
     ./cooling.nix
     ./hardware-configuration.nix
+    ./lid.nix
   ];
 
   boot.loader = {
