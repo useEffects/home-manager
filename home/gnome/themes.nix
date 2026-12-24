@@ -17,10 +17,13 @@ let
     "accent"
     "blue"
     "frame"
+    "green"
     "maroon"
     "mauve"
     "on-accent"
+    "peach"
     "red"
+    "sapphire"
     "surface0"
     "surface1"
     "teal"
@@ -41,8 +44,17 @@ let
     ) panelColors) (builtins.readFile ./panel.css);
   panelStylesheet =
     variant:
+    let
+      p = colors variant;
+    in
     pkgs.writeText "catppuccin-panel-${variant}.css" (
-      panelCss (colors variant) (windowStyle variant).frame
+      panelCss p (windowStyle variant).frame
+      + import ./quick-settings.nix {
+        inherit lib;
+        colors = p;
+        flavor = variant;
+        onAccent = (colors "mocha").crust;
+      }
     );
   gtkTheme =
     variant:
