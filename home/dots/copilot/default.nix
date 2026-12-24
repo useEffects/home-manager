@@ -28,6 +28,10 @@ in
     };
   };
 
+  home.packages = with pkgs; [
+    wl-clipboard
+    xclip
+  ];
   home.sessionVariables.COPILOT_TELEMETRY_DISABLED = "true";
   systemd.user.sessionVariables.COPILOT_TELEMETRY_DISABLED = "true";
 
