@@ -1,0 +1,50 @@
+html {
+  --crust: #11111b;
+  --mantle: #181825;
+  --base: #1e1e2e;
+  --surface: #313244;
+  --surface1: #45475a;
+  --overlay: #6c7086;
+  --lavender: #b4befe;
+  --blue: #89b4fa;
+  --sapphire: #74c7ec;
+  --mauve: #cba6f7;
+  --pink: #f5c2e7;
+  --flamingo: #f2cdcd;
+  --rosewater: #f5e0dc;
+  --maroon: #eba0ac;
+  --peach: #fab387;
+  --yellow: #f9e2af;
+  --teal: #94e2d5;
+}
+
+html[data-flavor="latte"] {
+  --crust: #dce0e8;
+  --mantle: #e6e9ef;
+  --base: #eff1f5;
+  --surface: #ccd0da;
+  --surface1: #bcc0cc;
+  --overlay: #9ca0b0;
+  --lavender: #7287fd;
+  --blue: #1e66f5;
+  --sapphire: #209fb5;
+  --mauve: #8839ef;
+  --pink: #ea76cb;
+  --flamingo: #dd7878;
+  --rosewater: #dc8a78;
+  --maroon: #e64553;
+  --peach: #fe640b;
+  --yellow: #df8e1d;
+  --teal: #179299;
+}
+
+html, body {
+  margin: 0;
+  background: var(--crust);
+}
+
+svg.wallpaper {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
