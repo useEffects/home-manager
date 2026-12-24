@@ -103,6 +103,20 @@ connection alongside teal network and mauve sound icons on the right.
 Sign out and back in once to load the download extension if it was installed
 after your GNOME session started.
 
+### Wallpapers and screenshots
+
+GNOME selects separate Latte and Mocha ribbon wallpapers for light and dark
+mode. Home Manager builds both at 4K from [the ribbon artwork](wallpapers/wavy.html)
+without storing the rendered PNGs in Git. The
+[Nepal lock-screen artwork](wallpapers/nepal-lockscreen.html) is also included
+as an exportable preview; add `?flavor=latte` to preview it in Latte.
+It uses symbols from the public-domain
+[flag of Nepal](https://commons.wikimedia.org/wiki/File:Flag_of_Nepal.svg).
+
+**Super+Shift+S** opens Flameshot with the active Catppuccin palette.
+GNOME Wayland may ask for permission to share the screen; the shortcut uses
+the normal screenshot portal. **Print** still opens GNOME's screenshot tool.
+
 ## Lenovo NixOS and account migration
 
 The installed Lenovo hardware scan and boot settings are in `hosts/lenovo/`.
@@ -113,6 +127,12 @@ host terminal in the checkout, build and activate the configuration immediately:
 sudo env 'NIX_CONFIG=extra-experimental-features = nix-command flakes' \
   nixos-rebuild switch --flake "$PWD#lenovo" --max-jobs 1 --cores 1
 ```
+
+Lenovo prefers up to 4 GiB of zram (priority 100), with a 32 GiB
+`/var/swapfile` fallback (priority 10). The new boot configuration disables
+zswap to avoid double compression. Allow 32 GiB of disk space before
+activating this generation. Use `swapon --show` to check the devices and
+priorities. Rolling back does not remove the disk swapfile.
 
 This keeps `april` and `/home/april` intact and creates a separate `/home/aprilia`.
 While signed in as `april`, set the new user's password with
