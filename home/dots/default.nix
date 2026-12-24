@@ -8,6 +8,6 @@
     ./zsh
     ./starship
     ./kitty
-    ./neofetch
+    ./fastfetch
   ];
 }
