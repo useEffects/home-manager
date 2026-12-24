@@ -1,7 +1,10 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [
+    ./cooling.nix
+    ./hardware-configuration.nix
+  ];
 
   boot.loader = {
     systemd-boot.enable = true;
