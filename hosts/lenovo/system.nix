@@ -8,7 +8,23 @@
     efi.canTouchEfiVariables = true;
   };
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  boot.kernelParams = [ "zswap.enabled=0" ];
   networking.hostName = "nixos";
+
+  zramSwap = {
+    enable = true;
+    memoryPercent = 100;
+    memoryMax = 4 * 1024 * 1024 * 1024;
+    priority = 100;
+  };
+
+  swapDevices = [
+    {
+      device = "/var/swapfile";
+      size = 32 * 1024;
+      priority = 10;
+    }
+  ];
 
   # Keep the working account and its password until the new login is verified.
   users.mutableUsers = true;
