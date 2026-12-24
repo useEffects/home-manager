@@ -69,9 +69,11 @@ provides the same add-on policies to the system browser.
 `~/.config/home-manager` points to the activated source snapshot.
 Run `home-manager generations` to find previous generations for rollback.
 Home Manager and NixOS keep the latest four generations when switching forward.
-The systemd-boot menu uses the same limit. Weekly Nix garbage collection frees
-unreferenced store paths without deleting the retained rollback profiles. To
-run it immediately after activating the NixOS configuration, use
+Home Manager also prunes redundant legacy package snapshots older than the
+latest four, preserving snapshots with different independently installed
+packages. The systemd-boot menu also keeps four generations. Weekly Nix
+garbage collection frees unreferenced store paths. To run it immediately after
+activating the NixOS configuration, use
 `sudo systemctl start nix-gc.service`.
 
 ### Dark Style
@@ -131,10 +133,10 @@ still groups windows by app.
 GNOME selects separate Latte and Mocha ribbon wallpapers for light and dark
 mode. Home Manager builds both at 4K from [the ribbon artwork](wallpapers/wavy.html)
 using Catppuccin gradient stops on the original ribbon composition, without a
-swatch row or rendered PNGs in Git. The
-[Nepal lock-screen artwork](wallpapers/nepal-lockscreen.html) is also included
-as an exportable preview; add `?flavor=latte` to preview it in Latte.
-It uses symbols from the public-domain
+swatch row or rendered PNGs in Git. The panel extension displays the
+[Nepal artwork](wallpapers/nepal-lockscreen.html) on the lock-screen clock
+in the active palette and leaves GNOME's password prompt background alone.
+The artwork uses symbols from the public-domain
 [flag of Nepal](https://commons.wikimedia.org/wiki/File:Flag_of_Nepal.svg).
 
 **Super+Shift+S** opens Flameshot with the active Catppuccin palette.
