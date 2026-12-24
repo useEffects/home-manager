@@ -39,6 +39,11 @@ let
     builtins.replaceStrings (map (name: "@${name}@") panelColors) (map (
       name: tokens.${name}
     ) panelColors) (builtins.readFile ./panel.css);
+  panelStylesheet =
+    variant:
+    pkgs.writeText "catppuccin-panel-${variant}.css" (
+      panelCss (colors variant) (windowStyle variant).frame
+    );
   gtkTheme =
     variant:
     import ../../appearance/gtk-theme.nix {
@@ -238,6 +243,9 @@ let
         background-color: ${p.${accent}};
       }
       EOF
+
+      # User Themes can reload before the separate lock-screen extension is discovered.
+      cat ${panelStylesheet variant} >> "$out/gnome-shell.css"
     '';
 in
 {
@@ -305,7 +313,7 @@ in
   // lib.mapAttrs' (
     scheme: variant:
     lib.nameValuePair "${panelThemeDir}/stylesheet-${scheme}.css" {
-      text = panelCss (colors variant) (windowStyle variant).frame;
+      source = panelStylesheet variant;
     }
   ) windowControls.variants
   // lib.listToAttrs (
