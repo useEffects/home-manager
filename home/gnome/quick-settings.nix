@@ -80,10 +80,6 @@ in
     -slider-handle-radius: 6px;
   }
 
-  Gjs_status_system_PowerToggle.quick-toggle .quick-toggle-icon {
-    color: ${colors.green};
-  }
-
   Gjs_status_system_ScreenshotItem > StIcon {
     color: ${colors.sapphire};
   }

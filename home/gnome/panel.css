@@ -17,7 +17,18 @@
   color: @teal@;
 }
 
-#panelBox #panel .power-status > .system-status-icon {
+#panelBox #panel .power-status > .system-status-icon.catppuccin-battery-low,
+.power-item.quick-toggle .quick-toggle-icon.catppuccin-battery-low {
+  color: @red@;
+}
+
+#panelBox #panel .power-status > .system-status-icon.catppuccin-battery-medium,
+.power-item.quick-toggle .quick-toggle-icon.catppuccin-battery-medium {
+  color: @yellow@;
+}
+
+#panelBox #panel .power-status > .system-status-icon.catppuccin-battery-high,
+.power-item.quick-toggle .quick-toggle-icon.catppuccin-battery-high {
   color: @green@;
 }
 
