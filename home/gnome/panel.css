@@ -1,18 +1,10 @@
 #panel,
 #panel:overview {
   height: 38px;
-  background-color: @base@;
+  background-color: @frame@;
   border: none;
   box-shadow: none;
   color: @text@;
-}
-
-#panelLeft {
-  padding-left: 6px;
-}
-
-#panelRight {
-  padding-right: 6px;
 }
 
 #panel .panel-button .catppuccin-network-status {
@@ -23,14 +15,44 @@
   color: @mauve@;
 }
 
-#panel .panel-button,
-#panel .panel-button.clock-display .clock {
-  border-radius: 5px;
+#panel .panel-button {
+  border: none;
+  border-radius: 0;
+  color: @text@;
+}
+
+#panel .panel-button:hover {
+  background-color: @surface0@ !important;
+  box-shadow: none !important;
+}
+
+#panel .panel-button:focus,
+#panel .panel-button:active,
+#panel .panel-button:checked {
+  background-color: @surface1@ !important;
+  box-shadow: none !important;
+}
+
+#panel .panel-button.screen-recording-indicator {
+  background-color: @red@ !important;
+  box-shadow: none !important;
+}
+
+#panel .panel-button.screen-sharing-indicator {
+  background-color: @yellow@ !important;
+  box-shadow: none !important;
+}
+
+#panel .panel-button.screen-recording-indicator,
+#panel .panel-button.screen-sharing-indicator {
+  color: @on-accent@ !important;
 }
 
 #panel #panelCenter .clock-display .clock {
   background-color: transparent;
-  color: @text@;
+  border: none;
+  box-shadow: none !important;
+  color: @text@ !important;
 }
 
 #panel #panelLeft .panel-button#panelActivities .workspace-dot {

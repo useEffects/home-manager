@@ -17,18 +17,25 @@ let
   ];
   panelColors = [
     "accent"
-    "base"
     "blue"
+    "frame"
     "maroon"
     "mauve"
+    "on-accent"
+    "red"
+    "surface0"
+    "surface1"
     "teal"
     "text"
+    "yellow"
   ];
   panelCss =
     p:
     let
       tokens = p // {
         accent = p.${accent};
+        frame = p.${windowControls.frameColor};
+        on-accent = (colors "mocha").crust;
       };
     in
     builtins.replaceStrings (map (name: "@${name}@") panelColors) (map (
@@ -46,10 +53,7 @@ let
     };
 
   trafficLights =
-    button:
-    let
-      p = colors windowControls.paletteFlavor;
-    in
+    button: p:
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (control: hue: ''
         ${button control} > image {
@@ -66,6 +70,7 @@ let
     let
       theme = gtkTheme variant;
       p = colors variant;
+      frame = p.${windowControls.frameColor};
       scheme = if variant == "latte" then "light" else "dark";
     in
     ''
@@ -73,12 +78,12 @@ let
         @import url("file://${theme.package}/share/themes/${theme.name}/gtk-4.0/gtk.css");
 
         :root {
-          --window-bg-color: ${p.base};
+          --window-bg-color: ${frame};
           --window-fg-color: ${p.text};
           --view-bg-color: ${p.base};
           --view-fg-color: ${p.text};
-          --headerbar-bg-color: ${p.base};
-          --headerbar-backdrop-color: ${p.base};
+          --headerbar-bg-color: ${frame};
+          --headerbar-backdrop-color: ${frame};
           --headerbar-fg-color: ${p.text};
           --headerbar-border-color: transparent;
           --popover-bg-color: ${p.base};
@@ -93,9 +98,14 @@ let
           --accent-fg-color: ${(colors "mocha").crust};
         }
 
-        window.background {
+        window.background, window.background:backdrop {
           background-color: var(--window-bg-color);
           color: var(--window-fg-color);
+        }
+
+        headerbar, headerbar:backdrop {
+          background-color: var(--headerbar-bg-color);
+          background-image: none;
         }
 
         headerbar, .card, .boxed-list, popover > contents {
@@ -105,7 +115,7 @@ let
 
         ${trafficLights (
           control: "windowcontrols > button.${control}:not(.suggested-action):not(.destructive-action)"
-        )}
+        ) p}
       }
     '';
 
@@ -229,15 +239,16 @@ in
       extraCss = ''
         @import url("file://${config.gtk.theme.package}/share/themes/${config.gtk.theme.name}/gtk-3.0/gtk.css");
 
-        headerbar, .titlebar {
-          background-color: ${(colors flavor).base};
+        window.background, window.background:backdrop,
+        headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop {
+          background-color: ${(colors flavor).${windowControls.frameColor}};
           background-image: none;
           border-color: transparent;
           box-shadow: none;
           color: ${(colors flavor).text};
         }
 
-        ${trafficLights (control: "button.titlebutton.${control}")}
+        ${trafficLights (control: "button.titlebutton.${control}") (colors flavor)}
       '';
     };
     gtk4 = {

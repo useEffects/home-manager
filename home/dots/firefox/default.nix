@@ -19,12 +19,12 @@ let
     minimize = ".titlebar-min";
     maximize = ":is(.titlebar-max, .titlebar-restore)";
   };
-  titlebarButtons = ''
-    @media (forced-colors: none) {
+  titlebarButtons = scheme: variant: ''
+    @media (prefers-color-scheme: ${scheme}) and (forced-colors: none) {
       ${lib.concatStringsSep "\n" (
         lib.mapAttrsToList (control: hue: ''
           .titlebar-button${titlebarClasses.${control}} > .toolbarbutton-icon {
-            background-color: ${palette.${windowControls.paletteFlavor}.colors.${hue}.hex} !important;
+            background-color: ${palette.${variant}.colors.${hue}.hex} !important;
             stroke: ${palette.mocha.colors.crust.hex} !important;
           }
         '') windowControls.colors
@@ -42,7 +42,7 @@ in
     configPath = lib.mkDefault ".mozilla/firefox";
     profiles.default = {
       settings."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
-      userChrome = titlebarButtons;
+      userChrome = titlebarButtons "dark" "mocha" + titlebarButtons "light" "latte";
     };
     inherit policies;
     package = pkgs.firefox.overrideAttrs (old: {

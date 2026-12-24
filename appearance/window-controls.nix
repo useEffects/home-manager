@@ -1,6 +1,6 @@
 {
-  layout = ":close,minimize,maximize";
-  paletteFlavor = "latte";
+  layout = ":minimize,maximize,close";
+  frameColor = "crust";
   colors = {
     close = "red";
     minimize = "yellow";
