@@ -119,6 +119,8 @@ The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
 clock in the center, and download speed for NetworkManager's primary
 connection alongside teal network and mauve sound icons on the right.
+The battery icon is red at 20% or less, yellow through 50%, and green above
+50% in both the panel and Quick Settings.
 Vitals readings have a six-pixel gap. Quick Settings gives controls their own
 Catppuccin accents and uses contrasting knobs on the audio and brightness
 sliders. The top bar shows a mauve wave while a media player is playing,
