@@ -6,26 +6,25 @@
 }:
 
 let
-  inherit (config.catppuccin) flavor accent;
+  inherit (config.catppuccin) accent;
   families = import ../../appearance/font-settings.nix;
-  size = "standard";
-  tweaks = [
-    "rimless"
-    "normal"
-  ];
-  themeName = "catppuccin-${flavor}-${accent}-${size}+${lib.concatStringsSep "," tweaks}";
+  windowControls = import ../../appearance/window-controls.nix;
   userThemes = pkgs.gnomeExtensions.user-themes;
   extensions = [
     userThemes
     pkgs.gnomeExtensions.appindicator
     pkgs.gnomeExtensions.vitals
   ];
+  downloadMeter = lib.importJSON ./download-meter/metadata.json;
+  panelTheme = lib.importJSON ./panel-theme/metadata.json;
 in
 
 {
   imports = [
     ./console.nix
+    ./flameshot.nix
     ./launchers.nix
+    ./themes.nix
     ./theme-switcher.nix
   ];
 
@@ -33,6 +32,9 @@ in
   qt = {
     enable = true;
     platformTheme.name = "qtct";
+    style.name = "Fusion";
+    qt5ctSettings.Appearance.style = config.qt.style.name;
+    qt6ctSettings.Appearance.style = config.qt.style.name;
   };
 
   home.packages = [ pkgs.gnome-tweaks ];
@@ -42,57 +44,51 @@ in
     size = 24;
   };
 
-  gtk = {
-    enable = true;
-    colorScheme = if flavor == "latte" then "light" else "dark";
-    font = {
-      name = families.sans;
-      package = pkgs.inter;
-      size = 11;
-    };
-    theme = {
-      name = themeName;
-      package = pkgs.catppuccin-gtk.override {
-        variant = flavor;
-        accents = [ accent ];
-        inherit size tweaks;
-      };
-    };
-    gtk4.theme = config.gtk.theme;
-  };
-
   dconf = {
     enable = true;
     settings = {
       "org/gnome/shell" = {
         disable-user-extensions = false;
-        enabled-extensions = map (extension: extension.extensionUuid) extensions;
+        enabled-extensions = [
+          panelTheme.uuid
+        ]
+        ++ map (extension: extension.extensionUuid) extensions
+        ++ [ downloadMeter.uuid ];
       };
-      "org/gnome/shell/extensions/user-theme".name = themeName;
+      "org/gnome/shell/window-switcher".current-workspace-only = false;
+      "org/gnome/desktop/wm/keybindings" = {
+        switch-applications = [ "<Super>Tab" ];
+        switch-applications-backward = [ "<Shift><Super>Tab" ];
+        switch-windows = [ "<Alt>Tab" ];
+        switch-windows-backward = [ "<Shift><Alt>Tab" ];
+      };
       "org/gnome/shell/extensions/vitals" = {
+        fixed-widths = false;
         hot-sensors = [
           "_processor_usage_"
           "_memory_usage_"
-          "__network-rx_max__"
-          "__network-tx_max__"
-          "_storage_used_"
+          "_storage_used_%_"
         ];
+        icon-style = 1;
         include-public-ip = false;
+        position-in-panel = 0;
+        show-network = false;
         storage-path = "/";
       };
       "org/gnome/desktop/interface" = {
         accent-color = accent;
+        clock-format = "12h";
         document-font-name = "${families.sans} 12";
         monospace-font-name = "${families.mono} 11";
       };
-      "org/gnome/desktop/wm/preferences".button-layout = ":minimize,maximize,close";
+      "org/gnome/desktop/wm/preferences".button-layout = windowControls.layout;
     };
   };
 
   xdg = {
     enable = true;
     dataFile = {
-      "themes/${themeName}".source = "${config.gtk.theme.package}/share/themes/${themeName}";
+      "gnome-shell/extensions/${downloadMeter.uuid}".source = ./download-meter;
     }
     // lib.listToAttrs (
       map (

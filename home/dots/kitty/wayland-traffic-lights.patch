@@ -1,0 +1,83 @@
+diff --git a/glfw/wl_client_side_decorations.c b/glfw/wl_client_side_decorations.c
+--- a/glfw/wl_client_side_decorations.c
++++ b/glfw/wl_client_side_decorations.c
+@@ -277,3 +277,8 @@
+ typedef struct {
++    uint32_t bg, fg, buttons[TITLEBAR_BUTTON_COUNT];
++} CatppuccinChrome;
++
++typedef struct {
+     uint32_t bg, fg, button, hovered_button, pressed_button;
++    const CatppuccinChrome *theme;
+ } TitlebarColors;
+@@ -282,3 +287,19 @@ static TitlebarColors
+ titlebar_colors(_GLFWwindow *window) {
+-    static const uint32_t dark_bg = 0xff303030, light_bg = 0xffebebeb;
++    static const CatppuccinChrome dark_chrome = {
++        .bg = 0xff@darkFrame@u, .fg = 0xff@darkForeground@u,
++        .buttons = {
++            [TITLEBAR_BUTTON_MINIMIZE] = 0xff@darkMinimize@u,
++            [TITLEBAR_BUTTON_MAXIMIZE] = 0xff@darkMaximize@u,
++            [TITLEBAR_BUTTON_CLOSE] = 0xff@darkClose@u,
++        },
++    };
++    static const CatppuccinChrome light_chrome = {
++        .bg = 0xff@lightFrame@u, .fg = 0xff@lightForeground@u,
++        .buttons = {
++            [TITLEBAR_BUTTON_MINIMIZE] = 0xff@lightMinimize@u,
++            [TITLEBAR_BUTTON_MAXIMIZE] = 0xff@lightMaximize@u,
++            [TITLEBAR_BUTTON_CLOSE] = 0xff@lightClose@u,
++        },
++    };
++    const uint32_t dark_bg = dark_chrome.bg, light_bg = light_chrome.bg;
+     TitlebarColors ans;
+@@ -296,2 +317,5 @@ titlebar_colors(_GLFWwindow *window) {
+     ans.fg = dark ? (focused ? 0xffeeeeee : 0xffaaaaaa) : (focused ? 0xff333333 : 0xff888888);
++    ans.theme = ans.bg == dark_bg ? &dark_chrome
++              : ans.bg == light_bg ? &light_chrome : NULL;
++    if (ans.theme) ans.fg = ans.theme->fg;
+     // Button backgrounds are tints of the titlebar background so that they
+@@ -438,6 +462,8 @@ render_titlebar_button(
+     int left,
+     int slot,
+     double scale,
++    double radius,
++    bool show_glyph,
+     GLFWTitlebarButton which,
+     bool maximized,
+     uint32_t fill,
+@@ -446,8 +472,11 @@ render_titlebar_button(
+     for (int y = 0; y < height; y++)
+         for (int x = left; x < left + slot; x++) {
+             const double lx = (x + .5 - left - slot / 2.) / scale, ly = (y + .5 - height / 2.) / scale;
+-            // a circle of radius 12 with the icon drawn as lines of width 1
+-            const double coverage = fmax(0, fmin(1, (12 - hypot(lx, ly)) * scale + .5));
++            const double coverage = fmax(0, fmin(1, (radius - hypot(lx, ly)) * scale + .5));
++            if (!show_glyph) {
++                pixels[y * width + x] = blend_colors(bg, fill, coverage);
++                continue;
++            }
+             double d;
+             switch (which) {
+                 case TITLEBAR_BUTTON_CLOSE: d = fmin(segment_distance(lx, ly, -4, -4, 4, 4), segment_distance(lx, ly, -4, 4, 4, -4)); break;
+@@ -501,5 +530,6 @@ render_title_bar(_GLFWwindow *window, bool to_front_buffer) {
+     const TitlebarColors colors = titlebar_colors(window);
++    const double radius = colors.theme ? @diameter@ / 2.0 : 12.0;
+     for (int i = 0; i < width * height; i++) pixels[i] = colors.bg;
+
+-    const int slot = MAX(1, (int)round(36 * scale));
++    const int slot = MAX(1, (int)round((colors.theme ? @pitch@ : 36) * scale));
+     const int pad = MAX(0, MIN((int)round(6 * scale), (width - slot) / 2));
+@@ -523,7 +553,11 @@ render_title_bar(_GLFWwindow *window, bool to_front_buffer) {
+         if (decoration_touch.active && decoration_touch.window_id == window->id && decoration_touch.button == (int)buttons[i].which &&
+             titlebar_button_at(window, decoration_touch.x, decoration_touch.y) == buttons[i].which)
+             fill = colors.pressed_button;
+-        render_titlebar_button(pixels, width, height, buttons[i].left, slot, scale, buttons[i].which, maximized, fill, colors.fg, colors.bg);
++        if (colors.theme) {
++            const double shade = fill == colors.pressed_button ? @pressedShade@ : fill == colors.hovered_button ? @hoverShade@ : 0;
++            fill = blend_colors(colors.theme->buttons[buttons[i].which], colors.bg, shade);
++        }
++        render_titlebar_button(pixels, width, height, buttons[i].left, slot, scale, radius, !colors.theme, buttons[i].which, maximized, fill, colors.fg, colors.bg);
+     }
+     if (!decs.close.width) decs.close.hovered = false;
+     if (!decs.maximize.width) decs.maximize.hovered = false;

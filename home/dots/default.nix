@@ -5,9 +5,10 @@
     ./firefox
     ./vscode
     ./git
+    ./ranger
     ./zsh
     ./starship
     ./kitty
-    ./neofetch
+    ./fastfetch
   ];
 }

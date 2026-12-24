@@ -18,10 +18,15 @@ let
         firefox.desktop)
           substitute "$entry" "$out/$name" --replace-fail 'Exec=firefox ' 'Exec=${firefox} '
           ;;
+        kitty.desktop)
+          substitute "$entry" "$out/$name" \
+            --replace-fail $'\nName=kitty\n' $'\nName=Kitty Terminal\nKeywords=terminal;shell;command line;\n'
+          ;;
         org.gnome.Console.desktop)
           substitute "$entry" "$out/$name" \
             --replace-fail 'Exec=kgx' 'Exec=${console}' \
             --replace-fail 'DBusActivatable=true' 'DBusActivatable=false'
+          sed -i -E '/^Keywords(\[[^]]+\])?=/s/(^|[=;])[Tt]erminal;/\1/g' "$out/$name"
           ;;
         *)
           ln -s "$entry" "$out/$name"
@@ -32,6 +37,14 @@ let
 in
 {
   home.packages = [ pkgs.gnome-console ];
+
+  dconf.settings."org/gnome/shell".favorite-apps = [
+    "code.desktop"
+    "kitty.desktop"
+    "firefox.desktop"
+    "github-copilot-desktop.desktop"
+    "org.gnome.Nautilus.desktop"
+  ];
 
   xdg.dataFile.applications = {
     source = entries;

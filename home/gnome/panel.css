@@ -1,0 +1,163 @@
+#panelBox #panel {
+  height: 38px;
+  background-color: @frame@;
+  border: none;
+  box-shadow: none;
+  color: @text@;
+}
+
+/* Catppuccin sets a direct foreground on labels and icons in the overview. */
+#panel:overview StLabel,
+#panel:overview StIcon {
+  color: inherit;
+}
+
+#panelBox #panel .panel-button .catppuccin-network-status,
+#panelBox #panel Gjs_status_network_Indicator > .system-status-icon:first-child {
+  color: @teal@;
+}
+
+#panelBox #panel .power-status > .system-status-icon.catppuccin-battery-low,
+.power-item.quick-toggle .quick-toggle-icon.catppuccin-battery-low {
+  color: @red@;
+}
+
+#panelBox #panel .power-status > .system-status-icon.catppuccin-battery-medium,
+.power-item.quick-toggle .quick-toggle-icon.catppuccin-battery-medium {
+  color: @yellow@;
+}
+
+#panelBox #panel .power-status > .system-status-icon.catppuccin-battery-high,
+.power-item.quick-toggle .quick-toggle-icon.catppuccin-battery-high {
+  color: @green@;
+}
+
+#panelBox #panel Gjs_status_bluetooth_Indicator > .system-status-icon {
+  color: @sapphire@;
+}
+
+#panelBox #panel Gjs_status_nightLight_Indicator > .system-status-icon {
+  color: @peach@;
+}
+
+#panelBox #panel Gjs_status_rfkill_Indicator > .system-status-icon {
+  color: @yellow@;
+}
+
+#panelBox #panel Gjs_status_doNotDisturb_Indicator > .system-status-icon {
+  color: @maroon@;
+}
+
+#panelBox #panel .panel-button .catppuccin-volume-status,
+#panelBox #panel Gjs_status_volume_OutputIndicator > .system-status-icon {
+  color: @mauve@;
+}
+
+#panelBox #panel .panel-button {
+  border: none;
+  border-radius: 0;
+  color: @text@;
+}
+
+/* Upstream Catppuccin sets both widths to 18px per side for AppIndicator. */
+#panelBox #panel Gjs_appindicatorsupport_rgcjonas_gmail_com_indicatorStatusIcon_IndicatorStatusIcon.panel-button,
+#panelBox #panel Gjs_appindicatorsupport_rgcjonas_gmail_com_indicatorStatusIcon_AppIndicatorsIndicatorStatusIcon.panel-button,
+#panelBox #panel .panel-button.tray-icon {
+  -natural-hpadding: 8px !important;
+  -minimum-hpadding: 5px !important;
+}
+
+#panelBox #panel .panel-button:hover {
+  background-color: @surface0@ !important;
+  box-shadow: none !important;
+}
+
+#panelBox #panel .panel-button:focus,
+#panelBox #panel .panel-button:active,
+#panelBox #panel .panel-button:checked {
+  background-color: @surface1@ !important;
+  box-shadow: none !important;
+}
+
+#panelBox #panel .panel-button.screen-recording-indicator {
+  background-color: @red@ !important;
+  box-shadow: none !important;
+}
+
+#panelBox #panel .panel-button.screen-sharing-indicator {
+  background-color: @yellow@ !important;
+  box-shadow: none !important;
+}
+
+#panelBox #panel .panel-button.screen-recording-indicator,
+#panelBox #panel .panel-button.screen-sharing-indicator {
+  color: @on-accent@ !important;
+}
+
+#panelBox #panel #panelCenter .clock-display .clock {
+  background-color: transparent;
+  border: none;
+  box-shadow: none !important;
+  color: @text@ !important;
+}
+
+#panelBox #panel #panelLeft .panel-button#panelActivities .workspace-dot {
+  background-color: @accent@;
+}
+
+#panelBox #panel .vitals-panel-menu,
+#panelBox #panel .download-meter-content {
+  spacing: 6px;
+}
+
+#panelBox #panel .vitals-panel-menu,
+#panelBox #panel .vitals-panel-item {
+  padding: 0;
+}
+
+#panelBox #panel .vitals-panel-item {
+  margin: 6px 0;
+  /* Vitals already accounts for the empty space inside its icons. */
+  spacing: 0;
+}
+
+#panelBox #panel .vitals-panel-icon {
+  icon-size: 15px;
+}
+
+#panelBox #panel .vitals-panel-icon-processor {
+  color: @mauve@;
+}
+
+#panelBox #panel .vitals-panel-icon-memory {
+  color: @blue@;
+}
+
+#panelBox #panel .vitals-panel-icon-storage {
+  color: @maroon@;
+}
+
+#panelBox #panel .panel-button.download-meter,
+#panelBox #panel .panel-button.catppuccin-music {
+  -natural-hpadding: 8px;
+  -minimum-hpadding: 4px;
+}
+
+#panelBox #panel .catppuccin-music-wave {
+  color: @mauve@;
+  width: 28px;
+  height: 14px;
+}
+
+#panelBox #panel .download-meter-content {
+  color: @text@;
+}
+
+#panelBox #panel .download-meter .system-status-icon {
+  color: @teal@;
+  icon-size: 15px;
+}
+
+#panelBox #panel .download-meter-rate {
+  min-width: 5em;
+}

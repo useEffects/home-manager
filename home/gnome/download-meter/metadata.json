@@ -1,0 +1,6 @@
+{
+  "uuid": "download-meter@useEffects",
+  "name": "Download Meter",
+  "description": "Show the receive rate of the primary connection.",
+  "shell-version": ["51"]
+}
