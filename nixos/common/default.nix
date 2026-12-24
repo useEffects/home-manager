@@ -59,7 +59,7 @@ in
   programs.zsh.enable = true;
   programs.firefox = {
     enable = true;
-    policies = import ../../appearance/firefox-policies.nix { inherit pkgs; };
+    inherit (import ../../appearance/firefox-policies.nix { inherit pkgs; }) policies;
   };
 
   catppuccin.tty.enable = true;
