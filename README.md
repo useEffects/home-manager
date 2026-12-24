@@ -115,6 +115,10 @@ configured fallback size. Zsh sources a prebuilt Starship initialization
 script and skips NixOS's fallback prompt and duplicate completion setup.
 The usual completion security audit still runs on first use.
 
+On Lenovo, launch **Albion Online** from the app grid. Home Manager supplies
+the native Linux launcher; the game files and updates live in `~/albiononline`
+and download through the launcher on first use.
+
 The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
 clock in the center, and download speed for NetworkManager's primary
