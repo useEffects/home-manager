@@ -68,6 +68,11 @@ launcher always runs the Home Manager browser; the Lenovo system layer also
 provides the same add-on policies to the system browser.
 `~/.config/home-manager` points to the activated source snapshot.
 Run `home-manager generations` to find previous generations for rollback.
+Home Manager and NixOS keep the latest four generations when switching forward.
+The systemd-boot menu uses the same limit. Weekly Nix garbage collection frees
+unreferenced store paths without deleting the retained rollback profiles. To
+run it immediately after activating the NixOS configuration, use
+`sudo systemctl start nix-gc.service`.
 
 ### Dark Style
 
@@ -97,7 +102,12 @@ AppImage ship GTK 3 integrations, which cannot be replaced by a theme setting.
 
 `neofetch` opens the shared Fastfetch summary with an aligned layout and a
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
-Catppuccin theme. On GNOME Wayland, new Kitty windows request 75% of the
+Catppuccin theme and previews images, PDF covers and video frames inline in
+Kitty. Other terminals get character-based image previews. Archives, audio
+metadata, text and supported office documents have text previews.
+In Copilot CLI, press **Alt+V** to attach an image from the clipboard;
+Kitty's **Ctrl+Shift+V** remains text paste.
+On GNOME Wayland, new Kitty windows request 75% of the
 primary display's logical width and height; other compositors use the
 configured fallback size. Zsh sources a prebuilt Starship initialization
 script and skips NixOS's fallback prompt and duplicate completion setup.
