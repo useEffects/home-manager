@@ -55,6 +55,13 @@ in
         disable-user-extensions = false;
         enabled-extensions = map (extension: extension.extensionUuid) extensions ++ [ downloadMeter.uuid ];
       };
+      "org/gnome/shell/window-switcher".current-workspace-only = false;
+      "org/gnome/desktop/wm/keybindings" = {
+        switch-applications = [ "<Super>Tab" ];
+        switch-applications-backward = [ "<Shift><Super>Tab" ];
+        switch-windows = [ "<Alt>Tab" ];
+        switch-windows-backward = [ "<Shift><Alt>Tab" ];
+      };
       "org/gnome/shell/extensions/vitals" = {
         hot-sensors = [
           "_processor_usage_"
