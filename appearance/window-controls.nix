@@ -1,7 +1,30 @@
+let
+  buttonRoles = [
+    {
+      name = "minimize";
+      swatch = "yellow";
+    }
+    {
+      name = "maximize";
+      swatch = "green";
+    }
+    {
+      name = "close";
+      swatch = "red";
+    }
+  ];
+in
 {
-  layout = ":minimize,maximize,close";
-  diameter = 16;
-  iconSize = 12;
+  layout = ":${builtins.concatStringsSep "," (map (button: button.name) buttonRoles)}";
+  geometry = rec {
+    diameter = 16;
+    gap = 8;
+    pitch = diameter + gap;
+  };
+  shade = {
+    hover = 0.10;
+    pressed = 0.25;
+  };
   variants = {
     dark = "mocha";
     light = "latte";
@@ -9,15 +32,16 @@
   forVariant =
     palette: variant:
     let
-      color = flavor: role: palette.${flavor}.colors.${role}.hex;
+      color = role: palette.${variant}.colors.${role}.hex;
     in
     {
-      frame = color variant "crust";
-      icon = color "mocha" "crust";
-      buttons = {
-        close = color variant "red";
-        minimize = color variant "yellow";
-        maximize = color variant "green";
-      };
+      frame = color "crust";
+      foreground = color "text";
+      buttons = builtins.listToAttrs (
+        map (button: {
+          inherit (button) name;
+          value = color button.swatch;
+        }) buttonRoles
+      );
     };
 }

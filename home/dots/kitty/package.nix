@@ -1,33 +1,37 @@
 {
   lib,
   pkgs,
+  windowControls,
   windowStyle,
-  diameter,
 }:
 
 let
   stock = pkgs.kitty;
-  mocha = windowStyle "mocha";
-  latte = windowStyle "latte";
   rgb = lib.removePrefix "#";
-  buttonColors =
-    variant: style:
-    lib.mapAttrs' (
-      button: color: lib.nameValuePair "${variant}${lib.toSentenceCase button}" (rgb color)
-    ) style.buttons;
+  rendererColors = lib.concatMapAttrs (
+    scheme: variant:
+    let
+      style = windowStyle variant;
+    in
+    {
+      "${scheme}Frame" = rgb style.frame;
+      "${scheme}Foreground" = rgb style.foreground;
+    }
+    // lib.mapAttrs' (
+      button: color: lib.nameValuePair "${scheme}${lib.toSentenceCase button}" (rgb color)
+    ) style.buttons
+  ) windowControls.variants;
 
   renderer = pkgs.stdenv.mkDerivation {
     pname = "kitty-catppuccin-wayland";
     inherit (stock) version src;
     patches = [
       (pkgs.replaceVars ./wayland-traffic-lights.patch (
-        buttonColors "mocha" mocha
-        // buttonColors "latte" latte
+        rendererColors
         // {
-          inherit diameter;
-          mochaFrame = rgb mocha.frame;
-          latteFrame = rgb latte.frame;
-          foreground = rgb mocha.icon;
+          inherit (windowControls.geometry) diameter pitch;
+          hoverShade = toString windowControls.shade.hover;
+          pressedShade = toString windowControls.shade.pressed;
         }
       ))
     ];

@@ -75,11 +75,24 @@ let
     in
     ''
       @media (prefers-color-scheme: ${scheme}) and (forced-colors: none) {
-        .titlebar-button > .toolbarbutton-icon {
-          color: ${style.icon} !important;
-          background-size: ${toString windowControls.iconSize}px !important;
-          clip-path: circle(${toString (windowControls.diameter / 2)}px);
+        .titlebar-buttonbox {
+          --titlebar-button-size: ${toString windowControls.geometry.pitch}px !important;
+          --titlebar-button-spacing: 0px !important;
+          --titlebar-button-end-spacing: 0px !important;
+          margin-inline-end: ${toString (windowControls.geometry.gap / 2)}px;
         }
+
+        .titlebar-button > .toolbarbutton-icon {
+          background-image: none !important;
+          clip-path: circle(${toString (windowControls.geometry.diameter / 2)}px);
+        }
+
+        .titlebar-button:hover > .toolbarbutton-icon { opacity: ${
+          toString (1.0 - windowControls.shade.hover)
+        }; }
+        .titlebar-button:active > .toolbarbutton-icon { opacity: ${
+          toString (1.0 - windowControls.shade.pressed)
+        }; }
 
         ${lib.concatStringsSep "\n" (
           lib.mapAttrsToList (control: background: ''

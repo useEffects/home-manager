@@ -50,10 +50,9 @@ let
     };
 
   trafficLights =
-    button: style:
+    button: buttonWidth: style:
     let
-      diameter = "${toString windowControls.diameter}px";
-      iconScale = toString (1.0 * windowControls.iconSize / windowControls.diameter);
+      diameter = "${toString windowControls.geometry.diameter}px";
     in
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (
@@ -65,6 +64,13 @@ let
           ${selector}, ${selector}:hover, ${selector}:active {
             background: none;
             box-shadow: none;
+            min-width: ${toString buttonWidth}px;
+            margin-left: 0;
+            margin-right: 0;
+            padding-left: 0;
+            padding-right: 0;
+            border-left-width: 0;
+            border-right-width: 0;
           }
 
           ${selector} > image, ${selector}:hover > image, ${selector}:active > image {
@@ -73,12 +79,11 @@ let
             background-position: center;
             background-repeat: no-repeat;
             background-size: ${diameter} ${diameter};
-            color: ${style.icon};
-            -gtk-icon-transform: scale(${iconScale});
+            color: transparent;
           }
 
-          ${selector}:hover > image { opacity: 0.90; }
-          ${selector}:active > image { opacity: 0.75; }
+          ${selector}:hover > image { opacity: ${toString (1.0 - windowControls.shade.hover)}; }
+          ${selector}:active > image { opacity: ${toString (1.0 - windowControls.shade.pressed)}; }
         ''
       ) style.buttons
     );
@@ -96,12 +101,12 @@ let
 
         :root {
           --window-bg-color: ${style.frame};
-          --window-fg-color: ${p.text};
+          --window-fg-color: ${style.foreground};
           --view-bg-color: ${p.base};
           --view-fg-color: ${p.text};
           --headerbar-bg-color: ${style.frame};
           --headerbar-backdrop-color: ${style.frame};
-          --headerbar-fg-color: ${p.text};
+          --headerbar-fg-color: ${style.foreground};
           --headerbar-border-color: transparent;
           --popover-bg-color: ${p.base};
           --popover-fg-color: ${p.text};
@@ -130,9 +135,13 @@ let
           box-shadow: none;
         }
 
+        windowcontrols {
+          border-spacing: 0;
+        }
+
         ${trafficLights (
           control: "windowcontrols > button.${control}:not(.suggested-action):not(.destructive-action)"
-        ) style}
+        ) windowControls.geometry.pitch style}
       }
     '';
 
@@ -263,12 +272,15 @@ in
           background-image: none;
           border-color: transparent;
           box-shadow: none;
-          color: ${(colors flavor).text};
+          color: ${(windowStyle flavor).foreground};
         }
 
-        ${trafficLights (
-          control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
-        ) (windowStyle flavor)}
+        ${
+          # GtkHeaderBar's internal GtkBox supplies 6 px of spacing in GTK 3.
+          trafficLights (
+            control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
+          ) (windowControls.geometry.pitch - 6) (windowStyle flavor)
+        }
       '';
     };
     gtk4 = {
