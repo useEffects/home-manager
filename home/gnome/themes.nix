@@ -12,6 +12,10 @@ let
   families = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant palette;
+  wallpapers = import ../../wallpapers {
+    inherit lib pkgs palette;
+    inherit (windowControls) variants;
+  };
   panelThemeDir = "gnome-shell/extensions/${(lib.importJSON ./panel-theme/metadata.json).uuid}";
   panelColors = [
     "accent"
@@ -55,6 +59,23 @@ let
         flavor = variant;
         onAccent = (colors "mocha").crust;
       }
+      + ''
+        .catppuccin-lock-wallpaper {
+          background-color: ${p.base};
+          background-image: url("file://${wallpapers.lockScreen}/${variant}.png");
+          background-size: cover;
+        }
+
+        .catppuccin-lock-screen .unlock-dialog-clock {
+          color: ${p.text};
+          padding-bottom: 7em;
+          spacing: 16px;
+        }
+
+        .catppuccin-lock-screen .unlock-dialog-clock-hint {
+          padding-top: 0;
+        }
+      ''
     );
   gtkTheme =
     variant:
@@ -317,9 +338,16 @@ in
   home.activation.gnomeThemeFilesLinked =
     lib.hm.dag.entryBetween [ "dconfSettings" ] [ "linkGeneration" ]
       "";
-  dconf.settings."org/gnome/shell/extensions/user-theme".name = shellName flavor;
+  dconf.settings = {
+    "org/gnome/shell/extensions/user-theme".name = shellName flavor;
+    "org/gnome/desktop/background" = {
+      picture-uri = "file://${wallpapers.desktop}/${windowControls.variants.light}.png";
+      picture-uri-dark = "file://${wallpapers.desktop}/${windowControls.variants.dark}.png";
+    };
+  };
   xdg.dataFile = {
     "${panelThemeDir}/extension.js".source = ./panel-theme/extension.js;
+    "${panelThemeDir}/lock-wallpaper.js".source = ./panel-theme/lock-wallpaper.js;
     "${panelThemeDir}/metadata.json".source = ./panel-theme/metadata.json;
     "${panelThemeDir}/music-wave.js".source = ./panel-theme/music-wave.js;
   }

@@ -1,6 +1,7 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {addLockWallpaper} from './lock-wallpaper.js';
 import {addMusicWave} from './music-wave.js';
 
 export default class PanelTheme extends Extension {
@@ -24,9 +25,12 @@ export default class PanelTheme extends Extension {
         this._childAddedId = this._indicators.connect('child-added', styleIcons);
         styleIcons();
         this._music = addMusicWave();
+        this._removeLockWallpaper = addLockWallpaper();
     }
 
     disable() {
+        this._removeLockWallpaper();
+        this._removeLockWallpaper = null;
         this._music?.destroy();
         this._music = null;
         this._indicators.disconnect(this._childAddedId);

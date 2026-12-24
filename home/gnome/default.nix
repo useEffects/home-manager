@@ -9,11 +9,6 @@ let
   inherit (config.catppuccin) accent;
   families = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
-  wallpapers = import ../../wallpapers {
-    inherit lib pkgs;
-    inherit (windowControls) variants;
-    palette = lib.importJSON "${config.catppuccin.sources.palette}/palette.json";
-  };
   userThemes = pkgs.gnomeExtensions.user-themes;
   extensions = [
     userThemes
@@ -79,10 +74,6 @@ in
         position-in-panel = 0;
         show-network = false;
         storage-path = "/";
-      };
-      "org/gnome/desktop/background" = {
-        picture-uri = "file://${wallpapers}/${windowControls.variants.light}.png";
-        picture-uri-dark = "file://${wallpapers}/${windowControls.variants.dark}.png";
       };
       "org/gnome/desktop/interface" = {
         accent-color = accent;
