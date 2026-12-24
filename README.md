@@ -121,11 +121,13 @@ clock in the center, and download speed for NetworkManager's primary
 connection alongside teal network and mauve sound icons on the right.
 The battery icon is red at 20% or less, yellow through 50%, and green above
 50% in both the panel and Quick Settings.
-Vitals readings have a six-pixel gap. Quick Settings gives controls their own
-Catppuccin accents and uses contrasting knobs on the audio and brightness
-sliders. The top bar's mauve wave follows the default audio output while a
-media player is playing. It uses no microphone or saved audio, stays flat
-in silence or when muted, and is hidden on the lock screen.
+Vitals readings have a six-pixel gap. On Lenovo, the CPU package temperature
+is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
+gives controls their own Catppuccin accents and uses contrasting knobs on
+the audio and brightness sliders. The top bar's mauve wave follows the
+default audio output while a media player is playing. It uses no microphone
+or saved audio, stays flat in silence or when muted, and is hidden on the
+lock screen.
 Overview and the lock screen keep the panel palette. Sign out and back in
 once if the panel extension was installed or updated after GNOME started.
 **Alt+Tab** switches individual windows across workspaces; **Super+Tab**
