@@ -12,8 +12,19 @@
   color: inherit;
 }
 
-#panelBox #panel .panel-button .catppuccin-network-status {
+#panelBox #panel .panel-button .catppuccin-network-status,
+#panelBox #panel Gjs_status_network_Indicator > .system-status-icon:first-child {
   color: @teal@;
+}
+
+Gjs_status_network_NMWirelessToggle.quick-toggle-has-menu .quick-toggle:checked,
+Gjs_status_network_NMWirelessToggle.quick-toggle-has-menu .quick-toggle:checked:hover,
+Gjs_status_network_NMWirelessToggle.quick-toggle-has-menu .quick-toggle:checked:active,
+Gjs_status_network_NMWirelessToggle.quick-toggle-has-menu .quick-toggle-menu-button:checked,
+Gjs_status_network_NMWirelessToggle.quick-toggle-has-menu .quick-toggle-menu-button:checked:hover,
+Gjs_status_network_NMWirelessToggle.quick-toggle-has-menu .quick-toggle-menu-button:checked:active {
+  background-color: @teal@ !important;
+  color: @on-accent@;
 }
 
 #panelBox #panel .panel-button .catppuccin-volume-status {
