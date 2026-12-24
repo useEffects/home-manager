@@ -107,12 +107,12 @@ The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
 clock in the center, and download speed for NetworkManager's primary
 connection alongside teal network and mauve sound icons on the right.
-Vitals readings have a six-pixel gap, and the active Wi-Fi tile in Quick
-Settings uses the same teal accent as the network icon.
-Overview and the lock screen keep the same panel palette. Sign out and back
-in once to load its lock-screen extension if it was installed after GNOME
-started. The Shell theme already styles the desktop panel and compact tray
-hover buttons in the current login.
+Vitals readings have a six-pixel gap. Quick Settings gives controls their own
+Catppuccin accents and uses contrasting knobs on the audio and brightness
+sliders. The top bar shows a mauve wave while a media player is playing,
+without adding a separate media menu or showing it on the lock screen.
+Overview and the lock screen keep the panel palette. Sign out and back in
+once if the panel extension was installed or updated after GNOME started.
 **Alt+Tab** switches individual windows across workspaces; **Super+Tab**
 still groups windows by app.
 
@@ -120,7 +120,8 @@ still groups windows by app.
 
 GNOME selects separate Latte and Mocha ribbon wallpapers for light and dark
 mode. Home Manager builds both at 4K from [the ribbon artwork](wallpapers/wavy.html)
-without storing the rendered PNGs in Git. The
+using Catppuccin gradient stops on the original ribbon composition, without a
+swatch row or rendered PNGs in Git. The
 [Nepal lock-screen artwork](wallpapers/nepal-lockscreen.html) is also included
 as an exportable preview; add `?flavor=latte` to preview it in Latte.
 It uses symbols from the public-domain
