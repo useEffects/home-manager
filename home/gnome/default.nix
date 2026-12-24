@@ -68,6 +68,7 @@ in
         switch-windows-backward = [ "<Shift><Alt>Tab" ];
       };
       "org/gnome/shell/extensions/vitals" = {
+        fixed-widths = false;
         hot-sensors = [
           "_processor_usage_"
           "_memory_usage_"
