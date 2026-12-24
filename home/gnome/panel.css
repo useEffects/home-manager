@@ -26,6 +26,14 @@
   color: @text@;
 }
 
+/* Upstream Catppuccin sets both widths to 18px per side for AppIndicator. */
+#panelBox #panel Gjs_appindicatorsupport_rgcjonas_gmail_com_indicatorStatusIcon_IndicatorStatusIcon.panel-button,
+#panelBox #panel Gjs_appindicatorsupport_rgcjonas_gmail_com_indicatorStatusIcon_AppIndicatorsIndicatorStatusIcon.panel-button,
+#panelBox #panel .panel-button.tray-icon {
+  -natural-hpadding: 8px !important;
+  -minimum-hpadding: 5px !important;
+}
+
 #panelBox #panel .panel-button:hover {
   background-color: @surface0@ !important;
   box-shadow: none !important;
