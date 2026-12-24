@@ -107,6 +107,8 @@ The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
 clock in the center, and download speed for NetworkManager's primary
 connection alongside teal network and mauve sound icons on the right.
+Vitals readings have a six-pixel gap, and the active Wi-Fi tile in Quick
+Settings uses the same teal accent as the network icon.
 Overview and the lock screen keep the same panel palette. Sign out and back
 in once to load its lock-screen extension if it was installed after GNOME
 started. The Shell theme already styles the desktop panel and compact tray
