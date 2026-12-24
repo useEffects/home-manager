@@ -163,6 +163,13 @@ zswap to avoid double compression. Allow 32 GiB of disk space before
 activating this generation. Use `swapon --show` to check the devices and
 priorities. Rolling back does not remove the disk swapfile.
 
+On the IdeaPad Slim 3 15IWC11 (83RR), run
+`sudo systemctl start lenovo-cooling-trial.service` to try the firmware's
+Efficient Thermal Dissipation mode. The service is not started at boot.
+`sudo systemctl stop lenovo-cooling-trial.service` restores the previous mode.
+Neither command changes fan-control permissions. Firmware mode readback does
+not verify that the fan spins: use Lenovo diagnostics if Linux has no RPM.
+
 This keeps `april` and `/home/april` intact and creates a separate `/home/aprilia`.
 While signed in as `april`, set the new user's password with
 `sudo passwd aprilia`. Sign in as `aprilia` and verify the login before changing
