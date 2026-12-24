@@ -163,12 +163,12 @@ zswap to avoid double compression. Allow 32 GiB of disk space before
 activating this generation. Use `swapon --show` to check the devices and
 priorities. Rolling back does not remove the disk swapfile.
 
-On the IdeaPad Slim 3 15IWC11 (83RR), run
-`sudo systemctl start lenovo-cooling-trial.service` to try the firmware's
-Efficient Thermal Dissipation mode. The service is not started at boot.
-`sudo systemctl stop lenovo-cooling-trial.service` restores the previous mode.
-Neither command changes fan-control permissions. Firmware mode readback does
-not verify that the fan spins: use Lenovo diagnostics if Linux has no RPM.
+On the IdeaPad Slim 3 15IWC11 (83RR), NixOS applies Lenovo's Efficient Thermal
+Dissipation preset (mode 4) at boot. Lenovo firmware still controls fan speed.
+Run `lenovo-cooling-status` without `sudo` to read the selected preset and CPU
+package temperature. It cannot verify fan rotation because Linux has no
+working RPM reading. `sudo systemctl stop lenovo-cooling.service` restores the
+prior preset until the service is started again or the machine reboots.
 
 This keeps `april` and `/home/april` intact and creates a separate `/home/aprilia`.
 While signed in as `april`, set the new user's password with
