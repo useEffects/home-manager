@@ -11,10 +11,7 @@ let
   colors = variant: lib.mapAttrs (_: color: color.hex) palette.${variant}.colors;
   families = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
-  variants = [
-    "mocha"
-    "latte"
-  ];
+  windowStyle = windowControls.forVariant palette;
   panelColors = [
     "accent"
     "blue"
@@ -30,11 +27,11 @@ let
     "yellow"
   ];
   panelCss =
-    p:
+    p: frame:
     let
       tokens = p // {
+        inherit frame;
         accent = p.${accent};
-        frame = p.${windowControls.frameColor};
         on-accent = (colors "mocha").crust;
       };
     in
@@ -53,37 +50,36 @@ let
     };
 
   trafficLights =
-    button: p:
+    button: style:
     lib.concatStringsSep "\n" (
-      lib.mapAttrsToList (control: hue: ''
+      lib.mapAttrsToList (control: background: ''
         ${button control} > image {
-          background-color: ${p.${hue}};
+          background-color: ${background};
           border-radius: 9999px;
-          color: ${(colors "mocha").crust};
+          color: ${style.icon};
           padding: 2px;
         }
-      '') windowControls.colors
+      '') style.buttons
     );
 
   gtk4Style =
-    variant:
+    scheme: variant:
     let
       theme = gtkTheme variant;
       p = colors variant;
-      frame = p.${windowControls.frameColor};
-      scheme = if variant == "latte" then "light" else "dark";
+      style = windowStyle variant;
     in
     ''
       @media (prefers-color-scheme: ${scheme}) and (prefers-contrast: no-preference) {
         @import url("file://${theme.package}/share/themes/${theme.name}/gtk-4.0/gtk.css");
 
         :root {
-          --window-bg-color: ${frame};
+          --window-bg-color: ${style.frame};
           --window-fg-color: ${p.text};
           --view-bg-color: ${p.base};
           --view-fg-color: ${p.text};
-          --headerbar-bg-color: ${frame};
-          --headerbar-backdrop-color: ${frame};
+          --headerbar-bg-color: ${style.frame};
+          --headerbar-backdrop-color: ${style.frame};
           --headerbar-fg-color: ${p.text};
           --headerbar-border-color: transparent;
           --popover-bg-color: ${p.base};
@@ -115,7 +111,7 @@ let
 
         ${trafficLights (
           control: "windowcontrols > button.${control}:not(.suggested-action):not(.destructive-action)"
-        ) p}
+        ) style}
       }
     '';
 
@@ -147,7 +143,7 @@ let
 
       cat >> "$out/gnome-shell.css" <<'EOF'
 
-      ${panelCss p}
+      ${panelCss p (windowStyle variant).frame}
 
       .quick-settings, .quick-toggle-menu,
       .search-section-content, .window-caption, .app-folder-dialog {
@@ -241,14 +237,14 @@ in
 
         window.background, window.background:backdrop,
         headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop {
-          background-color: ${(colors flavor).${windowControls.frameColor}};
+          background-color: ${(windowStyle flavor).frame};
           background-image: none;
           border-color: transparent;
           box-shadow: none;
           color: ${(colors flavor).text};
         }
 
-        ${trafficLights (control: "button.titlebutton.${control}") (colors flavor)}
+        ${trafficLights (control: "button.titlebutton.${control}") (windowStyle flavor)}
       '';
     };
     gtk4 = {
@@ -256,7 +252,7 @@ in
       colorScheme = null;
       extraConfig.gtk-decoration-layout = windowControls.layout;
       # GTK keeps user CSS in memory. Keep both palettes in that same stylesheet.
-      extraCss = lib.concatMapStrings gtk4Style variants;
+      extraCss = lib.concatStrings (lib.mapAttrsToList gtk4Style windowControls.variants);
     };
   };
 
@@ -273,6 +269,6 @@ in
       lib.nameValuePair "themes/${shellName variant}/gnome-shell" {
         source = shellTheme variant;
       }
-    ) variants
+    ) (lib.attrValues windowControls.variants)
   );
 }

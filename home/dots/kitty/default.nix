@@ -9,7 +9,7 @@ let
   families = import ../../../appearance/font-settings.nix;
   windowControls = import ../../../appearance/window-controls.nix;
   inherit (config.catppuccin) flavor sources;
-  palette = lib.importJSON "${sources.palette}/palette.json";
+  windowStyle = windowControls.forVariant (lib.importJSON "${sources.palette}/palette.json");
 in
 {
   catppuccin.kitty.enable = true;
@@ -19,8 +19,7 @@ in
       inherit
         lib
         pkgs
-        palette
-        windowControls
+        windowStyle
         ;
     };
     autoThemeFiles = {
@@ -37,7 +36,7 @@ in
       tab_bar_style = "powerline";
       tab_powerline_style = "slanted";
       tab_title_template = "{title}{' :{}:'.format(num_windows) if num_windows > 1 else ''}";
-      wayland_titlebar_color = palette.${flavor}.colors.${windowControls.frameColor}.hex;
+      wayland_titlebar_color = (windowStyle flavor).frame;
     };
   };
 }

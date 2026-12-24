@@ -1,30 +1,31 @@
 {
   lib,
   pkgs,
-  palette,
-  windowControls,
+  windowStyle,
 }:
 
 let
   stock = pkgs.kitty;
-  rgb = variant: role: lib.removePrefix "#" palette.${variant}.colors.${role}.hex;
+  mocha = windowStyle "mocha";
+  latte = windowStyle "latte";
+  rgb = lib.removePrefix "#";
   buttonColors =
-    variant:
+    variant: style:
     lib.mapAttrs' (
-      button: role: lib.nameValuePair "${variant}${lib.toSentenceCase button}" (rgb variant role)
-    ) windowControls.colors;
+      button: color: lib.nameValuePair "${variant}${lib.toSentenceCase button}" (rgb color)
+    ) style.buttons;
 
   renderer = pkgs.stdenv.mkDerivation {
     pname = "kitty-catppuccin-wayland";
     inherit (stock) version src;
     patches = [
       (pkgs.replaceVars ./wayland-traffic-lights.patch (
-        buttonColors "mocha"
-        // buttonColors "latte"
+        buttonColors "mocha" mocha
+        // buttonColors "latte" latte
         // {
-          mochaFrame = rgb "mocha" windowControls.frameColor;
-          latteFrame = rgb "latte" windowControls.frameColor;
-          foreground = rgb "mocha" "crust";
+          mochaFrame = rgb mocha.frame;
+          latteFrame = rgb latte.frame;
+          foreground = rgb mocha.icon;
         }
       ))
     ];

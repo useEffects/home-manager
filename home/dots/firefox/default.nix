@@ -13,24 +13,31 @@ let
     hash = "sha256-jqPDityRV45MlKuklHCIHpAoclec9vygw1Ibmt6xu8I=";
   };
   windowControls = import ../../../appearance/window-controls.nix;
-  palette = lib.importJSON "${config.catppuccin.sources.palette}/palette.json";
+  windowStyle = windowControls.forVariant (
+    lib.importJSON "${config.catppuccin.sources.palette}/palette.json"
+  );
   titlebarClasses = {
     close = ".titlebar-close";
     minimize = ".titlebar-min";
     maximize = ":is(.titlebar-max, .titlebar-restore)";
   };
-  titlebarButtons = scheme: variant: ''
-    @media (prefers-color-scheme: ${scheme}) and (forced-colors: none) {
-      ${lib.concatStringsSep "\n" (
-        lib.mapAttrsToList (control: hue: ''
-          .titlebar-button${titlebarClasses.${control}} > .toolbarbutton-icon {
-            background-color: ${palette.${variant}.colors.${hue}.hex} !important;
-            stroke: ${palette.mocha.colors.crust.hex} !important;
-          }
-        '') windowControls.colors
-      )}
-    }
-  '';
+  titlebarButtons =
+    scheme: variant:
+    let
+      style = windowStyle variant;
+    in
+    ''
+      @media (prefers-color-scheme: ${scheme}) and (forced-colors: none) {
+        ${lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (control: background: ''
+            .titlebar-button${titlebarClasses.${control}} > .toolbarbutton-icon {
+              background-color: ${background} !important;
+              stroke: ${style.icon} !important;
+            }
+          '') style.buttons
+        )}
+      }
+    '';
 in
 {
   catppuccin.firefox = {
@@ -42,7 +49,7 @@ in
     configPath = lib.mkDefault ".mozilla/firefox";
     profiles.default = {
       settings."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
-      userChrome = titlebarButtons "dark" "mocha" + titlebarButtons "light" "latte";
+      userChrome = lib.concatStrings (lib.mapAttrsToList titlebarButtons windowControls.variants);
     };
     inherit policies;
     package = pkgs.firefox.overrideAttrs (old: {
