@@ -4,7 +4,6 @@ with pkgs;
 [
   nixfmt
   discord
-  flameshot
   git
   gh
   go

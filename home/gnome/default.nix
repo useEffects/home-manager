@@ -26,6 +26,7 @@ in
 {
   imports = [
     ./console.nix
+    ./flameshot.nix
     ./launchers.nix
     ./themes.nix
     ./theme-switcher.nix
