@@ -16,11 +16,24 @@ let
     url = "https://userstyles.catppuccin.com/lib/std/v1.less";
     hash = "sha256-XK9Oqan7Kz81DNyE3+ryl5sPi/OpvV+EkgL7WuLoGfM=";
   };
-  githubStyle = pkgs.runCommandLocal "catppuccin-github-pink.user.css" { } ''
-    substitute ${githubUserstyle} "$out" \
-      --replace-fail '"pink:Pink", "mauve:Mauve*"' '"pink:Pink*", "mauve:Mauve"' \
-      --replace-fail '@import "https://userstyles.catppuccin.com/lib/std/v1.less";' "$(cat ${userstyleLibrary})"
-  '';
+  githubStyle =
+    pkgs.runCommandLocal "catppuccin-github.user.css" { nativeBuildInputs = [ pkgs.lessc ]; }
+      ''
+        {
+          printf '@lightFlavor: %s;\n@darkFlavor: %s;\n@accentColor: %s;\n' \
+            ${lib.escapeShellArg windowControls.variants.light} \
+            ${lib.escapeShellArg windowControls.variants.dark} \
+            ${lib.escapeShellArg config.catppuccin.accent}
+          sed '1,/^==\/UserStyle== \*\/$/d' ${githubUserstyle}
+        } > github.less
+        substituteInPlace github.less \
+          --replace-fail '@import "https://userstyles.catppuccin.com/lib/std/v1.less";' "$(cat ${userstyleLibrary})"
+
+        {
+          sed -n '1,/^==\/UserStyle== \*\/$/ { /^@\(preprocessor\|var\|updateURL\) /!p; }' ${githubUserstyle}
+          lessc --no-color github.less
+        } > "$out"
+      '';
   installGithubStyle = pkgs.writeScriptBin "install-catppuccin-github-style" ''
     #!${lib.getExe pkgs.python3}
     from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -49,7 +62,7 @@ let
         server.timeout = 1
         server.downloads = 0
         url = f"http://127.0.0.1:{server.server_port}{path}"
-        browser = subprocess.Popen(["${lib.getExe config.programs.firefox.finalPackage}", "--new-tab", url])
+        browser = subprocess.Popen(["${lib.getExe config.programs.firefox.finalPackage}", "--new-window", url])
         deadline = time.monotonic() + 30
         while server.downloads < 2 and time.monotonic() < deadline:
             if browser.poll() not in (None, 0):

@@ -47,9 +47,9 @@ version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
 not replaced. Run `install-catppuccin-github-style` and confirm **Install Style**
-in Firefox. The command serves only the pinned GitHub style on loopback,
-including its Less palette so Stylus can compile it without remote imports.
-It defaults to Mocha, Latte, and Pink. Additional sites are available from the
+in Firefox. The command serves only the pinned GitHub style on loopback.
+Nix compiles it to CSS using the configured accent and both desktop palettes,
+so Stylus doesn't need to fetch or run a preprocessor. For additional sites, see the
 [Catppuccin userstyles catalog](https://github.com/catppuccin/userstyles).
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
@@ -82,9 +82,9 @@ the same flat palette. The dash pins only VS Code, Kitty, Firefox, Copilot Deskt
 and Files; other apps remain searchable. Searching for “terminal” finds Kitty;
 Console is still available by name. Native GTK window chrome, Kitty’s Wayland
 titlebar, and the GNOME panel use the active Catppuccin Crust color. GTK,
-Firefox, and Kitty's Wayland titlebar share 16 px traffic lights without
-shrinking their click targets: right-aligned minimize (yellow), maximize
-(green), and close (red), with Crust icons. VS Code uses native
+Firefox, and Kitty's Wayland titlebar use the same compact group: 16 px circles
+with 8 px gaps and no glyphs, ordered minimize (yellow), maximize (green), and
+close (red) on the right. Window titles use the active palette's foreground. VS Code uses native
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
 come from the pinned package. Restart open Kitty and GTK 3 apps after
 installing the new window styles. Copilot Desktop's launcher supplies the same
