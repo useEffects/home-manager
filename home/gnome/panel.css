@@ -1,5 +1,4 @@
-#panel,
-#panel:overview {
+#panelBox #panel {
   height: 38px;
   background-color: @frame@;
   border: none;
@@ -7,95 +6,101 @@
   color: @text@;
 }
 
-#panel .panel-button .catppuccin-network-status {
+/* Catppuccin sets a direct foreground on labels and icons in the overview. */
+#panel:overview StLabel,
+#panel:overview StIcon {
+  color: inherit;
+}
+
+#panelBox #panel .panel-button .catppuccin-network-status {
   color: @teal@;
 }
 
-#panel .panel-button .catppuccin-volume-status {
+#panelBox #panel .panel-button .catppuccin-volume-status {
   color: @mauve@;
 }
 
-#panel .panel-button {
+#panelBox #panel .panel-button {
   border: none;
   border-radius: 0;
   color: @text@;
 }
 
-#panel .panel-button:hover {
+#panelBox #panel .panel-button:hover {
   background-color: @surface0@ !important;
   box-shadow: none !important;
 }
 
-#panel .panel-button:focus,
-#panel .panel-button:active,
-#panel .panel-button:checked {
+#panelBox #panel .panel-button:focus,
+#panelBox #panel .panel-button:active,
+#panelBox #panel .panel-button:checked {
   background-color: @surface1@ !important;
   box-shadow: none !important;
 }
 
-#panel .panel-button.screen-recording-indicator {
+#panelBox #panel .panel-button.screen-recording-indicator {
   background-color: @red@ !important;
   box-shadow: none !important;
 }
 
-#panel .panel-button.screen-sharing-indicator {
+#panelBox #panel .panel-button.screen-sharing-indicator {
   background-color: @yellow@ !important;
   box-shadow: none !important;
 }
 
-#panel .panel-button.screen-recording-indicator,
-#panel .panel-button.screen-sharing-indicator {
+#panelBox #panel .panel-button.screen-recording-indicator,
+#panelBox #panel .panel-button.screen-sharing-indicator {
   color: @on-accent@ !important;
 }
 
-#panel #panelCenter .clock-display .clock {
+#panelBox #panel #panelCenter .clock-display .clock {
   background-color: transparent;
   border: none;
   box-shadow: none !important;
   color: @text@ !important;
 }
 
-#panel #panelLeft .panel-button#panelActivities .workspace-dot {
+#panelBox #panel #panelLeft .panel-button#panelActivities .workspace-dot {
   background-color: @accent@;
 }
 
-#panel .vitals-panel-item {
+#panelBox #panel .vitals-panel-item {
   margin: 6px 0;
   padding: 0 9px;
   spacing: 5px;
 }
 
-#panel .vitals-panel-icon {
+#panelBox #panel .vitals-panel-icon {
   icon-size: 15px;
 }
 
-#panel .vitals-panel-icon-processor {
+#panelBox #panel .vitals-panel-icon-processor {
   color: @mauve@;
 }
 
-#panel .vitals-panel-icon-memory {
+#panelBox #panel .vitals-panel-icon-memory {
   color: @blue@;
 }
 
-#panel .vitals-panel-icon-storage {
+#panelBox #panel .vitals-panel-icon-storage {
   color: @maroon@;
 }
 
-#panel .panel-button.download-meter {
+#panelBox #panel .panel-button.download-meter {
   -natural-hpadding: 8px;
   -minimum-hpadding: 4px;
 }
 
-#panel .download-meter-content {
+#panelBox #panel .download-meter-content {
   color: @text@;
   spacing: 6px;
 }
 
-#panel .download-meter .system-status-icon {
+#panelBox #panel .download-meter .system-status-icon {
   color: @teal@;
   icon-size: 15px;
 }
 
-#panel .download-meter-rate {
+#panelBox #panel .download-meter-rate {
   min-width: 5em;
 }

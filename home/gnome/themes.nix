@@ -12,6 +12,7 @@ let
   families = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant palette;
+  panelThemeDir = "gnome-shell/extensions/${(lib.importJSON ./panel-theme/metadata.json).uuid}";
   panelColors = [
     "accent"
     "blue"
@@ -173,8 +174,6 @@ let
 
       cat >> "$out/gnome-shell.css" <<'EOF'
 
-      ${panelCss p (windowStyle variant).frame}
-
       .quick-settings, .quick-toggle-menu,
       .search-section-content, .window-caption, .app-folder-dialog {
         background-color: ${p.base};
@@ -299,7 +298,17 @@ in
     lib.hm.dag.entryBetween [ "dconfSettings" ] [ "linkGeneration" ]
       "";
   dconf.settings."org/gnome/shell/extensions/user-theme".name = shellName flavor;
-  xdg.dataFile = lib.listToAttrs (
+  xdg.dataFile = {
+    "${panelThemeDir}/extension.js".source = ./panel-theme/extension.js;
+    "${panelThemeDir}/metadata.json".source = ./panel-theme/metadata.json;
+  }
+  // lib.mapAttrs' (
+    scheme: variant:
+    lib.nameValuePair "${panelThemeDir}/stylesheet-${scheme}.css" {
+      text = panelCss (colors variant) (windowStyle variant).frame;
+    }
+  ) windowControls.variants
+  // lib.listToAttrs (
     map (
       variant:
       lib.nameValuePair "themes/${shellName variant}/gnome-shell" {

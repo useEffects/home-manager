@@ -21,6 +21,7 @@ let
     pkgs.gnomeExtensions.vitals
   ];
   downloadMeter = lib.importJSON ./download-meter/metadata.json;
+  panelTheme = lib.importJSON ./panel-theme/metadata.json;
 in
 
 {
@@ -53,7 +54,11 @@ in
     settings = {
       "org/gnome/shell" = {
         disable-user-extensions = false;
-        enabled-extensions = map (extension: extension.extensionUuid) extensions ++ [ downloadMeter.uuid ];
+        enabled-extensions = [
+          panelTheme.uuid
+        ]
+        ++ map (extension: extension.extensionUuid) extensions
+        ++ [ downloadMeter.uuid ];
       };
       "org/gnome/shell/window-switcher".current-workspace-only = false;
       "org/gnome/desktop/wm/keybindings" = {

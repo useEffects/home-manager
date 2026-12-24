@@ -1,0 +1,7 @@
+{
+  "uuid": "catppuccin-panel@useEffects",
+  "name": "Catppuccin Panel",
+  "description": "Style GNOME's native panel in the session and on its lock screen.",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"]
+}
