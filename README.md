@@ -169,6 +169,12 @@ zswap to avoid double compression. Allow 32 GiB of disk space before
 activating this generation. Use `swapon --show` to check the devices and
 priorities. Rolling back does not remove the disk swapfile.
 
+Closing Lenovo's lid on AC power turns off the built-in display and keeps
+GNOME and background processes running without automatically locking or
+sleeping. External monitors stay usable. Opening the lid or unplugging
+restores normal power and idle rules. Manual locking and sleep still work.
+Keep the running laptop ventilated; don't put it in a bag with the lid shut.
+
 On the IdeaPad Slim 3 15IWC11 (83RR), NixOS applies Lenovo's Efficient Thermal
 Dissipation preset (mode 4) at boot. Lenovo firmware still controls fan speed.
 Run `lenovo-cooling-status` without `sudo` to read the selected preset and CPU
