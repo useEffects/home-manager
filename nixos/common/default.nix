@@ -7,6 +7,9 @@
 
 let
   families = import ../../appearance/font-settings.nix;
+  generationLimit = 4;
+  systemProfile = "/nix/var/nix/profiles/system";
+  pruneGenerations = "${lib.getExe' config.nix.package "nix-env"} --profile ${systemProfile} --delete-generations +${toString generationLimit}";
   greeterTheme = import ./gdm-theme.nix {
     inherit pkgs;
     inherit (config.catppuccin) flavor accent;
@@ -24,6 +27,17 @@ in
     "nix-command"
     "flakes"
   ];
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+  };
+  boot.loader.systemd-boot.configurationLimit = generationLimit;
+  system.activationScripts.pruneGenerations = ''
+    if [ "$systemConfig" -ef ${systemProfile} ]; then
+      ${pruneGenerations}
+    fi
+  '';
+  systemd.services.nix-gc.serviceConfig.ExecStartPre = pruneGenerations;
   nixpkgs.config.allowUnfree = true;
   networking.networkmanager.enable = true;
   security.rtkit.enable = true;
