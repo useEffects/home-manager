@@ -1,0 +1,23 @@
+diff --git a/glfw/wl_client_side_decorations.c b/glfw/wl_client_side_decorations.c
+--- a/glfw/wl_client_side_decorations.c
++++ b/glfw/wl_client_side_decorations.c
+@@ -523,7 +523,18 @@ render_title_bar(_GLFWwindow *window, bool to_front_buffer) {
+         if (decoration_touch.active && decoration_touch.window_id == window->id && decoration_touch.button == (int)buttons[i].which &&
+             titlebar_button_at(window, decoration_touch.x, decoration_touch.y) == buttons[i].which)
+             fill = colors.pressed_button;
+-        render_titlebar_button(pixels, width, height, buttons[i].left, slot, scale, buttons[i].which, maximized, fill, colors.fg, colors.bg);
++        uint32_t foreground = colors.fg;
++        const bool latte = colors.bg == 0xff@latteFrame@u;
++        if (latte || colors.bg == 0xff@mochaFrame@u) {
++            const uint32_t swatch =
++                buttons[i].which == TITLEBAR_BUTTON_CLOSE ? (latte ? 0xff@latteClose@u : 0xff@mochaClose@u) :
++                buttons[i].which == TITLEBAR_BUTTON_MAXIMIZE ? (latte ? 0xff@latteMaximize@u : 0xff@mochaMaximize@u) :
++                (latte ? 0xff@latteMinimize@u : 0xff@mochaMinimize@u);
++            const double shade = fill == colors.pressed_button ? .30 : fill == colors.hovered_button ? .15 : 0;
++            fill = shade == 0 ? swatch : blend_colors(swatch, colors.bg, shade);
++            foreground = 0xff@foreground@u;
++        }
++        render_titlebar_button(pixels, width, height, buttons[i].left, slot, scale, buttons[i].which, maximized, fill, foreground, colors.bg);
+     }
+     if (!decs.close.width) decs.close.hovered = false;
+     if (!decs.maximize.width) decs.maximize.hovered = false;
