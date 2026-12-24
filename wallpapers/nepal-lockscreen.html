@@ -5,10 +5,14 @@
 <title>Catppuccin Nepal Lock Screen</title>
 <link rel="stylesheet" href="palette.css">
 <script src="theme.js"></script>
+<style>
+  /* Smooth the browser preview without adding off-palette pixels to PNG exports. */
+  svg.wallpaper { shape-rendering: geometricPrecision; }
+</style>
 <svg class="wallpaper" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"
      preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges"
      role="img" aria-labelledby="title">
-  <title id="title">Nepal's crescent moon and sun below an open sky</title>
+  <title id="title">Nepal's crescent moon and sun above a Catppuccin palette strip</title>
   <rect width="1600" height="900" fill="var(--base)"/>
 
   <!-- Moon and sun geometry from the public-domain Flag of Nepal on Wikimedia Commons. -->
@@ -29,7 +33,7 @@
     </g>
   </defs>
 
-  <g fill="var(--maroon)" transform="translate(740 662) scale(3.6)">
+  <g fill="var(--maroon)" transform="translate(715 643) scale(4.68)">
     <path d="M-11.95028 -5.56150 A12.84010 12.84010 0 0 0 11.95028 -5.56150
              A11.95028 11.95028 0 0 1 -11.95028 -5.56150Z"/>
     <g transform="scale(5.56106)">
@@ -38,11 +42,22 @@
       <use href="#moon-rays" transform="scale(-1 1)"/>
     </g>
   </g>
-  <g fill="var(--pink)" transform="translate(858 662) scale(24)">
+  <g fill="var(--pink)" transform="translate(885 640) scale(35.5)">
     <circle r="1"/>
     <use href="#sun-rays"/>
     <use href="#sun-rays" transform="rotate(30)"/>
     <use href="#sun-rays" transform="rotate(60)"/>
+  </g>
+  <g transform="translate(800 747)">
+    <rect x="-220" y="-27" width="440" height="54" rx="27" fill="var(--surface)"/>
+    <circle cx="-168" r="17" fill="var(--flamingo)"/>
+    <circle cx="-120" r="17" fill="var(--mauve)"/>
+    <circle cx="-72" r="17" fill="var(--pink)"/>
+    <circle cx="-24" r="17" fill="var(--red)"/>
+    <circle cx="24" r="17" fill="var(--peach)"/>
+    <circle cx="72" r="17" fill="var(--yellow)"/>
+    <circle cx="120" r="17" fill="var(--green)"/>
+    <circle cx="168" r="17" fill="var(--blue)"/>
   </g>
 </svg>
 </html>
