@@ -46,11 +46,11 @@ and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. Run `install-catppuccin-github-style` and confirm **Install Style**
-in Firefox. The command serves only the pinned GitHub style on loopback.
-Nix compiles it to CSS using the configured accent and both desktop palettes,
-so Stylus doesn't need to fetch or run a preprocessor. For additional sites, see the
-[Catppuccin userstyles catalog](https://github.com/catppuccin/userstyles).
+not replaced. Home Manager compiles the pinned GitHub Catppuccin style with
+the configured accent and both desktop palettes and loads it through Firefox's
+`userContent.css`. Fully quit and reopen Firefox after adding or updating the
+stylesheet. No Stylus import is needed; the managed style will not appear in
+Stylus, which remains available for other sites.
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
 keeps Copilot CLI settings writable, silences its beeps, and lets it use the
