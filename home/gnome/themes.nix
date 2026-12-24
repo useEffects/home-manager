@@ -346,10 +346,14 @@ in
     };
   };
   xdg.dataFile = {
+    "${panelThemeDir}/audio-envelope.js".source = ./panel-theme/audio-envelope.js;
     "${panelThemeDir}/extension.js".source = ./panel-theme/extension.js;
     "${panelThemeDir}/lock-wallpaper.js".source = ./panel-theme/lock-wallpaper.js;
     "${panelThemeDir}/metadata.json".source = ./panel-theme/metadata.json;
-    "${panelThemeDir}/music-wave.js".source = ./panel-theme/music-wave.js;
+    "${panelThemeDir}/music-wave.js".source = pkgs.replaceVars ./panel-theme/music-wave.js {
+      parec = lib.getExe' pkgs.pulseaudio "parec";
+      DEFAULT_MONITOR = null;
+    };
   }
   // lib.mapAttrs' (
     scheme: variant:

@@ -123,8 +123,9 @@ The battery icon is red at 20% or less, yellow through 50%, and green above
 50% in both the panel and Quick Settings.
 Vitals readings have a six-pixel gap. Quick Settings gives controls their own
 Catppuccin accents and uses contrasting knobs on the audio and brightness
-sliders. The top bar shows a mauve wave while a media player is playing,
-without adding a separate media menu or showing it on the lock screen.
+sliders. The top bar's mauve wave follows the default audio output while a
+media player is playing. It uses no microphone or saved audio, stays flat
+in silence or when muted, and is hidden on the lock screen.
 Overview and the lock screen keep the panel palette. Sign out and back in
 once if the panel extension was installed or updated after GNOME started.
 **Alt+Tab** switches individual windows across workspaces; **Super+Tab**
