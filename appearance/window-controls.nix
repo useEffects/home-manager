@@ -1,5 +1,7 @@
 {
   layout = ":minimize,maximize,close";
+  diameter = 16;
+  iconSize = 12;
   variants = {
     dark = "mocha";
     light = "latte";

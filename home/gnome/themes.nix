@@ -57,7 +57,10 @@ let
           background-color: ${background};
           border-radius: 9999px;
           color: ${style.icon};
-          padding: 2px;
+          min-width: ${toString windowControls.diameter}px;
+          min-height: ${toString windowControls.diameter}px;
+          padding: 0;
+          -gtk-icon-transform: scale(${toString (1.0 * windowControls.iconSize / windowControls.diameter)});
         }
       '') style.buttons
     );

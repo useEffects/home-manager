@@ -21,6 +21,7 @@ in
         pkgs
         windowStyle
         ;
+      inherit (windowControls) diameter;
     };
     autoThemeFiles = {
       dark = "Catppuccin-Mocha";

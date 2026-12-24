@@ -1,14 +1,43 @@
 diff --git a/glfw/wl_client_side_decorations.c b/glfw/wl_client_side_decorations.c
 --- a/glfw/wl_client_side_decorations.c
 +++ b/glfw/wl_client_side_decorations.c
-@@ -523,7 +523,18 @@ render_title_bar(_GLFWwindow *window, bool to_front_buffer) {
+@@ -282,3 +282,3 @@ static TitlebarColors
+ titlebar_colors(_GLFWwindow *window) {
+-    static const uint32_t dark_bg = 0xff303030, light_bg = 0xffebebeb;
++    static const uint32_t dark_bg = 0xff@mochaFrame@u, light_bg = 0xff@latteFrame@u;
+     TitlebarColors ans;
+@@ -438,6 +438,7 @@ render_titlebar_button(
+     int left,
+     int slot,
+     double scale,
++    double radius,
+     GLFWTitlebarButton which,
+     bool maximized,
+     uint32_t fill,
+@@ -446,8 +447,8 @@ render_titlebar_button(
+     for (int y = 0; y < height; y++)
+         for (int x = left; x < left + slot; x++) {
+             const double lx = (x + .5 - left - slot / 2.) / scale, ly = (y + .5 - height / 2.) / scale;
+-            // a circle of radius 12 with the icon drawn as lines of width 1
+-            const double coverage = fmax(0, fmin(1, (12 - hypot(lx, ly)) * scale + .5));
++            // A circle with the icon drawn as lines of width 1.
++            const double coverage = fmax(0, fmin(1, (radius - hypot(lx, ly)) * scale + .5));
+             double d;
+             switch (which) {
+                 case TITLEBAR_BUTTON_CLOSE: d = fmin(segment_distance(lx, ly, -4, -4, 4, 4), segment_distance(lx, ly, -4, 4, 4, -4)); break;
+@@ -501,2 +502,5 @@ render_title_bar(_GLFWwindow *window, bool to_front_buffer) {
+     const TitlebarColors colors = titlebar_colors(window);
++    const bool latte = colors.bg == 0xff@latteFrame@u;
++    const bool themed = latte || colors.bg == 0xff@mochaFrame@u;
++    const double radius = themed ? @diameter@ / 2.0 : 12.0;
+     for (int i = 0; i < width * height; i++) pixels[i] = colors.bg;
+@@ -523,7 +527,17 @@ render_title_bar(_GLFWwindow *window, bool to_front_buffer) {
          if (decoration_touch.active && decoration_touch.window_id == window->id && decoration_touch.button == (int)buttons[i].which &&
              titlebar_button_at(window, decoration_touch.x, decoration_touch.y) == buttons[i].which)
              fill = colors.pressed_button;
 -        render_titlebar_button(pixels, width, height, buttons[i].left, slot, scale, buttons[i].which, maximized, fill, colors.fg, colors.bg);
 +        uint32_t foreground = colors.fg;
-+        const bool latte = colors.bg == 0xff@latteFrame@u;
-+        if (latte || colors.bg == 0xff@mochaFrame@u) {
++        if (themed) {
 +            const uint32_t swatch =
 +                buttons[i].which == TITLEBAR_BUTTON_CLOSE ? (latte ? 0xff@latteClose@u : 0xff@mochaClose@u) :
 +                buttons[i].which == TITLEBAR_BUTTON_MAXIMIZE ? (latte ? 0xff@latteMaximize@u : 0xff@mochaMaximize@u) :
@@ -17,7 +46,7 @@ diff --git a/glfw/wl_client_side_decorations.c b/glfw/wl_client_side_decorations
 +            fill = shade == 0 ? swatch : blend_colors(swatch, colors.bg, shade);
 +            foreground = 0xff@foreground@u;
 +        }
-+        render_titlebar_button(pixels, width, height, buttons[i].left, slot, scale, buttons[i].which, maximized, fill, foreground, colors.bg);
++        render_titlebar_button(pixels, width, height, buttons[i].left, slot, scale, radius, buttons[i].which, maximized, fill, foreground, colors.bg);
      }
      if (!decs.close.width) decs.close.hovered = false;
      if (!decs.maximize.width) decs.maximize.hovered = false;

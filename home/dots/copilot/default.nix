@@ -6,9 +6,11 @@
 }:
 
 let
+  frameTheme = "${config.gtk.theme.name}-frame";
+  frameThemeData = pkgs.writeTextDir "share/themes/${frameTheme}/gtk-3.0/gtk.css" config.gtk.gtk3.extraCss;
   launchDesktop = pkgs.writeShellScript "launch-catppuccin-copilot" ''
-    export APPIMAGE_GTK_THEME=${lib.escapeShellArg config.gtk.theme.name}
-    export XDG_DATA_DIRS="${config.gtk.theme.package}/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    export APPIMAGE_GTK_THEME=${lib.escapeShellArg frameTheme}
+    export XDG_DATA_DIRS="${frameThemeData}/share:${config.gtk.theme.package}/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
     exec github-copilot-desktop "$@"
   '';
 in

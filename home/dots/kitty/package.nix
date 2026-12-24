@@ -2,6 +2,7 @@
   lib,
   pkgs,
   windowStyle,
+  diameter,
 }:
 
 let
@@ -23,6 +24,7 @@ let
         buttonColors "mocha" mocha
         // buttonColors "latte" latte
         // {
+          inherit diameter;
           mochaFrame = rgb mocha.frame;
           latteFrame = rgb latte.frame;
           foreground = rgb mocha.icon;
