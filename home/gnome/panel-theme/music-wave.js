@@ -1,3 +1,4 @@
+import Cairo from 'cairo';
 import Atk from 'gi://Atk';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
@@ -8,7 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
-import {AudioEnvelope, CHANNELS, FRAME_BYTES, SAMPLE_RATE} from './audio-envelope.js';
+import {AudioSpectrum, CHANNELS, FRAME_BYTES, SAMPLE_RATE} from './audio-spectrum.js';
 
 export function addMusicWave() {
     // Reuse GNOME's media tracker instead of making a second set of MPRIS proxies.
@@ -18,7 +19,7 @@ export function addMusicWave() {
         return null;
     }
 
-    const indicator = new PanelMenu.Button(0, 'Music output level', true);
+    const indicator = new PanelMenu.Button(0, 'Music spectrum', true);
     indicator.accessible_role = Atk.Role.IMAGE;
     indicator.setSensitive(false);
     indicator.add_style_class_name('catppuccin-music');
@@ -28,21 +29,24 @@ export function addMusicWave() {
     });
     indicator.add_child(wave);
 
-    let envelope = new AudioEnvelope();
+    let spectrum = new AudioSpectrum();
     wave.connect('repaint', area => {
         const [width, height] = area.get_surface_size();
         const cr = area.get_context();
         cr.setSourceColor(area.get_theme_node().get_foreground_color());
-        const {levels} = envelope;
-        const x = i => 1 + i * (width - 2) / (levels.length - 1);
-        const radius = i => 0.75 + levels[i] * Math.max(0, height / 2 - 1.75);
-        cr.moveTo(x(0), height / 2 - radius(0));
-        for (let i = 1; i < levels.length; i++)
-            cr.lineTo(x(i), height / 2 - radius(i));
-        for (let i = levels.length - 1; i >= 0; i--)
-            cr.lineTo(x(i), height / 2 + radius(i));
-        cr.closePath();
-        cr.fill();
+        const {levels} = spectrum;
+        const pitch = width / levels.length;
+        const thickness = Math.min(3, pitch / 2);
+        const reach = Math.max(0, (height - thickness) / 2 - 1);
+        cr.setLineWidth(thickness);
+        cr.setLineCap(Cairo.LineCap.ROUND);
+        for (const [i, level] of levels.entries()) {
+            const x = (i + 0.5) * pitch;
+            const offset = level * reach;
+            cr.moveTo(x, height / 2 - offset);
+            cr.lineTo(x, height / 2 + offset);
+        }
+        cr.stroke();
         cr.$dispose();
     });
 
@@ -58,7 +62,7 @@ export function addMusicWave() {
         capture = null;
         cancellable.cancel();
         process.force_exit();
-        envelope = new AudioEnvelope();
+        spectrum = new AudioSpectrum();
         if (wave.mapped)
             wave.queue_repaint();
     };
@@ -93,7 +97,7 @@ export function addMusicWave() {
                 const bytes = fd.read_bytes_finish(result);
                 if (!bytes.get_size())
                     throw new Error('audio output monitor closed');
-                if (envelope.push(bytes.get_data()))
+                if (spectrum.push(bytes.get_data()))
                     wave.queue_repaint();
             } catch (error) {
                 console.warn(`Catppuccin Panel: ${error.message}`);
