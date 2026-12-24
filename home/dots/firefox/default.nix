@@ -12,6 +12,53 @@ let
     url = "https://raw.githubusercontent.com/catppuccin/userstyles/e60d1fc2afd0f8e28598f06f6df9c8458fbbfbe5/styles/github/catppuccin.user.less";
     hash = "sha256-jqPDityRV45MlKuklHCIHpAoclec9vygw1Ibmt6xu8I=";
   };
+  userstyleLibrary = pkgs.fetchurl {
+    url = "https://userstyles.catppuccin.com/lib/std/v1.less";
+    hash = "sha256-XK9Oqan7Kz81DNyE3+ryl5sPi/OpvV+EkgL7WuLoGfM=";
+  };
+  githubStyle = pkgs.runCommandLocal "catppuccin-github-pink.user.css" { } ''
+    substitute ${githubUserstyle} "$out" \
+      --replace-fail '"pink:Pink", "mauve:Mauve*"' '"pink:Pink*", "mauve:Mauve"' \
+      --replace-fail '@import "https://userstyles.catppuccin.com/lib/std/v1.less";' "$(cat ${userstyleLibrary})"
+  '';
+  installGithubStyle = pkgs.writeScriptBin "install-catppuccin-github-style" ''
+    #!${lib.getExe pkgs.python3}
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from pathlib import Path
+    import subprocess
+    import time
+
+    style = Path("${githubStyle}").read_bytes()
+    path = "/github.user.css"
+
+    class StyleHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != path:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(style)))
+            self.end_headers()
+            self.wfile.write(style)
+            self.server.downloads += 1
+
+    # Stylus may ignore file: launch URLs. Serve only this style, locally, long
+    # enough for Firefox's navigation and Stylus's own download.
+    with HTTPServer(("127.0.0.1", 0), StyleHandler) as server:
+        server.timeout = 1
+        server.downloads = 0
+        url = f"http://127.0.0.1:{server.server_port}{path}"
+        browser = subprocess.Popen(["${lib.getExe config.programs.firefox.finalPackage}", "--new-tab", url])
+        deadline = time.monotonic() + 30
+        while server.downloads < 2 and time.monotonic() < deadline:
+            if browser.poll() not in (None, 0):
+                raise SystemExit(f"Could not open Firefox (exit {browser.returncode}).")
+            server.handle_request()
+        if server.downloads < 2:
+            raise SystemExit("Stylus did not request the style. Make sure Stylus is enabled in Firefox.")
+        print("Confirm Install Style in the Firefox tab.")
+  '';
   windowControls = import ../../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant (
     lib.importJSON "${config.catppuccin.sources.palette}/palette.json"
@@ -28,11 +75,16 @@ let
     in
     ''
       @media (prefers-color-scheme: ${scheme}) and (forced-colors: none) {
+        .titlebar-button > .toolbarbutton-icon {
+          color: ${style.icon} !important;
+          background-size: ${toString windowControls.iconSize}px !important;
+          clip-path: circle(${toString (windowControls.diameter / 2)}px);
+        }
+
         ${lib.concatStringsSep "\n" (
           lib.mapAttrsToList (control: background: ''
             .titlebar-button${titlebarClasses.${control}} > .toolbarbutton-icon {
               background-color: ${background} !important;
-              stroke: ${style.icon} !important;
             }
           '') style.buttons
         )}
@@ -40,6 +92,8 @@ let
     '';
 in
 {
+  home.packages = [ installGithubStyle ];
+
   catppuccin.firefox = {
     enable = true;
     force = true;
@@ -75,12 +129,7 @@ in
   };
 
   xdg = {
-    dataFile."catppuccin/userstyles/github.user.css".source =
-      pkgs.runCommandLocal "catppuccin-github-pink.user.css" { }
-        ''
-          substitute ${githubUserstyle} "$out" \
-            --replace-fail '"pink:Pink", "mauve:Mauve*"' '"pink:Pink*", "mauve:Mauve"'
-        '';
+    dataFile."catppuccin/userstyles/github.user.css".source = githubStyle;
     mimeApps = {
       enable = true;
       defaultApplications = lib.genAttrs [

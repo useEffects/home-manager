@@ -46,10 +46,10 @@ and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. Open
-`${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/userstyles/github.user.css`
-in Firefox and confirm **Install Style** in Stylus. This official GitHub style
-defaults to Mocha, Latte, and Pink. Additional sites are available from the
+not replaced. Run `install-catppuccin-github-style` and confirm **Install Style**
+in Firefox. The command serves only the pinned GitHub style on loopback,
+including its Less palette so Stylus can compile it without remote imports.
+It defaults to Mocha, Latte, and Pink. Additional sites are available from the
 [Catppuccin userstyles catalog](https://github.com/catppuccin/userstyles).
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
@@ -82,13 +82,16 @@ the same flat palette. The dash pins only VS Code, Kitty, Firefox, Copilot Deskt
 and Files; other apps remain searchable. Searching for “terminal” finds Kitty;
 Console is still available by name. Native GTK window chrome, Kitty’s Wayland
 titlebar, and the GNOME panel use the active Catppuccin Crust color. GTK,
-Firefox, and Kitty's Wayland titlebar use right-aligned minimize (yellow),
-maximize (green), and close (red) in the active palette. VS Code uses native
+Firefox, and Kitty's Wayland titlebar share 16 px traffic lights without
+shrinking their click targets: right-aligned minimize (yellow), maximize
+(green), and close (red), with Crust icons. VS Code uses native
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
 come from the pinned package. Restart open Kitty and GTK 3 apps after
-installing the new window styles. The pinned Copilot
-launcher explicitly selects Catppuccin for its GTK window frame via the
-AppImage's theme override; its web content uses the app's own theme setting.
+installing the new window styles. Copilot Desktop's launcher supplies the same
+GTK 3 frame CSS to its bundled toolkit; web content uses the app's own theme
+setting. Files, Console, and GNOME Settings use GTK 4. Firefox and the Copilot
+AppImage ship GTK 3 integrations, which cannot be replaced by a theme setting.
+Neofetch's GTK 2/3 label only reads legacy theme settings.
 
 The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
