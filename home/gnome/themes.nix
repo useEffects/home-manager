@@ -91,13 +91,18 @@ let
   trafficLights =
     button: buttonWidth: style:
     let
-      diameter = "${toString windowControls.geometry.diameter}px";
+      diameter = toString windowControls.geometry.diameter;
     in
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (
         control: background:
         let
           selector = button control;
+          circle = pkgs.writeText "catppuccin-${control}-circle.svg" ''
+            <svg xmlns="http://www.w3.org/2000/svg" width="${diameter}" height="${diameter}" viewBox="0 0 2 2">
+              <circle cx="1" cy="1" r="1" fill="${background}"/>
+            </svg>
+          '';
         in
         ''
           ${selector}, ${selector}:hover, ${selector}:active {
@@ -114,10 +119,10 @@ let
 
           ${selector} > image, ${selector}:hover > image, ${selector}:active > image {
             background-color: transparent;
-            background-image: radial-gradient(circle closest-side, ${background} 90%, transparent);
+            background-image: url("file://${circle}");
             background-position: center;
             background-repeat: no-repeat;
-            background-size: ${diameter} ${diameter};
+            background-size: ${diameter}px ${diameter}px;
             color: transparent;
           }
 
