@@ -68,24 +68,30 @@ Run `home-manager generations` to find previous generations for rollback.
 
 ### Dark Style
 
-Home Manager builds Latte as a native specialisation of the default Mocha
-configuration. Each host keeps a single rollback generation containing both
-variants. GNOME's **Dark Style** Quick Settings button activates the matching
-cached variant without building, using `sudo`, or adding a history entry.
+Home Manager and NixOS build Latte as a native specialisation of the default
+Mocha configuration. GNOME's **Dark Style** button activates both prebuilt
+variants without rebuilding, rebooting, or adding a history entry. NixOS keeps
+Mocha as the boot default. On the shared NixOS configuration, only `wheel`
+members can start either of the two fixed system theme services. Install the
+NixOS generation with `nixos-rebuild switch` once before using the system toggle.
 Both Shell palettes are available before the selection is applied. The Shell
 theme adapts Catppuccin's split menu buttons to the GNOME 51 layout. GTK 4.20
 and later keep both palettes in the same stylesheet, so open windows can follow
 GNOME's color preference after loading it. The app grid, dash, and search use
 the same flat palette. The dash pins only VS Code, Kitty, Firefox, Copilot Desktop,
 and Files; other apps remain searchable. Searching for “terminal” finds Kitty;
-Console is still available by name. Native GTK titlebars and Firefox use
-right-aligned red, yellow, and green Catppuccin controls. Kitty’s Wayland titlebar
-uses the active terminal background; VS Code uses native decorations. Restart GTK
-3 apps that were open before installing the new titlebar CSS. The pinned Copilot
+Console is still available by name. Native GTK window chrome, Kitty’s Wayland
+titlebar, and the GNOME panel use the active Catppuccin Crust color. GTK,
+Firefox, and Kitty's Wayland titlebar use right-aligned minimize (yellow),
+maximize (green), and close (red) in the active palette. VS Code uses native
+decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
+come from the pinned package. Restart open Kitty and GTK 3 apps after
+installing the new window styles. The pinned Copilot
 launcher explicitly selects Catppuccin for its GTK window frame via the
 AppImage's theme override; its web content uses the app's own theme setting.
 
-The full-width panel shows CPU, RAM, and root disk usage on the left, a 12-hour
+The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
+It shows CPU, RAM, and root disk usage on the left, a 12-hour
 clock in the center, and download speed for NetworkManager's primary
 connection alongside teal network and mauve sound icons on the right.
 Sign out and back in once to load the download extension if it was installed

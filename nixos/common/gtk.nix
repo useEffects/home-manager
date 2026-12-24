@@ -59,7 +59,7 @@ in
   };
   environment.sessionVariables.GTK2_RC_FILES = "/etc/xdg/gtk-2.0/gtkrc";
 
-  services.displayManager.gdm.extraPackages = [ theme.package ];
+  services.displayManager.gdm.extraPackages = lib.mapAttrsToList (_: item: item.package) themes;
   programs.dconf.profiles = {
     user.databases = [
       {

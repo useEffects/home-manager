@@ -17,6 +17,7 @@ in
   imports = [
     ../../appearance
     ./gtk.nix
+    ./theme-switcher.nix
   ];
 
   nix.settings.experimental-features = [
