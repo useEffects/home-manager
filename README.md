@@ -99,7 +99,9 @@ AppImage ship GTK 3 integrations, which cannot be replaced by a theme setting.
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
 Catppuccin theme. On GNOME Wayland, new Kitty windows request 75% of the
 primary display's logical width and height; other compositors use the
-configured fallback size.
+configured fallback size. Zsh sources a prebuilt Starship initialization
+script and skips NixOS's fallback prompt and duplicate completion setup.
+The usual completion security audit still runs on first use.
 
 The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
