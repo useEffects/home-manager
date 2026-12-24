@@ -46,11 +46,14 @@ and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. Home Manager preloads **GitHub Catppuccin** into Stylus for new
-Firefox profiles, using the configured accent and both desktop palettes. Manage
-or disable it in Stylus like any other style. Existing Firefox profiles keep
-their Stylus data; the configuration does not replace installed styles or apply
-the GitHub style separately through Firefox CSS.
+not replaced. Home Manager preloads the [official Catppuccin userstyles
+catalog](https://userstyles.catppuccin.com/) into Stylus for new Firefox profiles
+with the configured accent and both desktop palettes. Existing profiles can load
+the whole catalog once through **Stylus → Manage → Import** using
+`${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/stylus-import.json`. The bundle
+does not include Stylus preferences, but importing it can update installed
+Catppuccin styles with matching names. Only sites with official ports are
+covered; manage or disable individual styles in Stylus.
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
 keeps Copilot CLI settings writable, silences its beeps, and lets it use the
