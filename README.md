@@ -219,11 +219,18 @@ Don't reuse Lenovo's disk UUIDs or commit secrets from the desktop installer.
 
 ## Lenovo Wi-Fi
 
-The MediaTek MT7920 uses the NixOS kernel driver `mt7921e`; it is not managed by
-Home Manager. If the driver reports `D3cold to D0, device inaccessible` and
-NetworkManager has no Wi-Fi device, fully shut down (not Restart), unplug the
-charger and USB devices, and use [Lenovo's power-drain procedure](https://support.lenovo.com/us/en/solutions/ht509520)
+The MediaTek MT7920 uses the NixOS kernel driver `mt7921e`, the only Linux
+driver for this card; it is not managed by Home Manager. The card can get stuck
+powered off (`D3cold to D0, device inaccessible`), so `hosts/lenovo/wifi.nix`
+disables the driver's ASPM, keeps the card and its root port out of D3cold, and
+runs `lenovo-wifi-recover.service` at boot and after resume. That service resets
+the PCIe slot and rescans when `mt7921e` is not bound; check it with
+`journalctl -u lenovo-wifi-recover`, or rerun it with
+`sudo systemctl start lenovo-wifi-recover`.
+
+If NetworkManager still has no Wi-Fi device, fully shut down (not Restart),
+unplug the charger and USB devices, and use [Lenovo's power-drain procedure](https://support.lenovo.com/us/en/solutions/ht509520)
 before booting again. Check `lspci -nnk -s 01:00.0` for
 `Kernel driver in use: mt7921e` and `nmcli device status` for a Wi-Fi interface.
-If the same error returns, troubleshoot it from the NixOS system configuration,
-not by changing this flake or disabling Ethernet.
+If the same error keeps returning, try `pcie_port_pm=off` in Lenovo's
+`boot.kernelParams` (costs some battery) rather than disabling Ethernet.
