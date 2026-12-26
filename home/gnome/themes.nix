@@ -363,18 +363,19 @@ in
     "${panelThemeDir}/extension.js".source = ./panel-theme/extension.js;
     "${panelThemeDir}/lock-wallpaper.js".source = ./panel-theme/lock-wallpaper.js;
     "${panelThemeDir}/metadata.json".source = ./panel-theme/metadata.json;
+    "${panelThemeDir}/notifications.js".source = ./panel-theme/notifications.js;
     "${panelThemeDir}/music-wave.js".source = pkgs.replaceVars ./panel-theme/music-wave.js {
       parec = lib.getExe' pkgs.pulseaudio "parec";
       DEFAULT_MONITOR = null;
     };
   }
   // lib.mapAttrs' (
-  // lib.mapAttrs' (
     scheme: variant:
     lib.nameValuePair "catppuccin/gtk-3.0/${scheme}.css" {
       source = pkgs.writeText "catppuccin-gtk3-${variant}.css" (gtk3Style variant);
     }
   ) windowControls.variants
+  // lib.mapAttrs' (
     scheme: variant:
     lib.nameValuePair "${panelThemeDir}/stylesheet-${scheme}.css" {
       source = panelStylesheet variant;

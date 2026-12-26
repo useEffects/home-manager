@@ -3,6 +3,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {addLockWallpaper} from './lock-wallpaper.js';
 import {addMusicWave} from './music-wave.js';
+import {separateNotifications} from './notifications.js';
 
 function watchBattery(indicator) {
     const {powerToggle} = indicator._systemItem;
@@ -67,9 +68,12 @@ export default class PanelTheme extends Extension {
         styleIcons();
         this._music = addMusicWave();
         this._removeLockWallpaper = addLockWallpaper();
+        this._restoreNotifications = separateNotifications();
     }
 
     disable() {
+        this._restoreNotifications();
+        this._restoreNotifications = null;
         this._removeBatteryStyle?.();
         this._removeBatteryStyle = null;
         this._removeLockWallpaper();
