@@ -25,6 +25,5 @@ pkgs.runCommandLocal "catppuccin-stylus-catalog"
     # Compile with the same worker as the signed Stylus package.
     unzip -q ${stylus} 'js/*.js' -d stylus
     node ${./compile-stylus-catalog.cjs} "$PWD/stylus/js" ${userstyles} "$out" \
-      ${lib.escapeShellArg variants.light} ${lib.escapeShellArg variants.dark} ${lib.escapeShellArg accent} \
-      ${./gmail-compat.less}
+      ${lib.escapeShellArg variants.light} ${lib.escapeShellArg variants.dark} ${lib.escapeShellArg accent}
   ''

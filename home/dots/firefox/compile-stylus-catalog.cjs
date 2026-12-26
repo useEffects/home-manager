@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const [workerDir, catalogDir, outputDir, lightFlavor, darkFlavor, accentColor, gmailPatch] =
+const [workerDir, catalogDir, outputDir, lightFlavor, darkFlavor, accentColor] =
   process.argv.slice(2);
 const compiler = vm.createContext({
   console,
@@ -62,9 +62,6 @@ const compatibility = {
   github: (source) => replaceRequired(
     source, /\[(data-(?:dark|light)-theme)="(dark|light)"\]/g, '[$1^="$2"]',
   ),
-  gmail: (source) => replaceRequired(
-    source, "    /* Gmail logo */", `${fs.readFileSync(gmailPatch, "utf8")}\n    /* Gmail logo */`,
-  ),
   youtube(source) {
     source = replaceRequired(source, 'domain("youtube.com")',
       'url-prefix("https://www.youtube.com/"), url-prefix("https://youtube.com/")');
@@ -112,8 +109,9 @@ function scopeSections(sections, name) {
 }
 
 async function main() {
+  const excluded = new Set(["gmail", "leetcode"]);
   const dirs = fs.readdirSync(path.join(catalogDir, "styles"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name !== "leetcode")
+    .filter((entry) => entry.isDirectory() && !excluded.has(entry.name))
     .map((entry) => entry.name)
     .sort();
   const styles = [];

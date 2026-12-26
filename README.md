@@ -48,13 +48,13 @@ browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
 not replaced. For new Firefox profiles, Home Manager preloads the
 [Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with
-both desktop palettes and fixes for YouTube, GitHub, and Gmail. Existing
-profiles can install or refresh the bundle through
+both desktop palettes. Gmail and LeetCode are excluded. Existing profiles
+can install or refresh the bundle through
 **Stylus → Manage → Import** using
 `${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/stylus-import.json`. The bundle
 does not include Stylus preferences, but importing it can update installed
-Catppuccin styles with matching names. Reimport after a bundle update to pick up
-the fixes; manage or disable individual styles in Stylus.
+Catppuccin styles with matching names. Reimporting alone does not remove
+previously installed styles; delete unwanted copies in **Stylus → Manage**.
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
 keeps Copilot CLI settings writable, silences its beeps, and lets it use the
