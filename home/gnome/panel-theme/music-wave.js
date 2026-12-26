@@ -36,7 +36,7 @@ export function addMusicWave() {
         cr.setSourceColor(area.get_theme_node().get_foreground_color());
         const {levels} = spectrum;
         const pitch = width / levels.length;
-        const thickness = Math.min(3, pitch / 2);
+        const thickness = Math.min(2.5, pitch * 0.6);
         const reach = Math.max(0, (height - thickness) / 2 - 1);
         cr.setLineWidth(thickness);
         cr.setLineCap(Cairo.LineCap.ROUND);
