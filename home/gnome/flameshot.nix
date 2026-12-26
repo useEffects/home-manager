@@ -32,6 +32,11 @@ in
   systemd.user.services.flameshot.Service.ExecStart = lib.mkForce "${launch}";
 
   dconf.settings = {
+    "org/gnome/shell/keybindings".show-screenshot-ui = [
+      "Print"
+      "XF86SelectiveScreenshot"
+      "<Super>Print"
+    ];
     "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = lib.mkAfter [ shortcut ];
     "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot" = {
       name = "Flameshot";
