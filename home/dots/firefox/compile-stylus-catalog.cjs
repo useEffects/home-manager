@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const [workerDir, catalogDir, outputDir, lightFlavor, darkFlavor, accentColor] =
+const [workerDir, catalogDir, outputDir, lightFlavor, darkFlavor, accentColor, leetcodeDir, gmailPatch] =
   process.argv.slice(2);
 const compiler = vm.createContext({
   console,
@@ -43,6 +43,85 @@ function inlineLibraries(source, imported = new Set()) {
   );
 }
 
+function replaceRequired(source, search, replacement) {
+  const edited = source.replace(search, replacement);
+  if (source === edited) throw new Error(`Compatibility rule no longer matches: ${search}`);
+  return edited;
+}
+
+const browserFlavors = `  :root {
+    @media (prefers-color-scheme: light) {
+      #catppuccin(@lightFlavor);
+    }
+    @media (prefers-color-scheme: dark) {
+      #catppuccin(@darkFlavor);
+    }
+  }`;
+
+const compatibility = {
+  github: (source) => replaceRequired(
+    source, /\[(data-(?:dark|light)-theme)="(dark|light)"\]/g, '[$1^="$2"]',
+  ),
+  gmail: (source) => replaceRequired(
+    source, "    /* Gmail logo */", `${fs.readFileSync(gmailPatch, "utf8")}\n    /* Gmail logo */`,
+  ),
+  youtube(source) {
+    source = replaceRequired(source, 'domain("youtube.com")',
+      'url-prefix("https://www.youtube.com/"), url-prefix("https://youtube.com/")');
+    source = replaceRequired(source, 'url-prefix("https://studio.youtube.com")',
+      'url-prefix("https://studio.youtube.com/")');
+    source = replaceRequired(source, `  :root[dark] {
+    #catppuccin(@darkFlavor);
+  }
+  :root:not([dark]) {
+    #catppuccin(@lightFlavor);
+  }`, browserFlavors);
+    source = replaceRequired(source, `  :root[dark] {
+    #catppuccin(@darkFlavor);
+  }
+  :root {
+    #catppuccin(@lightFlavor);
+  }`, browserFlavors);
+    source = replaceRequired(source, `  html[darker-dark-theme] {
+    #catppuccin(@darkFlavor);
+  }
+  html {
+    #catppuccin(@lightFlavor);
+  }`, browserFlavors);
+    return replaceRequired(source, "      [darker-dark-theme],", "      [darker-dark-theme],\n      ytd-app,");
+  },
+  leetcode(source) {
+    const colors = {
+      "blue-accent": "lavender",
+      cyan: "mauve",
+      blue: "blue",
+      "blue-dark": "sapphire",
+      orange: "peach",
+      "orange-dark": "yellow",
+      red: "maroon",
+      "red-dark": "red",
+      green: "green",
+      "green-dark": "teal",
+      purple: "mauve",
+    };
+    for (const [property, role] of Object.entries(colors)) {
+      source = replaceRequired(source, new RegExp(`--${property}: #[\\da-f]{6};`, "i"), `--${property}: @${role};`);
+    }
+    source = replaceRequired(source,
+      /^[ \t]*@import url\("https:\/\/fonts\.googleapis\.com\/[^"]+"\);\r?\n/m, "");
+    source = replaceRequired(source, /^[ \t]*font-family: "JetBrains Mono"(?:,\s*sans-serif)?;\r?\n/gm, "");
+    source = replaceRequired(source, "--text-sd-success: var(--red);", "--text-sd-success: var(--green);");
+    source = replaceRequired(source, "    .mtk1 {", `    .monaco-editor,
+    .monaco-editor .monaco-editor-background,
+    .monaco-editor .margin {
+        background-color: var(--bg-code) !important;
+    }
+
+    .mtk1 {`);
+    return `${source}\n/*! ${fs.readFileSync(path.join(leetcodeDir, "LICENSE"), "utf8")} */\n`;
+  },
+};
+
 const scopeKeys = ["domains", "regexps", "urlPrefixes", "urls"];
 
 function scopeSections(sections, name) {
@@ -67,13 +146,18 @@ async function main() {
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
+  const sources = dirs.map((dir) => [dir, path.join(catalogDir, "styles", dir, "catppuccin.user.less")]);
+  sources.push(["leetcode", path.join(leetcodeDir, "catppuccin.user.less")]);
   const styles = [];
-  for (const dir of dirs) {
+  for (const [dir, file] of sources) {
     try {
-      const sourceCode = inlineLibraries(fs.readFileSync(
-        path.join(catalogDir, "styles", dir, "catppuccin.user.less"),
-        "utf8",
-      ));
+      let sourceCode = fs.readFileSync(file, "utf8");
+      const adjust = compatibility[dir];
+      if (adjust) {
+        // Stylus recompiles the source on import; keep local fixes out of upstream auto-updates.
+        sourceCode = adjust(sourceCode).replace(/^@updateURL[ \t]+[^\n]+\n/m, "");
+      }
+      sourceCode = inlineLibraries(sourceCode);
       const { metadata } = await runWorker("metaParse", sourceCode);
       const vars = metadata.vars;
       for (const [option, value] of Object.entries({ lightFlavor, darkFlavor, accentColor })) {
@@ -91,6 +175,7 @@ async function main() {
         author: metadata.author,
         description: metadata.description,
         url: metadata.homepageURL,
+        ...(adjust ? { updateUrl: null } : {}),
         sections: scopeSections(sections, metadata.name),
         sourceCode,
         usercssData: metadata,
