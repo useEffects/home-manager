@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const [workerDir, catalogDir, outputDir, lightFlavor, darkFlavor, accentColor, leetcodeDir, gmailPatch] =
+const [workerDir, catalogDir, outputDir, lightFlavor, darkFlavor, accentColor, gmailPatch] =
   process.argv.slice(2);
 const compiler = vm.createContext({
   console,
@@ -90,36 +90,6 @@ const compatibility = {
   }`, browserFlavors);
     return replaceRequired(source, "      [darker-dark-theme],", "      [darker-dark-theme],\n      ytd-app,");
   },
-  leetcode(source) {
-    const colors = {
-      "blue-accent": "lavender",
-      cyan: "mauve",
-      blue: "blue",
-      "blue-dark": "sapphire",
-      orange: "peach",
-      "orange-dark": "yellow",
-      red: "maroon",
-      "red-dark": "red",
-      green: "green",
-      "green-dark": "teal",
-      purple: "mauve",
-    };
-    for (const [property, role] of Object.entries(colors)) {
-      source = replaceRequired(source, new RegExp(`--${property}: #[\\da-f]{6};`, "i"), `--${property}: @${role};`);
-    }
-    source = replaceRequired(source,
-      /^[ \t]*@import url\("https:\/\/fonts\.googleapis\.com\/[^"]+"\);\r?\n/m, "");
-    source = replaceRequired(source, /^[ \t]*font-family: "JetBrains Mono"(?:,\s*sans-serif)?;\r?\n/gm, "");
-    source = replaceRequired(source, "--text-sd-success: var(--red);", "--text-sd-success: var(--green);");
-    source = replaceRequired(source, "    .mtk1 {", `    .monaco-editor,
-    .monaco-editor .monaco-editor-background,
-    .monaco-editor .margin {
-        background-color: var(--bg-code) !important;
-    }
-
-    .mtk1 {`);
-    return `${source}\n/*! ${fs.readFileSync(path.join(leetcodeDir, "LICENSE"), "utf8")} */\n`;
-  },
 };
 
 const scopeKeys = ["domains", "regexps", "urlPrefixes", "urls"];
@@ -143,15 +113,13 @@ function scopeSections(sections, name) {
 
 async function main() {
   const dirs = fs.readdirSync(path.join(catalogDir, "styles"), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && entry.name !== "leetcode")
     .map((entry) => entry.name)
     .sort();
-  const sources = dirs.map((dir) => [dir, path.join(catalogDir, "styles", dir, "catppuccin.user.less")]);
-  sources.push(["leetcode", path.join(leetcodeDir, "catppuccin.user.less")]);
   const styles = [];
-  for (const [dir, file] of sources) {
+  for (const dir of dirs) {
     try {
-      let sourceCode = fs.readFileSync(file, "utf8");
+      let sourceCode = fs.readFileSync(path.join(catalogDir, "styles", dir, "catppuccin.user.less"), "utf8");
       const adjust = compatibility[dir];
       if (adjust) {
         // Stylus recompiles the source on import; keep local fixes out of upstream auto-updates.
