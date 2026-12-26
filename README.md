@@ -46,14 +46,15 @@ and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. Home Manager preloads the [official Catppuccin userstyles
-catalog](https://userstyles.catppuccin.com/) into Stylus for new Firefox profiles
-with the configured accent and both desktop palettes. Existing profiles can load
-the whole catalog once through **Stylus → Manage → Import** using
+not replaced. For new Firefox profiles, Home Manager preloads the
+[Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with
+both desktop palettes, fixes for YouTube, GitHub, and Gmail, and an adapted
+LeetCode style. Existing profiles can install or refresh the bundle through
+**Stylus → Manage → Import** using
 `${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/stylus-import.json`. The bundle
 does not include Stylus preferences, but importing it can update installed
-Catppuccin styles with matching names. Only sites with official ports are
-covered; manage or disable individual styles in Stylus.
+Catppuccin styles with matching names. Reimport after a bundle update to pick up
+the fixes; manage or disable individual styles in Stylus.
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
 keeps Copilot CLI settings writable, silences its beeps, and lets it use the
@@ -107,7 +108,8 @@ GTK 4. Other GTK 3 apps may still need a restart after switching palettes.
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
 Catppuccin theme and previews images, PDF covers and video frames inline in
 Kitty. Other terminals get character-based image previews. Archives, audio
-metadata, text and supported office documents have text previews.
+metadata, text and supported office documents have text previews. `htop` is
+installed and uses the terminal's Catppuccin colors with a preset for each palette.
 In Copilot CLI, press **Alt+V** to attach an image from the clipboard;
 Kitty's **Ctrl+Shift+V** remains text paste.
 On GNOME Wayland, new Kitty windows request 75% of the
@@ -131,10 +133,11 @@ is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
 gives controls their own Catppuccin accents and uses contrasting knobs on
 the audio and brightness sliders. The clock menu lists notifications as
 separate cards, including multiple notifications from the same app.
-The top bar's mauve equalizer shows five
-frequency bands from the default audio output while a media player is
-playing. It uses no microphone or saved audio, settles to dots in silence
-or when muted, and is hidden on the lock screen.
+The top bar groups app tray icons in one box while keeping each app's menu.
+Its mauve equalizer highlights beats across seven frequency bands from the
+default audio output while a media player is playing. It uses no microphone
+or saved audio, settles to dots in silence or when muted, and is hidden on
+the lock screen.
 Overview and the lock screen keep the panel palette. Sign out and back in
 once if the panel extension was installed or updated after GNOME started.
 **Alt+Tab** switches individual windows across workspaces; **Super+Tab**
