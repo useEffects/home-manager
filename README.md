@@ -96,11 +96,12 @@ Firefox, and Kitty's Wayland titlebar use the same compact group: 16 px circles
 with 8 px gaps and no glyphs, ordered minimize (yellow), maximize (green), and
 close (red) on the right. Window titles use the active palette's foreground. VS Code uses native
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
-come from the pinned package. Restart open Kitty and GTK 3 apps after
-installing the new window styles. Copilot Desktop's launcher supplies the same
-GTK 3 frame CSS to its bundled toolkit; web content uses the app's own theme
-setting. Files, Console, and GNOME Settings use GTK 4. Firefox and the Copilot
-AppImage ship GTK 3 integrations, which cannot be replaced by a theme setting.
+come from the pinned package. Kitty uses GNOME's appearance for both its
+terminal palette and Wayland frame. Copilot Desktop's launcher loads both GTK 3
+palettes and follows GNOME for its native window chrome; its web content uses
+the app's own theme setting. Reload Kitty's config and restart Copilot Desktop
+once after installing the integration. Files, Console, and GNOME Settings use
+GTK 4. Other GTK 3 apps may still need a restart after switching palettes.
 
 `neofetch` opens the shared Fastfetch summary with an aligned layout and a
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
@@ -128,7 +129,9 @@ The battery icon is red at 20% or less, yellow through 50%, and green above
 Vitals readings have a six-pixel gap. On Lenovo, the CPU package temperature
 is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
 gives controls their own Catppuccin accents and uses contrasting knobs on
-the audio and brightness sliders. The top bar's mauve equalizer shows five
+the audio and brightness sliders. The clock menu lists notifications as
+separate cards, including multiple notifications from the same app.
+The top bar's mauve equalizer shows five
 frequency bands from the default audio output while a media player is
 playing. It uses no microphone or saved audio, settles to dots in silence
 or when muted, and is hidden on the lock screen.
@@ -150,7 +153,8 @@ The artwork uses symbols from the public-domain
 
 **Super+Shift+S** opens Flameshot with the active Catppuccin palette.
 GNOME Wayland may ask for permission to share the screen; the shortcut uses
-the normal screenshot portal. **Print** still opens GNOME's screenshot tool.
+the normal screenshot portal. **Print**, the dedicated screenshot hotkey,
+and **Super+Print** open GNOME's screenshot tool.
 
 ## Lenovo NixOS and account migration
 
