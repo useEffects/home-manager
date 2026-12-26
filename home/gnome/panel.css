@@ -79,6 +79,28 @@
   box-shadow: none !important;
 }
 
+#panelBox #panel .catppuccin-app-tray {
+  min-height: 28px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background-color: @surface0@;
+}
+
+#panelBox #panel .catppuccin-app-tray:hover {
+  background-color: @surface1@;
+}
+
+#panelBox #panel .catppuccin-app-tray .panel-button {
+  -natural-hpadding: 5px !important;
+  -minimum-hpadding: 3px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+#panelBox #panel .catppuccin-app-tray .panel-button:focus {
+  box-shadow: inset 0 -2px 0 @accent@ !important;
+}
+
 #panelBox #panel .panel-button.screen-recording-indicator {
   background-color: @red@ !important;
   box-shadow: none !important;

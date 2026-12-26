@@ -359,6 +359,7 @@ in
     };
   };
   xdg.dataFile = {
+    "${panelThemeDir}/app-tray.js".source = ./panel-theme/app-tray.js;
     "${panelThemeDir}/audio-spectrum.js".source = ./panel-theme/audio-spectrum.js;
     "${panelThemeDir}/extension.js".source = ./panel-theme/extension.js;
     "${panelThemeDir}/lock-wallpaper.js".source = ./panel-theme/lock-wallpaper.js;

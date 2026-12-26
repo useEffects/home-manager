@@ -1,6 +1,7 @@
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {groupAppTray} from './app-tray.js';
 import {addLockWallpaper} from './lock-wallpaper.js';
 import {addMusicWave} from './music-wave.js';
 import {separateNotifications} from './notifications.js';
@@ -66,12 +67,15 @@ export default class PanelTheme extends Extension {
         // GNOME creates the Quick Settings indicators asynchronously.
         this._childAddedId = this._indicators.connect('child-added', styleIcons);
         styleIcons();
+        this._restoreAppTray = groupAppTray();
         this._music = addMusicWave();
         this._removeLockWallpaper = addLockWallpaper();
         this._restoreNotifications = separateNotifications();
     }
 
     disable() {
+        this._restoreAppTray();
+        this._restoreAppTray = null;
         this._restoreNotifications();
         this._restoreNotifications = null;
         this._removeBatteryStyle?.();
