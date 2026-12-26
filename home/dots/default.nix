@@ -10,5 +10,6 @@
     ./starship
     ./kitty
     ./fastfetch
+    ./htop
   ];
 }
