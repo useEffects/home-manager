@@ -132,6 +132,33 @@ let
       ) style.buttons
     );
 
+  gtk3Style =
+    variant:
+    let
+      theme = gtkTheme variant;
+      style = windowStyle variant;
+    in
+    ''
+      @import url("file://${theme.package}/share/themes/${theme.name}/gtk-3.0/gtk.css");
+
+      window.background, window.background:backdrop,
+      headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
+      .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
+        background-color: ${style.frame};
+        background-image: none;
+        border-color: transparent;
+        box-shadow: none;
+        color: ${style.foreground};
+      }
+
+      ${
+        # GtkHeaderBar's internal GtkBox supplies 6 px of spacing in GTK 3.
+        trafficLights (
+          control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
+        ) (windowControls.geometry.pitch - 6) style
+      }
+    '';
+
   gtk4Style =
     scheme: variant:
     let
@@ -307,26 +334,7 @@ in
     gtk3 = {
       extraConfig.gtk-decoration-layout = windowControls.layout;
       # Some bundled apps set GTK_THEME themselves; user CSS still takes precedence.
-      extraCss = ''
-        @import url("file://${config.gtk.theme.package}/share/themes/${config.gtk.theme.name}/gtk-3.0/gtk.css");
-
-        window.background, window.background:backdrop,
-        headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
-        .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
-          background-color: ${(windowStyle flavor).frame};
-          background-image: none;
-          border-color: transparent;
-          box-shadow: none;
-          color: ${(windowStyle flavor).foreground};
-        }
-
-        ${
-          # GtkHeaderBar's internal GtkBox supplies 6 px of spacing in GTK 3.
-          trafficLights (
-            control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
-          ) (windowControls.geometry.pitch - 6) (windowStyle flavor)
-        }
-      '';
+      extraCss = gtk3Style flavor;
     };
     gtk4 = {
       theme = null;
@@ -361,6 +369,12 @@ in
     };
   }
   // lib.mapAttrs' (
+  // lib.mapAttrs' (
+    scheme: variant:
+    lib.nameValuePair "catppuccin/gtk-3.0/${scheme}.css" {
+      source = pkgs.writeText "catppuccin-gtk3-${variant}.css" (gtk3Style variant);
+    }
+  ) windowControls.variants
     scheme: variant:
     lib.nameValuePair "${panelThemeDir}/stylesheet-${scheme}.css" {
       source = panelStylesheet variant;

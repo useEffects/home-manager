@@ -8,9 +8,26 @@
 let
   frameTheme = "${config.gtk.theme.name}-frame";
   frameThemeData = pkgs.writeTextDir "share/themes/${frameTheme}/gtk-3.0/gtk.css" config.gtk.gtk3.extraCss;
+  followGtkTheme = pkgs.stdenv.mkDerivation {
+    name = "copilot-gtk-theme-module";
+    src = pkgs.replaceVars ./follow-gtk-theme.c {
+      darkCss = toString config.xdg.dataFile."catppuccin/gtk-3.0/dark.css".source;
+      lightCss = toString config.xdg.dataFile."catppuccin/gtk-3.0/light.css".source;
+    };
+    dontUnpack = true;
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = [ pkgs.gtk3 ];
+    buildPhase = ''
+      "$CC" -shared -fPIC -Wl,--as-needed -o follow-gtk-theme.so -x c "$src" $(pkg-config --cflags --libs gtk+-3.0)
+    '';
+    installPhase = ''
+      install -Dm644 follow-gtk-theme.so "$out/lib/follow-gtk-theme.so"
+    '';
+  };
   launchDesktop = pkgs.writeShellScript "launch-catppuccin-copilot" ''
     export APPIMAGE_GTK_THEME=${lib.escapeShellArg frameTheme}
     export XDG_DATA_DIRS="${frameThemeData}/share:${config.gtk.theme.package}/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    export GTK3_MODULES="${followGtkTheme}/lib/follow-gtk-theme.so''${GTK3_MODULES:+:$GTK3_MODULES}"
     exec github-copilot-desktop "$@"
   '';
 in
