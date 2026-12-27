@@ -1,5 +1,5 @@
 let
-  user = import ../../users/may;
+  user = import ./account.nix;
 in
 {
   imports = [

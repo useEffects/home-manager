@@ -1,0 +1,78 @@
+# Three-host homelab rehearsal
+
+Juniper (`june`) is the HTTPS edge and holds Pocket ID, Vaultwarden and
+PostgreSQL-backed Gatus. Mayzee (`may`) hosts the private applications and
+the append-only identity backup receiver. Aprilia (`aprilia`) runs the Nix
+builds and serves Immich ML to Mayzee on their shared LAN.
+
+The Azure rehearsal uses **two unpeered VNets**. Only Juniper has a public IP.
+An IPv4 Private Link endpoint delivers WireGuard UDP from the home VNet
+to Juniper's internal load balancer. Both private hosts get declared internet
+egress through that tunnel; Azure's implicit outbound access is disabled.
+This Private Link transport is rehearsal-specific. A real home uses the
+public WireGuard endpoint and home-initiated keepalives instead.
+
+The edge terminates application HTTPS and forwards it over `wg-app`, along
+with camera UDP. Admin traffic uses separate WireGuard peers: Juniper forwards
+Mayzee's encrypted admin datagrams but does not hold the home admin key.
+Aprilia joins that admin network from the LAN. No NSG or guest interface
+opens public SSH. The rehearsal operator and host keys are disposable.
+
+## Bootstrap
+
+Run these operations on the controller, not inside a VM. Start with a
+dedicated resource group in a region with capacity for all three SKUs.
+Check the subscription's actual month-to-date spend and allow for lag,
+disks, Private Link, the load balancer, and media egress. Keep the
+rehearsal short; `shutdownUtc` (HHMM) schedules daily VM deallocation but
+does not remove billed disks or networking.
+
+1. Use `nix develop .#azure-homelab` for the pinned Azure and image tools.
+   Build `.#azure-homelab-arm` and deploy that JSON to the rehearsal group
+   with `shutdownUtc` set and no `*DiskId` arguments. Verify only
+   `juniper-nic` has a public IP, `home-wireguard` is approved, and the
+   two VNets have no peering or implicit outbound access.
+2. Build `.#azure-seeds`; this builds minimal Gen2 NixOS images, not the
+   application closures. Run
+   `nix run .#azure-seed-credentials -- <publicIpv4> <new-private-dir>`
+   with the template's output. Keep that directory outside the repo and Nix
+   store. The bundles contain only the given VM's keys; the operator's
+   private key never goes into a VM.
+3. Copy each role's VHD to a writable private file, then place that role's
+   tar archive on its root partition offline:
+
+   ```console
+   guestfish --rw --format=vpc -a <role.vhd> -m /dev/sda2 tar-in <role.tar> /
+   ```
+
+   Include the role's runtime application credential files, owned by root
+   and readable only by root, under `/var/lib/homelab-secrets` in its
+   bundle. Do not put secrets in VM custom data, ARM parameters, or Nix
+   options. Do not copy one VM's application credentials to the others.
+4. Use Azure's [managed disk direct upload] to upload each fixed VHD as a
+   Gen2 Linux OS disk. Revoke upload access and disable disk public access
+   before attachment. Resize the seed disk offline for the intended data
+   (the ext4 filesystem grows on boot). Deploy the same ARM template with
+   `juniperDiskId`, `mayzeeDiskId` and `apriliaDiskId`. It attaches these
+   disks, not a marketplace image. Juniper comes up first for private egress.
+5. Use `wireproxy -c <private-dir>/edge.conf` and
+   `wireproxy -c <private-dir>/home.conf` on the controller. These bind
+   loopback only and require no root privileges. The generated `ssh_config`
+   pins each VM's host key. Use it in `NIX_SSHOPTS` with `nixos-rebuild`,
+   with Aprilia as `--build-host` and each role as `--target-host`. Build and
+   switch using the committed profiles, not by editing guest files or
+   opening a temporary SSH port.
+
+The `azure-lab-settings` flake input supplies only public overrides to the
+Azure profiles. Copy the default input to a separate directory and set
+`dnsSuffix`, `publicIpv4`, and (when DNS points at Juniper) `publicHttps` in
+`settings.json`. For deployment pass
+`--override-input azure-lab-settings path:<settings-directory> --no-write-lock-file`.
+Use a disposable DNS suffix resolving to the reserved address. Keep the
+same names during restore drills, since passkeys bind to their HTTPS origin.
+
+If bootstrap fails, collect serial output or read-only diagnostics, fix the
+repo, then rebuild and redeploy. Don't repair the guest by hand. Keep the
+original lab intact while the new topology is being exercised.
+
+[managed disk direct upload]: https://learn.microsoft.com/en-us/azure/virtual-machines/linux/disks-upload-vhd-to-managed-disk-cli

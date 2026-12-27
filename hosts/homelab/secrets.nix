@@ -1,7 +1,7 @@
 { config, ... }:
 
 let
-  inherit (import ../../users/may) username;
+  inherit (import ./account.nix) username;
   inherit (config.sops) placeholder secrets templates;
 in
 {

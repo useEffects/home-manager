@@ -1,5 +1,17 @@
 {
   "nodes": {
+    "azure-lab-settings": {
+      "flake": false,
+      "locked": {
+        "path": "./nixos/homelab-topology/lab-defaults",
+        "type": "path"
+      },
+      "original": {
+        "path": "./nixos/homelab-topology/lab-defaults",
+        "type": "path"
+      },
+      "parent": []
+    },
     "catppuccin": {
       "inputs": {
         "nixpkgs": [
@@ -110,6 +122,7 @@
     },
     "root": {
       "inputs": {
+        "azure-lab-settings": "azure-lab-settings",
         "catppuccin": "catppuccin",
         "disko": "disko",
         "home-manager": "home-manager",

@@ -5,7 +5,7 @@
 }:
 
 let
-  inherit (import ../../users/may) username homeDirectory;
+  inherit (import ./account.nix) username homeDirectory;
 in
 {
   imports = [

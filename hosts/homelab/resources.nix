@@ -13,7 +13,7 @@ let
     identityLabel
     identityDomain
     ;
-  inherit (import ../../users/may) username homeDirectory;
+  inherit (import ./account.nix) username homeDirectory;
   inherit (config.networking) hostName;
   inherit (config.users.users.${username}.openssh.authorizedKeys) keys;
 

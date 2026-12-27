@@ -211,6 +211,10 @@ Don't reuse Lenovo's disk UUIDs or commit secrets from the desktop installer.
 
 ## Azure homelab
 
+For the three-host WireGuard topology, see the [Juniper, Mayzee, and Aprilia
+rehearsal](nixos/homelab-topology/README.md). The single-host Headscale setup
+below is the legacy lab.
+
 The `homelab` NixOS configuration runs on an Azure VM with four vCPUs, 8 GiB
 of RAM and an ext4 disk. The admin is `may`. The web apps are public over
 HTTPS and use their own login settings. SSH and Pi-hole DNS are accessible

@@ -19,6 +19,10 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    azure-lab-settings = {
+      url = "path:./nixos/homelab-topology/lab-defaults";
+      flake = false;
+    };
   };
 
   outputs =
@@ -30,16 +34,17 @@
       catppuccin,
       disko,
       sops-nix,
+      azure-lab-settings,
       ...
     }:
     let
       system = "x86_64-linux";
       inherit (nixpkgs) lib;
-      primaryUser = import ./users/aprilia;
       hosts = {
         desktop = ./hosts/desktop;
         lenovo = ./hosts/lenovo;
       };
+      localAccount = host: import (host + "/account.nix");
       serverModules = {
         homelab = [ ./hosts/homelab/system.nix ];
         homelab-identity = [ ./hosts/homelab-identity/system.nix ];
@@ -59,15 +64,16 @@
           ++ extraModules;
         };
       mkSystemModule =
+        user:
         { pkgs, ... }:
         {
           imports = [
             catppuccin.nixosModules.catppuccin
             ./nixos/common
           ];
-          users.users.${primaryUser.username} = {
+          users.users.${user.username} = {
             isNormalUser = true;
-            home = primaryUser.homeDirectory;
+            home = user.homeDirectory;
             createHome = true;
             shell = pkgs.zsh;
             extraGroups = [
@@ -81,21 +87,102 @@
         builtins.pathExists (host + "/hardware-configuration.nix")
         && builtins.pathExists (host + "/system.nix")
       ) hosts;
+      azureArm = import ./nixos/homelab-topology/azure-arm.nix;
+      topologyAccounts = {
+        juniper = import ./hosts/juniper/account.nix;
+        mayzee = import ./hosts/mayzee/account.nix;
+        aprilia = localAccount hosts.desktop;
+      };
+      topologyModules = role: [
+        (import ./nixos/homelab-topology/host.nix {
+          inherit role;
+          inherit (topologyAccounts.${role}) username;
+        })
+        (import ./nixos/homelab-topology/azure-host.nix { inherit role; })
+      ];
+      topologyRoles = [
+        "juniper"
+        "mayzee"
+        "aprilia"
+      ];
+      topologyLayout = import ./nixos/homelab-topology/layout.nix;
+      seedLayout = {
+        layout = topologyLayout;
+        accounts = lib.mapAttrs (_: account: account.username) topologyAccounts;
+        tunnels = lib.genAttrs topologyRoles (
+          role:
+          import ./nixos/homelab-topology/tunnels.nix {
+            inherit role;
+            azureLab = true;
+            edgeEndpoint = topologyLayout.azure.linkEndpoint;
+            mayzeeLanAddress = topologyLayout.azure.mayzee;
+            publicKeys = lib.genAttrs [
+              "juniperApp"
+              "mayzeeApp"
+              "mayzeeAdmin"
+              "apriliaApp"
+              "apriliaAdmin"
+              "operator"
+            ] (name: name);
+          }
+        );
+      };
+      azureSeed =
+        role:
+        nixpkgs-system.lib.nixosSystem {
+          modules = topologyModules role ++ [
+            {
+              documentation.enable = false;
+              image.baseName = "${role}-azure-seed";
+              virtualisation.diskSize = 4096;
+            }
+          ];
+        };
+      systemPkgs = nixpkgs-system.legacyPackages.${system};
+      azureLabSettings = lib.importJSON "${azure-lab-settings}/settings.json";
     in
     {
-      homeConfigurations = lib.mapAttrs (_: host: mkHome host primaryUser [ ]) hosts;
-      packages.${system}.lenovo-april-migration =
-        (mkHome hosts.lenovo {
-          username = "april";
-          homeDirectory = "/home/april";
-        } [ ./hosts/lenovo/legacy-home.nix ]).activationPackage;
-      nixosModules = lib.mapAttrs (_: _: mkSystemModule) hosts;
+      homeConfigurations = lib.mapAttrs (_: host: mkHome host (localAccount host) [ ]) hosts;
+      packages.${system} = {
+        lenovo-april-migration =
+          (mkHome hosts.lenovo (localAccount hosts.lenovo) [ ./hosts/lenovo/legacy-home.nix ])
+          .activationPackage;
+        azure-homelab-arm = systemPkgs.writeText "azure-homelab.json" (builtins.toJSON azureArm);
+        azure-seed-credentials = systemPkgs.writeShellApplication {
+          name = "azure-seed-credentials";
+          runtimeInputs = with systemPkgs; [
+            python3
+            wireguard-tools
+            openssh
+          ];
+          text = ''
+            exec python3 ${./nixos/homelab-topology/prepare-seed.py} \
+              ${systemPkgs.writeText "homelab-seed-layout.json" (builtins.toJSON seedLayout)} "$@"
+          '';
+        };
+        azure-seeds = systemPkgs.linkFarm "azure-homelab-seeds" (
+          map (role: {
+            name = role;
+            path = (azureSeed role).config.system.build.azureImage;
+          }) topologyRoles
+        );
+      };
+      devShells.${system}.azure-homelab = systemPkgs.mkShellNoCC {
+        packages = with systemPkgs; [
+          azure-cli
+          azure-storage-azcopy
+          libguestfs
+          wireproxy
+        ];
+      };
+      lib.azureHomelabArm = azureArm;
+      nixosModules = lib.mapAttrs (_: host: mkSystemModule (localAccount host)) hosts;
       nixosConfigurations =
         lib.mapAttrs (
           _: host:
           nixpkgs-system.lib.nixosSystem {
             modules = [
-              mkSystemModule
+              (mkSystemModule (localAccount host))
               (host + "/system.nix")
             ];
           }

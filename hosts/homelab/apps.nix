@@ -2,7 +2,7 @@
 
 let
   inherit (import ./address.nix) domain;
-  inherit (import ../../users/may) username;
+  inherit (import ./account.nix) username;
   media = "/srv/media";
 in
 {
