@@ -218,33 +218,46 @@ changes the login credentials.
 
 ## Lenovo Plasma preview
 
-Lenovo offers **Plasma (Wayland)** alongside GNOME in GDM. GNOME remains the
-default, and the desktop host is unchanged. To stage the configuration for
-the next boot without replacing the running session:
+Lenovo offers **Catppuccin Plasma (Wayland)** alongside GNOME in GDM. GNOME
+remains the default, and the desktop host is unchanged. Home Manager supplies
+the panel, icons, fonts, and palette; NixOS supplies KDE and the session entry.
+Activate the Lenovo Home Manager profile first. On the migration account
+(`april`), run:
+
+```sh
+nix build --out-link "$HOME/.local/state/home-manager/lenovo-april-migration" \
+  .#lenovo-april-migration
+"$HOME/.local/state/home-manager/lenovo-april-migration/activate"
+```
+
+For `aprilia`, use `home-manager switch --flake .#lenovo` instead. Then stage
+the system for the next boot without switching the running session:
 
 ```sh
 sudo nixos-rebuild boot --flake .#lenovo
 ```
 
-After rebooting, select **Plasma (Wayland)** at the sign-in screen. The
-Catppuccin theme seeds its layout on the first Plasma login; existing Plasma
-layouts aren't reset. The 38 px Crust panel has workspace pills, CPU, memory,
-drive usage and CPU package temperature, a centered 12-hour clock with
-separate notification cards, download speed, and the seven-band playback
-spectrum. The spectrum still uses only the default speaker/headphone monitor.
-Quick Settings has accent-colored network, Bluetooth, audio, and battery
-icons, and a popup for wireless, volume and available display-brightness
-controls. Native tray icons keep their own menus. Press **Super** for
-Overview.
+After rebooting, select **Catppuccin Plasma (Wayland)** at the sign-in screen.
+The theme seeds the layout on the first Plasma login; it doesn't reset
+existing layouts. The 38 px Crust panel has workspace pills, Vitals, a centered
+clock, download speed, and a seven-band spectrum that uses only the default
+speaker/headphone monitor. Click the clock for notification cards and the
+calendar. Click the status icons or press **Super+Shift+Q** for Quick Settings:
+wireless, audio, Do Not Disturb, palette, power profiles, and brightness
+where available. **Super** opens Overview.
 
 Dolphin handles folders in Plasma; GNOME keeps Files. The KDE defaults match
-GNOME's Inter and Caskaydia Cove Nerd Font Mono typography. The session uses
-Catppuccin Qt controls, custom Plasma surfaces, matching window controls,
-and the same desktop and lock-screen artwork. After switching to the current
-Lenovo Home Manager profile for your account, run `plasma-catppuccin mocha`
-or `plasma-catppuccin latte` in Plasma to switch both the Plasma and user-app
-palettes without resetting the layout. Applications that cache their own
-paint settings may need restarting.
+GNOME's 11 pt Inter app text and 10 pt top-bar text, with 9 pt captions and
+Caskaydia Cove Nerd Font Mono for fixed-width text. Apps with their own font
+settings aren't overridden. WhiteSur provides the app icons with native KDE
+fallbacks. KDE discovers tray entries from running apps, such as Flameshot
+and GitHub Copilot Desktop; entries keep their own artwork and menus.
+
+The session uses Catppuccin Qt controls, Plasma surfaces, window controls,
+and desktop and lock-screen artwork. Run `plasma-catppuccin mocha` or
+`plasma-catppuccin latte` from the Catppuccin session to change palettes
+without resetting your layout. Apps that cache their palette may need
+restarting.
 
 Plasma's AC profile turns off the display on lid close without suspending;
 this policy still needs a check on the physical laptop before relying on it
