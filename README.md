@@ -216,6 +216,41 @@ using the store path printed above. During migration, the
 the original account and preserves its Firefox profile. Neither activation
 changes the login credentials.
 
+## Lenovo Plasma preview
+
+Lenovo offers **Plasma (Wayland)** alongside GNOME in GDM. GNOME remains the
+default, and the desktop host is unchanged. To stage the configuration for
+the next boot without replacing the running session:
+
+```sh
+sudo nixos-rebuild boot --flake .#lenovo
+```
+
+After rebooting, select **Plasma (Wayland)** at the sign-in screen. The
+Catppuccin theme seeds its layout on the first Plasma login; existing Plasma
+layouts aren't reset. The 38 px Crust panel has workspace pills, CPU, memory,
+drive usage and CPU package temperature, a centered 12-hour clock with
+separate notification cards, download speed, and the seven-band playback
+spectrum. The spectrum still uses only the default speaker/headphone monitor.
+Quick Settings has accent-colored network, Bluetooth, audio, and battery
+icons, and a popup for wireless, volume and available display-brightness
+controls. Native tray icons keep their own menus. Press **Super** for
+Overview.
+
+Dolphin handles folders in Plasma; GNOME keeps Files. The KDE defaults match
+GNOME's Inter and Caskaydia Cove Nerd Font Mono typography. The session uses
+Catppuccin Qt controls, custom Plasma surfaces, matching window controls,
+and the same desktop and lock-screen artwork. After switching to the current
+Lenovo Home Manager profile for your account, run `plasma-catppuccin mocha`
+or `plasma-catppuccin latte` in Plasma to switch both the Plasma and user-app
+palettes without resetting the layout. Applications that cache their own
+paint settings may need restarting.
+
+Plasma's AC profile turns off the display on lid close without suspending;
+this policy still needs a check on the physical laptop before relying on it
+for unattended work. Select **GNOME** again at GDM to return to the original
+session.
+
 ## Desktop NixOS
 
 The desktop Home Manager profile and shared `nixosModules.desktop` are ready.
