@@ -1,0 +1,8 @@
+{
+  "KPackageStructure": "Plasma/Shell",
+  "KPlugin": {
+    "Id": "org.useeffects.catppuccin.desktop",
+    "Name": "Catppuccin Power Menu"
+  },
+  "X-Plasma-FallbackPackage": "org.kde.plasma.desktop"
+}

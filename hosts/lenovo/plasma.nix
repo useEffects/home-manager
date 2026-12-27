@@ -52,6 +52,12 @@ in
     "catppuccin-plasma/appearance".source = appearance.package;
     "catppuccin-plasma/panel".source = panel;
     "catppuccin-plasma/icons".source = plasmaPkgs.whitesur-icon-theme;
+    # KDE's own service, pointed at the panel's power menu.
+    "dbus-1/services/org.kde.LogoutPrompt.service".text = ''
+      [D-BUS Service]
+      Name=org.kde.LogoutPrompt
+      Exec=${lib.getExe' pkgs.coreutils "env"} PLASMA_DEFAULT_SHELL=org.useeffects.catppuccin.desktop ${k.plasma-workspace}/libexec/ksmserver-logout-greeter
+    '';
   };
 
   systemd.user.services.catppuccin-theme-switcher.Unit.ConditionEnvironment =

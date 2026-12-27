@@ -70,6 +70,24 @@ pkgs.stdenv.mkDerivation {
     cp ${tokens} "$overview/contents/ui/tokens.js"
     printf 'singleton Design 1.0 Design.qml\n' > "$overview/contents/ui/qmldir"
 
+    # The power menu belongs to KDE's shell package. This one holds nothing else, and
+    # Plasma falls back to its own for the rest.
+    menu="$out/share/plasma/shells/org.useeffects.catppuccin.desktop"
+    mkdir -p "$menu/contents/logout"
+    cp ${../session}/shell.json "$menu/metadata.json"
+    cp ${../session}/Logout.qml "$src/"{Design,FlatButton,PanelIcon}.qml "$menu/contents/logout/"
+    cp ${tokens} "$menu/contents/logout/tokens.js"
+    printf 'singleton Design 1.0 Design.qml\n' > "$menu/contents/logout/qmldir"
+
+    # KDE's lock screen parts, except the one that blurs the artwork. Without
+    # `prefer`, Qt reads these files rather than the copies inside the library.
+    parts=${k.plasma-workspace}/lib/qt-6/qml/org/kde/breeze/components
+    lock="$out/lib/qml/org/kde/breeze/components"
+    mkdir -p "$lock"
+    ln -s "$parts/"*.{qml,so} "$lock/"
+    ln -sf ${../session}/WallpaperFader.qml "$lock/"
+    grep -v '^prefer ' "$parts/qmldir" > "$lock/qmldir"
+
     # Plasma finds its overlay by module name, so a module of that name replaces it.
     overlay="$out/lib/qml/org/kde/plasma/workspace/osd"
     mkdir -p "$overlay"
