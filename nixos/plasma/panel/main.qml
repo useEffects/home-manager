@@ -8,11 +8,13 @@ import "stream" as Stream
 // One applet per bar section, so Plasma's own layout keeps the clock centred.
 PlasmoidItem {
     id: root
-    readonly property string section: Plasmoid.configuration.section
+    // Plasma's Super key looks for a launcher widget, so that part has its own id.
+    readonly property string section: Plasmoid.pluginName.endsWith(".launcher") ? "launcher" : Plasmoid.configuration.section
     readonly property var part: parts[section] ?? parts.vitals
     // `before` and `after` are the space beside the content. Plasma adds 4 px between
     // widgets and KDE's tray pads its own cells, which makes every gap in the bar equal.
     readonly property var parts: ({
+        launcher: {content: launcherIcon, popup: launcher, before: reach, name: qsTr("Applications")},
         workspace: {content: workspace},
         vitals: {content: vitals, name: qsTr("System Monitor"), run: () => stream.sessionAction("monitor")},
         clock: {content: clock, popup: clockPopup, before: 10, after: 10, name: qsTr("Clock and notifications")},
@@ -24,6 +26,7 @@ PlasmoidItem {
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
+    preloadFullRepresentation: section === "launcher"
     toolTipMainText: ""
     toolTipSubText: ""
 
@@ -39,9 +42,10 @@ PlasmoidItem {
             part.run?.();
     }
 
+    // Plasma toggles a popup by itself when a shortcut activates the widget.
     Connections {
         target: Plasmoid
-        function onActivated() { root.activate(); }
+        function onActivated() { root.part.run?.(); }
     }
 
     Stream.PanelStream { id: stream }
@@ -107,6 +111,21 @@ PlasmoidItem {
         Layout.maximumHeight: Layout.minimumHeight
     }
 
+    Component {
+        id: launcherIcon
+        PanelIcon {
+            extent: Design.icon.status
+            source: "view-app-grid-symbolic"
+            color: Design.accent
+        }
+    }
+    Component {
+        id: launcher
+        Launcher {
+            opened: root.expanded
+            onFinished: root.expanded = false
+        }
+    }
     Component {
         id: workspace
         WorkspacePills {

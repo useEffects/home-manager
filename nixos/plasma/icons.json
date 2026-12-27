@@ -1,6 +1,7 @@
 {
   "symbolic": {
     "add": ["list-add", "tab-new"],
+    "apps": ["view-app-grid"],
     "arrow_back": ["go-previous-view"],
     "arrow_downward": ["go-bottom", "download"],
     "backlight_high": ["keyboard-brightness", "input-keyboard-brightness"],

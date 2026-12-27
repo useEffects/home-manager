@@ -56,6 +56,12 @@ pkgs.stdenv.mkDerivation {
     cp ${tokens} "$applet/contents/ui/tokens.js"
     printf 'plugin panelstream\n' > "$applet/contents/ui/stream/qmldir"
 
+    # The launcher is the same widget under a second name that Plasma's Super key finds.
+    launcher="$out/share/plasma/plasmoids/org.useeffects.catppuccin.launcher"
+    mkdir -p "$launcher"
+    install -m644 "$src/launcher.json" "$launcher/metadata.json"
+    cp -r "$applet/contents" "$launcher/"
+
     # Plasma finds its overlay by module name, so a module of that name replaces it.
     overlay="$out/lib/qml/org/kde/plasma/workspace/osd"
     mkdir -p "$overlay"

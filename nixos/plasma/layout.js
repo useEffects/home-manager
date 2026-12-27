@@ -25,6 +25,7 @@ function add(id, group, options = {}) {
 const status = section => add("org.useeffects.catppuccin.status", ["Configuration", "General"], {section});
 const spacer = () => add("org.kde.plasma.panelspacer", ["Configuration", "General"], {expanding: true});
 
+add("org.useeffects.catppuccin.launcher", ["Configuration", "General"]);
 status("workspace");
 status("vitals");
 spacer();

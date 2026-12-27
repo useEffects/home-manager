@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "org.useeffects.catppuccin.launcher",
+    "Name": "Catppuccin Launcher",
+    "Description": "Apps and search, opened with the Super key",
+    "Icon": "start-here-kde",
+    "Version": "1",
+    "Category": "Application Launchers"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0",
+  "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

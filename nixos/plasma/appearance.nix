@@ -146,33 +146,60 @@ let
     }) settings;
 in
 {
-  package = pkgs.runCommand "catppuccin-plasma-appearance" { nativeBuildInputs = [ pkgs.python3 ]; } (
-    ''
-      theme="$out/share/plasma/desktoptheme/catppuccin"
-      mkdir -p "$theme"
-      python3 ${./surfaces.py} ${pkgs.writeText "design.json" (builtins.toJSON design)} "$theme"
-      cp ${
-        pkgs.writeText "metadata.json" (
-          builtins.toJSON {
-            KPlugin = {
-              Id = "catppuccin";
-              Name = "Catppuccin Flat";
-              Version = "2";
-            };
-            "X-Plasma-API" = "5.0";
-          }
-        )
-      } "$theme/metadata.json"
-      cp ${
-        file "theme" (
-          lib.genAttrs [ "BlurBehindEffect" "ContrastEffect" "AdaptiveTransparency" ] (_: {
-            enabled = false;
-          })
-        )
-      } "$theme/plasmarc"
-    ''
-    + lib.concatMapStrings generate (lib.attrValues variants)
-  );
+  package =
+    pkgs.runCommand "catppuccin-plasma-appearance"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.desktop-file-utils
+        ];
+      }
+      (
+        ''
+          theme="$out/share/plasma/desktoptheme/catppuccin"
+          mkdir -p "$theme"
+          python3 ${./surfaces.py} ${pkgs.writeText "design.json" (builtins.toJSON design)} "$theme"
+          cp ${
+            pkgs.writeText "metadata.json" (
+              builtins.toJSON {
+                KPlugin = {
+                  Id = "catppuccin";
+                  Name = "Catppuccin Flat";
+                  Version = "2";
+                };
+                "X-Plasma-API" = "5.0";
+              }
+            )
+          } "$theme/metadata.json"
+          cp ${
+            file "theme" (
+              lib.genAttrs [ "BlurBehindEffect" "ContrastEffect" "AdaptiveTransparency" ] (_: {
+                enabled = false;
+              })
+            )
+          } "$theme/plasmarc"
+        ''
+        # One file manager in Plasma: Dolphin answers to "Files", GNOME's stays in GNOME.
+        + ''
+              applications="$out/share/applications"
+              install -Dm644 ${pkgs.kdePackages.dolphin}/share/applications/org.kde.dolphin.desktop -t "$applications"
+              # KRunner averages a score over every matching keyword, so fewer keywords rank higher.
+          desktop-file-edit --set-name=Files --set-generic-name=Dolphin \
+            --set-key=Keywords --set-value="Dolphin;Folders;Finder;Explorer;" \
+            "$applications/org.kde.dolphin.desktop"
+              cp ${
+                pkgs.writeText "org.gnome.Nautilus.desktop" (ini {
+                  "Desktop Entry" = {
+                    Type = "Application";
+                    Name = "Files";
+                    Exec = "nautilus --new-window %U";
+                    NoDisplay = true;
+                  };
+                })
+              } "$applications/org.gnome.Nautilus.desktop"
+        ''
+        + lib.concatMapStrings generate (lib.attrValues variants)
+      );
 
   defaults = lib.mapAttrs file (
     lib.recursiveUpdate (appearance flavor) {
@@ -201,7 +228,6 @@ in
           blurEnabled = false;
           contrastEnabled = false;
         };
-        ModifierOnlyShortcuts.Meta = "org.kde.kglobalaccel,/component/kwin,org.kde.kglobalaccel.Component,invokeShortcut,Overview";
       };
       "klassy/klassyrc" = {
         Global.LookAndFeelSet = "none";
