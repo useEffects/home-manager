@@ -42,7 +42,6 @@ in
       domain = "${domain}:8222";
       config = {
         ROCKET_ADDRESS = "127.0.0.1";
-        ROCKET_PORT = 8222;
         SIGNUPS_ALLOWED = false;
       };
     };

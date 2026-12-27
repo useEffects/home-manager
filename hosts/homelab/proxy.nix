@@ -36,8 +36,8 @@ in
   services.gitea.settings.server.HTTP_PORT = webApps."3000";
   services.uptime-kuma.settings.PORT = toString webApps."3001";
   services.navidrome.settings.Port = webApps."4533";
-  services.pihole-web.ports = lib.mkForce [ "127.0.0.1:${toString webApps."8081"}" ];
-  services.vaultwarden.config.ROCKET_PORT = lib.mkForce webApps."8222";
+  services.pihole-web.ports = [ "127.0.0.1:${toString webApps."8081"}" ];
+  services.vaultwarden.config.ROCKET_PORT = webApps."8222";
 
   services.caddy = {
     enable = true;

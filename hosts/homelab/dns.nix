@@ -17,10 +17,7 @@
     ];
     queryLogDeleter.enable = true;
   };
-  services.pihole-web = {
-    enable = true;
-    ports = [ "127.0.0.1:8081" ];
-  };
+  services.pihole-web.enable = true;
   # Downloads the block lists again.
   systemd.services.pihole-ftl-setup.startAt = "weekly";
   networking.firewall.interfaces.tailscale0 = {
