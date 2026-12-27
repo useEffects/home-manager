@@ -110,6 +110,11 @@ Catppuccin theme and previews images, PDF covers and video frames inline in
 Kitty. Other terminals get character-based image previews. Archives, audio
 metadata, text and supported office documents have text previews. `htop` is
 installed and uses the terminal's Catppuccin colors with a preset for each palette.
+`vi` and `vim` open Vim; `nvim` opens AstroNvim in the active Catppuccin palette.
+One [Vim bindings file](home/dots/vim/bindings.nix) configures all three editors,
+including VS Code via VSCodeVim. AstroNvim comes with syntax highlighting and
+language servers for Python, JavaScript/TypeScript, and Bash; Nix supplies its
+plugins and tooling without first-launch downloads.
 In Copilot CLI, press **Alt+V** to attach an image from the clipboard;
 Kitty's **Ctrl+Shift+V** remains text paste.
 On GNOME Wayland, new Kitty windows request 75% of the
@@ -133,11 +138,12 @@ is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
 gives controls their own Catppuccin accents and uses contrasting knobs on
 the audio and brightness sliders. The clock menu lists notifications as
 separate cards, including multiple notifications from the same app.
-The top bar groups app tray icons in one box while keeping each app's menu.
-Its mauve equalizer highlights beats across seven frequency bands from the
-default audio output while a media player is playing. It uses no microphone
-or saved audio, settles to dots in silence or when muted, and is hidden on
-the lock screen.
+The top bar groups app tray icons in one full-height hover area while keeping
+each app's menu separate.
+The equalizer gives each of its seven frequency bands a Catppuccin color and
+highlights beats from the default audio output while a media player is playing.
+It uses no microphone or saved audio, settles to dots in silence or when muted,
+and is hidden on the lock screen.
 Overview and the lock screen keep the panel palette. Sign out and back in
 once if the panel extension was installed or updated after GNOME started.
 **Alt+Tab** switches individual windows across workspaces; **Super+Tab**
