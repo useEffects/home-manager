@@ -8,7 +8,7 @@ let
   juniper = "Juniper — VPS";
   mayzee = "Mayzee — Homelab";
   aprilia = "Aprilia — Gitea Actions / ML";
-  needsToken = cfg.actionsRepository != null || cfg.workerChecks != { };
+  actionsPath = "/api/v1/repos/${cfg.actionsRepository}/actions";
   dependencies = [
     "postgresql.target"
     "nftables.service"
@@ -59,10 +59,11 @@ let
   workflow =
     name: file:
     api "${name} (last completed run)"
-      "/api/v1/repos/${cfg.actionsRepository}/actions/workflows/${file}/runs?branch=main&status=completed&limit=1"
+      "${actionsPath}/workflows/${file}/runs?branch=main&status=completed&limit=1"
       [
-        "has([BODY].workflow_runs) == true"
-        "[BODY].workflow_runs[0].conclusion != failure"
+        "len([BODY].workflow_runs) == any(0, 1)"
+        # Gitea's completed filter includes these three unsuccessful conclusions.
+        "[BODY].workflow_runs[0].conclusion != any(failure, cancelled, skipped)"
       ]
       false;
 in
@@ -75,31 +76,27 @@ in
       description = "Gitea owner/repository for the NixOS build and Immich ML workflow checks on main.";
     };
 
-    workerChecks = mkOption {
-      type = types.attrsOf (
-        types.submodule {
-          options = {
-            path = mkOption {
-              type = types.strMatching "/[^[:space:]#]+";
-              description = "Read-only JSON status path on the Gitea origin via Mayzee.";
-            };
-            stateField = mkOption {
-              type = types.strMatching "[a-zA-Z0-9_]+([.][a-zA-Z0-9_]+)*";
-              default = "status";
-              description = "JSON field for the worker's online, offline or paused state.";
-            };
-          };
-        }
-      );
+    runnerIds = mkOption {
+      type = types.attrsOf types.ints.positive;
       default = { };
-      description = "Optional worker status checks. Offline and paused are healthy for on-demand Aprilia workers.";
+      example = {
+        aprilia-nix = 1;
+      };
+      description = "Gitea repository runner IDs keyed by their registered names. Parked or disabled runners are not outages.";
     };
   };
 
   config = {
+    assertions = [
+      {
+        assertion = cfg.runnerIds == { } || cfg.actionsRepository != null;
+        message = "Set Juniper's Gitea Actions repository when monitoring repository runners.";
+      }
+    ];
+
     services.gatus = {
       enable = true;
-      environmentFile = lib.mkIf needsToken "/var/lib/homelab-secrets/gatus.env";
+      environmentFile = lib.mkIf (cfg.actionsRepository != null) "/var/lib/homelab-secrets/gatus.env";
       settings = {
         web.address = "127.0.0.1";
         storage = {
@@ -129,16 +126,20 @@ in
           (private mayzee "Camera viewer" "watch" "/player.css")
           (private aprilia "Gitea API" "gitea" "/api/v1/version")
         ]
-        ++ lib.optionals (cfg.actionsRepository != null) [
-          (workflow "NixOS build" "nixos-build.yml")
-          (workflow "Immich ML" "immich-ml.yml")
-        ]
-        ++ lib.mapAttrsToList (
-          name: worker:
-          api "${name} (on demand)" worker.path [
-            "[BODY].${worker.stateField} == any(online, offline, paused)"
-          ] true
-        ) cfg.workerChecks;
+        ++ lib.optionals (cfg.actionsRepository != null) (
+          [
+            (workflow "NixOS build" "nixos-build.yml")
+            (workflow "Immich ML" "immich-ml.yml")
+          ]
+          ++ lib.mapAttrsToList (
+            name: id:
+            api "${name} (on demand)" "${actionsPath}/runners/${toString id}" [
+              "[BODY].name == ${name}"
+              "[BODY].status == any(online, offline)"
+              "[BODY].disabled == any(true, false)"
+            ] true
+          ) cfg.runnerIds
+        );
       };
     };
 

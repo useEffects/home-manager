@@ -35,6 +35,11 @@ in
     };
     publicHttps = lib.mkEnableOption "public TLS on the rehearsal names after their DNS is ready";
     actionsMonitoring = lib.mkEnableOption "authenticated Gitea workflow checks after provisioning their read token";
+    actionsRunnerIds = lib.mkOption {
+      type = lib.types.attrsOf lib.types.ints.positive;
+      default = { };
+      description = "Repository runner IDs keyed by their registered Gitea names.";
+    };
     secretFiles = lib.mkOption {
       type = lib.types.attrsOf (lib.types.listOf (lib.types.strMatching "[a-z0-9.][a-z0-9.-]*"));
       default = { };
@@ -59,6 +64,7 @@ in
         inherit (cfg) publicHttps;
         adminClientAddresses = [ wireguard.edgeClient ];
         status.actionsRepository = lib.mkIf cfg.actionsMonitoring "homelab/home-manager";
+        status.runnerIds = cfg.actionsRunnerIds;
       };
     })
     (lib.optionalAttrs (role != "juniper") {

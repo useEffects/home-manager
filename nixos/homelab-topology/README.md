@@ -72,6 +72,20 @@ does not remove billed disks or networking.
    Build and switch using the committed profiles, not by editing guest files
    or opening a temporary SSH port.
 
+   If the first cross-host switch builds the closure but refuses its
+   unsigned local outputs, copy that exact closure before repeating the
+   switch. On this disposable lab, the pinned private SSH connection
+   authenticates the trusted builder and target for that one transfer:
+
+   ```console
+   NIX_SSHOPTS="-F <private-dir>/ssh_config" nix copy \
+     --from ssh-ng://aprilia --to ssh-ng://<role> --substitute-on-destination \
+     --no-check-sigs <exact-closure-built-by-aprilia>
+   ```
+
+   Do not disable the daemon's signature checks or give the Gitea service
+   accounts trusted Nix access. Use signed closures for a persistent cache.
+
 The `azure-lab-settings` flake input supplies public overrides and SOPS
 ciphertext to the Azure profiles. Copy the default input to a separate
 directory and set `dnsSuffix`, `publicIpv4`, and (when DNS points at Juniper)
@@ -88,6 +102,9 @@ the matching seed SSH host key. After Gitea provisions the trusted private
 repo, obtain its repo-scoped registration token, encrypt it to Aprilia, and
 rebuild to start the runners. No one registers a runner in the guest.
 After installing `gatus.env` the same way, set `actionsMonitoring` to `true`.
+After the runners register, set `actionsRunnerIds` in `settings.json` to
+their names and IDs from Gitea's repository-level runner listing. This
+enables their online/offline checks without granting Gatus write access.
 
 If bootstrap fails, collect serial output or read-only diagnostics, fix the
 repo, then rebuild and redeploy. Don't repair the guest by hand. Keep the

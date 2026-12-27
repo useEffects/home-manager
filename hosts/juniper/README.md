@@ -57,7 +57,7 @@ files as `root:root` mode `0600`, before starting their services:
 | `vaultwarden-admin-token` | Vaultwarden Argon2 PHC admin token hash. |
 | `restic-password` | Restic repository encryption password. |
 | `restic.env` | `RESTIC_REST_USERNAME=identity` and `RESTIC_REST_PASSWORD` for the append-only receiver. |
-| `gatus.env` | `GATUS_GITEA_TOKEN` with Actions read access, only when authenticated status checks are configured. |
+| `gatus.env` | `GATUS_GITEA_TOKEN` with `read:repository` scope, only when authenticated status checks are configured. |
 
 Backups reuse the shared [identity recovery module](../../nixos/homelab-recovery/README.md)
 with `transport = "wireguard"`. The sender initializes the authenticated
@@ -74,14 +74,15 @@ published, including in the status API.
 
 Set `homelab.juniper.status.actionsRepository = "homelab/home-manager"` to
 check the last completed `nixos-build.yml` and `immich-ml.yml` runs on `main`
-through Gitea. An API failure or failed completed run is unhealthy. A queued
+through Gitea. An API failure or non-successful completed run is unhealthy. A queued
 or never-run workflow is not a failure and cannot hide a previous failed
-completed run. Without the token-backed checks, the Aprilia group reports
-Gitea API reachability only.
+completed run. On-demand results have no age limit. Without the token-backed
+checks, the Aprilia group reports Gitea API reachability only.
 
-For worker state, `status.workerChecks.<label>` accepts a read-only JSON
-`path` on the Gitea origin and a `stateField` (default `status`). It shows
-reported `online`, `offline`, or `paused` without treating parked workers as
-outages. Missing/unknown state and API failures fail the probe. Gitea's native
-runner management APIs need admin privileges; use a narrow read-only status
-endpoint rather than granting that access to Gatus.
+For worker state, set `status.runnerIds` to the registered names and IDs
+from `GET /api/v1/repos/{owner}/{repo}/actions/runners`. The repository-level
+runner reads require repository manager access but work with a read-only
+token; do not grant instance-admin or repository write scope. Gatus shows
+online/offline and the disabled flag without treating parked workers as an
+outage. It verifies the name so that a missing or replaced runner doesn't
+silently report another runner's state. Update the ID after re-registration.
