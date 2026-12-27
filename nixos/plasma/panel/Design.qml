@@ -5,7 +5,7 @@ import "tokens.js" as Tokens
 
 // Flat design system: solid fills, no borders or shadows. Depth comes from tone.
 QtObject {
-    readonly property bool light: Application.styleHints.colorScheme === Qt.ColorScheme.Light
+    property bool light: Application.styleHints.colorScheme === Qt.ColorScheme.Light
     readonly property var colors: light ? Tokens.palettes.latte : Tokens.palettes.mocha
     readonly property color accent: colors[Tokens.accent]
     readonly property color fill: colors.surface0

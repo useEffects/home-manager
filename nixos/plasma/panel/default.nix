@@ -62,6 +62,14 @@ pkgs.stdenv.mkDerivation {
     install -m644 "$src/launcher.json" "$launcher/metadata.json"
     cp -r "$applet/contents" "$launcher/"
 
+    # KWin runs the overview, which shares the panel's design.
+    overview="$out/share/kwin/effects/catppuccin-overview"
+    mkdir -p "$overview/contents/ui"
+    cp ${../overview}/metadata.json "$overview/"
+    cp ${../overview}/*.qml "$src/Design.qml" "$overview/contents/ui/"
+    cp ${tokens} "$overview/contents/ui/tokens.js"
+    printf 'singleton Design 1.0 Design.qml\n' > "$overview/contents/ui/qmldir"
+
     # Plasma finds its overlay by module name, so a module of that name replaces it.
     overlay="$out/lib/qml/org/kde/plasma/workspace/osd"
     mkdir -p "$overlay"

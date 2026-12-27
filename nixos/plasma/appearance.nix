@@ -227,6 +227,10 @@ in
         Plugins = {
           blurEnabled = false;
           contrastEnabled = false;
+          # Replaced by ./overview.
+          overviewEnabled = false;
+          # The glow that grows while the pointer nears a hot corner.
+          screenedgeEnabled = false;
         };
       };
       "klassy/klassyrc" = {
