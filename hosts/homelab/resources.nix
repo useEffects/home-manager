@@ -174,7 +174,6 @@ let
 
   osDiskId = "parameters('osDiskId')";
   attachedVmProperties = vmProperties // {
-    securityProfile.securityType = "Standard";
     storageProfile = {
       diskControllerType = "SCSI";
       osDisk = {
