@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -15,10 +16,8 @@ let
   resourceId = type: name: "resourceId('${type}', '${name}')";
   id = resource: "[${resourceId resource.type resource.name}]";
 
-  installIp = "parameters('installSshSourceIp')";
-  noInstallIp = "empty(${installIp})";
-  # Only IPv4 has a broadcast address; for a /32 it equals the host address.
-  installPrefix = "[if(${noInstallIp}, '', format('{0}/32', parseCidr(format('{0}/32', ${installIp})).broadcast))]";
+  appPorts = lib.subtractLists [ 22 53 443 ] config.networking.firewall.allowedTCPPorts;
+  mediaPorts = lib.intersectLists [ 8189 ] config.networking.firewall.allowedUDPPorts;
 
   ingress = name: priority: protocol: ports: sourceAddressPrefix: {
     inherit name;
@@ -38,7 +37,7 @@ let
     apiVersion = networkApi;
     name = "${hostName}-nsg";
     # Updating the inline list replaces it even in Incremental deployment mode.
-    properties.securityRules = "[concat(variables('publicRules'), if(${noInstallIp}, json('[]'), createArray(variables('installSshRule'))))]";
+    properties.securityRules = "[concat(variables('publicRules'), if(parameters('publicApps'), variables('appRules'), json('[]')))]";
   };
 
   subnet = "default";
@@ -121,7 +120,7 @@ let
           properties = {
             targetResourceId = id publicIp;
             endpointStatus = "Enabled";
-            # The apps are tailnet-only, so there's nothing to probe publicly.
+            # This name is used for multiple HTTPS services, not a single health check.
             alwaysServe = "Enabled";
             priority = 1;
           };
@@ -213,11 +212,10 @@ in
           defaultValue = "";
           metadata.description = "Resource ID of an installed Gen2 Linux OS disk. Leave empty to use the Ubuntu image.";
         };
-        installSshSourceIp = {
-          type = "string";
-          defaultValue = "";
-          maxLength = 15;
-          metadata.description = "Installer's public IPv4 address (no CIDR suffix). Leave empty to remove public SSH.";
+        publicApps = {
+          type = "bool";
+          defaultValue = false;
+          metadata.description = "Expose the web and camera ports only after private app onboarding.";
         };
       };
       variables = {
@@ -240,7 +238,9 @@ in
             27017
           ] "*")
         ];
-        installSshRule = ingress "install-ssh" 130 "Tcp" [ 22 ] installPrefix;
+        appRules =
+          lib.optional (appPorts != [ ]) (ingress "web-apps" 125 "Tcp" appPorts "*")
+          ++ lib.optional (mediaPorts != [ ]) (ingress "camera-media" 130 "Udp" mediaPorts "*");
       };
       resources = [
         nsg
