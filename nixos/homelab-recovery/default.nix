@@ -15,9 +15,14 @@ let
     types
     ;
   octet = "(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])";
+  tailnetAddress = "100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}";
+  wireguardAddress = "(10\\.${octet}|172\\.(1[6-9]|2[0-9]|3[01])|192\\.168)\\.${octet}\\.${octet}";
   runtimePath = types.addCheck (types.strMatching "/[^[:space:]]+") (
     path: !lib.hasPrefix "${builtins.storeDir}/" path
   );
+  useWireGuard = cfg.transport == "wireguard";
+  interface = if useWireGuard then cfg.wireguardInterface else "tailscale0";
+  networkUnit = if useWireGuard then "network-online.target" else "tailscaled.service";
 
   databases = [
     "pocket-id"
@@ -35,10 +40,25 @@ let
 in
 {
   options.services.identityRecovery = {
+    transport = mkOption {
+      type = types.enum [
+        "tailnet"
+        "wireguard"
+      ];
+      default = "tailnet";
+      description = "Private transport for Restic. Set the same value on both hosts.";
+    };
+
+    wireguardInterface = mkOption {
+      type = types.strMatching "[a-zA-Z0-9][a-zA-Z0-9_.-]{0,14}";
+      default = "wg-app";
+      description = "Existing WireGuard interface to carry Restic when transport is wireguard.";
+    };
+
     receiverAddress = mkOption {
-      type = types.strMatching "100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.${octet}\\.${octet}";
+      type = types.strMatching "${octet}\\.${octet}\\.${octet}\\.${octet}";
       example = "100.64.0.1";
-      description = "The receiver's Headscale IPv4 address. Set the same value on both hosts.";
+      description = "The receiver's literal Headscale IPv4 or private WireGuard IPv4. Set the same value on both hosts.";
     };
 
     port = mkOption {
@@ -80,7 +100,7 @@ in
     };
 
     receiver = {
-      enable = mkEnableOption "the tailnet-only, append-only identity backup receiver";
+      enable = mkEnableOption "the private, append-only identity backup receiver";
       dataDir = mkOption {
         type = runtimePath;
         default = "/var/lib/restic-identity";
@@ -97,8 +117,22 @@ in
     (mkIf (cfg.source.enable || cfg.receiver.enable) {
       assertions = [
         {
-          assertion = config.services.tailscale.enable && config.networking.nftables.enable;
-          message = "Identity recovery requires Tailscale and nftables.";
+          assertion = config.networking.nftables.enable && (useWireGuard || config.services.tailscale.enable);
+          message =
+            if useWireGuard then
+              "Identity recovery over WireGuard requires nftables."
+            else
+              "Identity recovery requires Tailscale and nftables.";
+        }
+        {
+          assertion =
+            builtins.match (if useWireGuard then wireguardAddress else tailnetAddress) cfg.receiverAddress
+            != null;
+          message =
+            if useWireGuard then
+              "Identity recovery over WireGuard requires a private RFC 1918 receiverAddress."
+            else
+              "Identity recovery over the tailnet requires a Headscale receiverAddress in 100.64.0.0/10.";
         }
         {
           assertion = !(cfg.source.enable && cfg.receiver.enable);
@@ -173,9 +207,9 @@ in
         requires = dumpUnits ++ [ "nftables.service" ];
         after = dumpUnits ++ [
           "nftables.service"
-          "tailscaled.service"
+          networkUnit
         ];
-        wants = [ "tailscaled.service" ];
+        wants = [ networkUnit ];
         serviceConfig = {
           LoadCredential = lib.optional (
             pocketId.credentials ? ENCRYPTION_KEY
@@ -190,13 +224,13 @@ in
         };
       };
 
-      # Do not send REST credentials to a non-tailnet route if the tunnel is down.
+      # Do not send REST credentials to an alternate route if the tunnel is down.
       networking.nftables.tables.identity-recovery = {
         family = "ip";
         content = ''
           chain output {
             type filter hook output priority filter; policy accept;
-            oifname != "tailscale0" ${receiverMatch} drop
+            oifname != "${interface}" ${receiverMatch} drop
           }
         '';
       };
@@ -232,13 +266,13 @@ in
       };
       environment.systemPackages = [ pkgs.restic ];
 
-      networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
+      networking.firewall.interfaces.${interface}.allowedTCPPorts = [ cfg.port ];
       networking.nftables.tables.identity-recovery = {
         family = "ip";
         content = ''
           chain input {
             type filter hook input priority filter; policy accept;
-            iifname != "tailscale0" ${receiverMatch} drop
+            iifname != "${interface}" ${receiverMatch} drop
           }
         '';
       };

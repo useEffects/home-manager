@@ -4,7 +4,11 @@
 
 ## Configuration
 
-Both hosts need `services.tailscale.enable = true`, a working Headscale connection on `tailscale0`, and `networking.nftables.enable = true`. Keep the homelab firewall enabled. Set `services.identityRecovery.receiverAddress` to the homelab's literal Headscale IPv4 on both hosts (`100.64.0.1` here), and leave `port` at `8000` unless both hosts are updated. Do not expose that port through a public firewall, Azure NSG, or reverse proxy; limit access to the source in the Headscale ACL where possible.
+Both hosts need `networking.nftables.enable = true`, and the receiver firewall must stay enabled. The default `services.identityRecovery.transport = "tailnet"` requires `services.tailscale.enable = true` and a working Headscale connection on `tailscale0`. Set `services.identityRecovery.receiverAddress` to the homelab's literal Headscale IPv4 on both hosts (`100.64.0.1` here).
+
+For Juniper and Mayzee, set `transport = "wireguard"` and `receiverAddress = "172.29.41.2"` on both hosts. `wireguardInterface` defaults to `wg-app`; the interface and peer routes are configured separately. The sender refuses to use a fallback route, and the receiver accepts requests to its WireGuard address only from that interface. The repository is `rest:http://172.29.41.2:8000/identity/` inside WireGuard, with the same credentials and recovery procedure as on the tailnet.
+
+Leave `port` at `8000` unless both hosts are updated. Do not expose that port through a public firewall, Azure NSG, or reverse proxy. Restrict the private route to the source with Headscale ACLs or WireGuard peer configuration.
 
 | Host | Options under `services.identityRecovery` |
 | --- | --- |
