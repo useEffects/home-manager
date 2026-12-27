@@ -23,7 +23,7 @@ in
 {
   imports = [
     ./albion-online.nix
-    ./plasma-theme-switcher.nix
+    ./plasma.nix
   ];
 
   dconf.settings."org/gnome/shell/extensions/vitals" = {

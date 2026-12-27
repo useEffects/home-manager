@@ -6,67 +6,52 @@
 }:
 
 let
-  inherit (config.catppuccin) flavor accent sources;
-  palette = lib.importJSON "${sources.palette}/palette.json";
-  appearance = import ./appearance.nix {
-    inherit
-      lib
-      pkgs
-      palette
-      flavor
-      accent
-      ;
+  workspace = pkgs.kdePackages.plasma-workspace;
+  start = pkgs.writeShellScript "start-catppuccin-plasma" ''
+    config="''${XDG_CONFIG_HOME:-$HOME/.config}/catppuccin-plasma/defaults"
+    data="''${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin-plasma"
+    if [[ ! -r "$config/kdeglobals" || ! -d "$data/appearance/share/plasma" || ! -d "$data/panel/share/plasma" ]]; then
+      printf 'The Catppuccin Plasma Home Manager profile is missing; select GNOME or stock Plasma.\n' >&2
+      exit 1
+    fi
+    export CATPPUCCIN_PLASMA=1
+    export XDG_CONFIG_DIRS="$config:''${XDG_CONFIG_DIRS:-/etc/xdg}"
+    export XDG_DATA_DIRS="$data/appearance/share:$data/panel/share:$data/icons/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+    exec ${workspace}/libexec/plasma-dbus-run-session-if-needed ${lib.getExe' workspace "startplasma-wayland"} "$@"
+  '';
+  session = pkgs.writeTextFile {
+    name = "catppuccin-plasma-wayland-session";
+    destination = "/share/wayland-sessions/catppuccin-plasma.desktop";
+    passthru.providedSessions = [ "catppuccin-plasma" ];
+    text = ''
+      [Desktop Entry]
+      Name=Catppuccin Plasma (Wayland)
+      Comment=Plasma with the Lenovo Catppuccin panel and appearance
+      Type=Application
+      Exec=${start}
+      DesktopNames=KDE
+    '';
   };
-  panel = import ./panel { inherit lib pkgs palette; };
-  quickSettingsQml = lib.makeSearchPath "lib/qt-6/qml" (
-    with pkgs.kdePackages;
-    [
-      bluez-qt
-      plasma-nm
-      plasma-pa
-      powerdevil
-      qtdeclarative
-    ]
-  );
 in
 {
   services.desktopManager.plasma6.enable = true;
   services.displayManager.defaultSession = "gnome";
+  services.displayManager.sessionPackages = [ session ];
   programs.kde-pim.enable = false;
 
   environment.systemPackages = [
-    appearance.package
-    panel
     pkgs.kdePackages.aurorae
     pkgs.kdePackages.qtstyleplugin-kvantum
     (lib.lowPrio pkgs.libsForQt5.qtstyleplugin-kvantum)
   ];
 
-  environment.etc =
-    lib.mapAttrs' (
-      file: source: lib.nameValuePair "xdg/${file}" { inherit source; }
-    ) appearance.defaults
-    // {
-      "xdg/kde-mimeapps.list".text = ''
-        [Default Applications]
-        inode/directory=org.kde.dolphin.desktop;
-        [Removed Associations]
-        inode/directory=org.gnome.Nautilus.desktop;
-      '';
-      "xdg/plasma-workspace/env/10-catppuccin-qt.sh".text = ''
-        # Plasma imports set variables from these scripts, not shell unsets.
-        export QT_STYLE_OVERRIDE=kvantum
-        export QT_QPA_PLATFORMTHEME=kde
-        export QML_IMPORT_PATH=${lib.escapeShellArg quickSettingsQml}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
-      '';
-      "xdg/powerdevilrc".text = ''
-        [AC][SuspendAndShutdown]
-        # Turn off the display, not the running session.
-        LidAction=64
-        InhibitLidActionWhenExternalMonitorPresent=true
-        AutoSuspendAction=0
-        [AC][Display]
-        LockBeforeTurnOffDisplay=false
-      '';
-    };
+  environment.etc."xdg/powerdevilrc".text = ''
+    [AC][SuspendAndShutdown]
+    # Turn off the display, not the running session.
+    LidAction=64
+    InhibitLidActionWhenExternalMonitorPresent=true
+    AutoSuspendAction=0
+    [AC][Display]
+    LockBeforeTurnOffDisplay=false
+  '';
 }

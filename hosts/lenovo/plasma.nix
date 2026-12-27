@@ -1,0 +1,66 @@
+{
+  config,
+  lib,
+  plasmaPkgs,
+  pkgs,
+  ...
+}:
+
+let
+  inherit (config.catppuccin) flavor accent sources;
+  palette = lib.importJSON "${sources.palette}/palette.json";
+  appearance = import ../../nixos/plasma/appearance.nix {
+    inherit
+      lib
+      palette
+      flavor
+      accent
+      ;
+    pkgs = plasmaPkgs;
+  };
+  panel = import ../../nixos/plasma/panel {
+    inherit lib palette;
+    pkgs = plasmaPkgs;
+  };
+  k = plasmaPkgs.kdePackages;
+  quickSettingsQml = lib.makeSearchPath "lib/qt-6/qml" [
+    k.bluez-qt
+    k.plasma-nm
+    k.plasma-pa
+    k.powerdevil
+  ];
+  waitForTray = pkgs.writeShellScript "wait-for-plasma-tray" ''
+    if [[ "''${CATPPUCCIN_PLASMA:-}" != 1 ]]; then
+      exit 0
+    fi
+    exec ${lib.getExe' pkgs.coreutils "timeout"} 8 \
+      ${lib.getExe' pkgs.glib "gdbus"} wait --session org.kde.StatusNotifierWatcher
+  '';
+in
+{
+  imports = [ ./plasma-theme-switcher.nix ];
+
+  xdg.configFile =
+    lib.mapAttrs' (
+      name: source: lib.nameValuePair "catppuccin-plasma/defaults/${name}" { inherit source; }
+    ) appearance.defaults
+    // {
+      "plasma-workspace/env/10-catppuccin-qt.sh".text = ''
+        if [ "''${CATPPUCCIN_PLASMA:-}" = 1 ]; then
+          export QT_STYLE_OVERRIDE=kvantum
+          export QT_QPA_PLATFORMTHEME=kde
+          export QML_IMPORT_PATH=${lib.escapeShellArg quickSettingsQml}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
+        fi
+      '';
+    };
+  xdg.dataFile = {
+    "catppuccin-plasma/appearance".source = appearance.package;
+    "catppuccin-plasma/panel".source = panel;
+    "catppuccin-plasma/icons".source = plasmaPkgs.whitesur-icon-theme;
+  };
+
+  systemd.user.services.catppuccin-theme-switcher.Unit.ConditionEnvironment =
+    "!XDG_CURRENT_DESKTOP=KDE";
+  systemd.user.services.flameshot.Service.ExecStartPre = [ "-${waitForTray}" ];
+  services.flameshot.settings.General.disabledTrayIcon = false;
+}

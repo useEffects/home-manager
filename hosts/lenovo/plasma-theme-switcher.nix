@@ -18,17 +18,14 @@ let
   };
 in
 {
-  systemd.user.services.catppuccin-theme-switcher.Unit.ConditionEnvironment =
-    "!XDG_CURRENT_DESKTOP=KDE";
-
   home.packages = [
     (pkgs.writeShellApplication {
       name = "plasma-catppuccin";
       text = ''
-        case ":''${XDG_CURRENT_DESKTOP:-}:" in
-          *:KDE:*) ;;
-          *) printf 'Run this command in the Plasma session.\n' >&2; exit 1 ;;
-        esac
+        if [[ "''${CATPPUCCIN_PLASMA:-}" != 1 ]]; then
+          printf 'Run this command in the Catppuccin Plasma session.\n' >&2
+          exit 1
+        fi
         profile=${lib.escapeShellArg "${config.xdg.stateHome}/nix/profiles/home-manager"}
         legacyProfile=${lib.escapeShellArg "/nix/var/nix/profiles/per-user/${config.home.username}/home-manager"}
         if [[ ! -e "$profile/gen-version" ]]; then
