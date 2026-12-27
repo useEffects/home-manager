@@ -274,8 +274,9 @@ in
         };
         PlacesPanel.IconSize = 22;
       };
-      # GTK follows the Home Manager theme shared with GNOME.
-      kded6rc."Module-gtkconfig".autoload = false;
+      # GTK follows the Home Manager theme shared with GNOME; KDE's sync would rewrite
+      # its files and dconf. KDE Frameworks 6 still reads this from kded5rc.
+      kded5rc."Module-gtkconfig".autoload = false;
       "kde-mimeapps.list" = {
         "Default Applications"."inode/directory" = "org.kde.dolphin.desktop;";
         "Removed Associations"."inode/directory" = "org.gnome.Nautilus.desktop;";
