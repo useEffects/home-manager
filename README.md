@@ -7,6 +7,7 @@ NixOS settings:
 |---|---|---|
 | `lenovo` | `aprilia` | Lenovo laptop |
 | `desktop` | `aprilia` | Desktop |
+| `homelab` | `may` | Azure VM |
 
 `home/` owns the shared applications, desktop, GNOME metrics, and Copilot
 configuration. `nixos/common/` supplies the same GNOME, GDM, and system browser
@@ -206,6 +207,46 @@ sudo nixos-generate-config --show-hardware-config > hosts/desktop/hardware-confi
 
 Once both files are tracked, the flake exposes `nixosConfigurations.desktop`.
 Don't reuse Lenovo's disk UUIDs or commit secrets from the desktop installer.
+
+## Azure homelab
+
+The `homelab` NixOS configuration runs on an Azure VM with four vCPUs, 8 GiB
+of RAM and an ext4 disk. The admin is `may`. SSH and the apps are reachable
+only from the Headscale network:
+
+| App | Private address |
+|---|---|
+| Immich | <https://homelab-may.trafficmanager.net:2283> |
+| Gitea | <https://homelab-may.trafficmanager.net:3000> |
+| Uptime Kuma | <https://homelab-may.trafficmanager.net:3001> |
+| Navidrome | <https://homelab-may.trafficmanager.net:4533> |
+| Pi-hole | <https://homelab-may.trafficmanager.net:8081/admin/> |
+| Vaultwarden | <https://homelab-may.trafficmanager.net:8222> |
+| Jellyfin | <https://homelab-may.trafficmanager.net:8920> |
+
+On a device with the Tailscale client, enroll with a single-use key and
+`sudo tailscale up --login-server=https://homelab-may.centralindia.cloudapp.azure.com --auth-key=<key>`.
+On Android, select **Use an alternate server** and enter the same URL.
+Headscale accepts `headscale preauthkeys create --user 1` on the VM; for the
+first device, run it via Azure VM Run Command. After joining, connect with
+`ssh -i ~/.ssh/homelab may@homelab.tailnet.internal`. The Lenovo and desktop
+configurations install the client but do not enroll automatically. Pi-hole
+handles the network's DNS; disconnect the client to restore normal DNS if
+the VM is offline.
+
+Read an initial login with
+`sops decrypt --extract '["logins"]["immich"]' hosts/homelab/secrets.yaml`.
+Keep a safe backup of the age key. The admin account and Pi-hole and
+Vaultwarden admin secrets are managed by sops-nix; the other apps manage
+their own accounts after first setup. Immich and Vaultwarden use email
+addresses, and Vaultwarden users choose their own master passwords. Put
+movies, shows and music under `/srv/media/{movies,shows,music}`.
+
+Immich, Gitea, Vaultwarden and Headscale use local PostgreSQL. Jellyfin,
+Navidrome, Pi-hole and Uptime Kuma use their built-in SQLite databases.
+Official Catppuccin themes are enabled for Gitea, Navidrome and Jellyfin. For
+Jellyfin v12, select a Legacy or TV layout in each browser to see the theme.
+There is no off-VM backup of app data by default.
 
 ## Lenovo Wi-Fi
 

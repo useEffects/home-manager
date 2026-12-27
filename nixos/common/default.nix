@@ -68,6 +68,10 @@ in
       alsa.support32Bit = true;
       pulse.enable = true;
     };
+    tailscale = {
+      enable = true;
+      disableUpstreamLogging = true;
+    };
   };
 
   programs.zsh.enable = true;
