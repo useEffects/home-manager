@@ -10,7 +10,7 @@ NixOS settings:
 
 `home/` owns the shared applications, desktop, GNOME metrics, and Copilot
 configuration. `nixos/common/` supplies the same GNOME, GDM, and system browser
-settings to both hosts. `appearance/` shares Catppuccin and fonts (Inter and
+settings to both hosts; Lenovo then replaces GDM with SDDM. `appearance/` shares Catppuccin and fonts (Inter and
 CaskaydiaCove Nerd Font Mono). `users/aprilia/` defines the account name and home.
 `hosts/` keeps only machine-specific hardware, boot settings and migration data.
 
@@ -216,13 +216,16 @@ using the store path printed above. During migration, the
 the original account and preserves its Firefox profile. Neither activation
 changes the login credentials.
 
-## Lenovo Plasma preview
+## Lenovo Plasma
 
-Lenovo offers **Catppuccin Plasma (Wayland)** alongside GNOME in GDM. GNOME
-remains the default, and the desktop host is unchanged. Home Manager supplies
-the panel, icons, fonts, and palette; NixOS supplies KDE and the session entry.
-Activate the Lenovo Home Manager profile first. On the migration account
-(`april`), run:
+Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Catppuccin
+Plasma (Wayland)** by default. GNOME stays selectable in SDDM's session menu; the
+desktop host still uses GNOME and GDM. GNOME can't lock its own screen without
+GDM running, so use Plasma when the laptop needs to lock.
+
+NixOS supplies KDE, SDDM, and the widget style, while Home Manager supplies the
+panel, icons, fonts, and palette. Activate the Lenovo Home Manager profile first.
+On the migration account (`april`), run:
 
 ```sh
 nix build --out-link "$HOME/.local/state/home-manager/lenovo-april-migration" \
@@ -237,32 +240,35 @@ the system for the next boot without switching the running session:
 sudo nixos-rebuild boot --flake .#lenovo
 ```
 
-After rebooting, select **Catppuccin Plasma (Wayland)** at the sign-in screen.
-The theme seeds the layout on the first Plasma login; it doesn't reset
-existing layouts. The 38 px Crust panel has workspace pills, Vitals, a centered
-clock, download speed, and a seven-band spectrum that uses only the default
-speaker/headphone monitor. Click the clock for notification cards and the
-calendar. Click the status icons or press **Super+Shift+Q** for Quick Settings:
-wireless, audio, Do Not Disturb, palette, power profiles, and brightness
-where available. **Super** opens Overview.
+The first Plasma login seeds the layout; later builds don't reset it. The Crust
+panel has workspace pills, vitals, a centered clock, download speed, and a
+spectrum for the default output. The clock opens notifications and the calendar;
+the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
+and status messages use the same thick slider at the bottom of the screen.
+**Super** opens Overview. Dolphin handles folders in Plasma; GNOME keeps Files.
 
-Dolphin handles folders in Plasma; GNOME keeps Files. The KDE defaults match
-GNOME's 11 pt Inter app text and 10 pt top-bar text, with 9 pt captions and
-Caskaydia Cove Nerd Font Mono for fixed-width text. Apps with their own font
-settings aren't overridden. WhiteSur provides the app icons with native KDE
-fallbacks. KDE discovers tray entries from running apps, such as Flameshot
-and GitHub Copilot Desktop; entries keep their own artwork and menus.
+### Design
 
-The session uses Catppuccin Qt controls, Plasma surfaces, window controls,
-and desktop and lock-screen artwork. Run `plasma-catppuccin mocha` or
-`plasma-catppuccin latte` from the Catppuccin session to change palettes
-without resetting your layout. Apps that cache their palette may need
-restarting.
+[`appearance/design.nix`](appearance/design.nix) holds every size: text, spacing,
+corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
+window frames), and Dolphin all read it, so change values there rather than in a
+component. Surfaces are flat, with no borders, shadows, or blur.
+
+Status and action glyphs are Google's Material Symbols, listed once in
+[`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
+names that apps ask for. Everything else comes from WhiteSur, with folders tinted
+in the accent. Tray apps keep their own artwork and menus.
+
+`nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
+Klassy update rejects it, the system build fails before anything is activated.
+
+Run `plasma-catppuccin mocha` or `plasma-catppuccin latte`, or use Dark Style in
+Quick Settings, to change palettes without resetting the layout. Apps that cache
+their palette may need restarting.
 
 Plasma's AC profile turns off the display on lid close without suspending;
 this policy still needs a check on the physical laptop before relying on it
-for unattended work. Select **GNOME** again at GDM to return to the original
-session.
+for unattended work.
 
 ## Desktop NixOS
 
