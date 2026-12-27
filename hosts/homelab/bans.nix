@@ -7,19 +7,6 @@
 
 let
   inherit (import ./address.nix) loginServer;
-
-  # Tells whether an address is in use by a device of the tailnet.
-  ownDevice = pkgs.writeShellApplication {
-    name = "own-device";
-    runtimeInputs = [
-      config.services.tailscale.package
-      pkgs.jq
-    ];
-    text = ''
-      tailscale debug netmap |
-        jq -e --arg ip "$1" 'any(.Peers[]?.Endpoints[]?; startswith($ip + ":"))'
-    '';
-  };
 in
 {
   networking.firewall.logRefusedConnections = true;
@@ -82,7 +69,11 @@ in
           };
         }
       // {
-        DEFAULT.settings.ignorecommand = "${lib.getExe ownDevice} <ip>";
+        # Spares the addresses that the tailnet's own devices connect from.
+        DEFAULT.settings.ignorecommand = lib.concatStringsSep " | " [
+          "${lib.getExe config.services.tailscale.package} debug netmap"
+          ''${lib.getExe pkgs.jq} 'any(.Peers[]?.Endpoints[]?; startswith("<ip>:"))' --exit-status''
+        ];
       };
   };
 }
