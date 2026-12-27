@@ -219,7 +219,7 @@ only from the Headscale network.
 |---|---|
 | Immich | <https://homelab-may.trafficmanager.net:2283> |
 | Gitea | <https://homelab-may.trafficmanager.net:3000> |
-| Uptime Kuma | <https://homelab-may.trafficmanager.net:3001> |
+| Uptime Kuma | [Public status](https://homelab-may.trafficmanager.net:3001/status/homelab) · [Admin dashboard](https://homelab-may.trafficmanager.net:3001/dashboard) |
 | Navidrome | <https://homelab-may.trafficmanager.net:4533> |
 | Pi-hole | <https://homelab-may.trafficmanager.net:8081/admin/> |
 | Vaultwarden | <https://homelab-may.trafficmanager.net:8222> |
@@ -234,6 +234,17 @@ first device, run it via Azure VM Run Command. After joining, connect with
 configurations install the client but do not enroll automatically. Pi-hole
 handles the network's DNS; disconnect the client to restore normal DNS if
 the VM is offline.
+
+### Passkeys
+
+Pocket ID's first-admin setup is reachable only from the Headscale network:
+<https://homelab-may-id.trafficmanager.net:8443/>. On your enrolled device, create
+the `may` account and register a passkey and a backup passkey. The existing app
+logins remain in place until the accounts are linked and sign-in is verified.
+Keep a backup of the sops age key and the Pocket ID database so that you can
+recover your passkey sign-in if the VM is lost.
+
+### App credentials
 
 Read an initial login with
 `sops decrypt --extract '["logins"]["immich"]' hosts/homelab/secrets.yaml`.
