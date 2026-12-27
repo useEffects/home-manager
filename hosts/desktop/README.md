@@ -1,9 +1,9 @@
 # Aprilia homelab workloads
 
-Import `./hosts/desktop/aprilia.nix` into Aprilia's NixOS system alongside the
-machine's own hardware and network modules. This workload module does not set
-disks, addresses on an interface, or GPU acceleration. It runs the pinned
-CPU Immich ML package without the Immich server, database, or media.
+`nixosModules.desktop` includes Aprilia's workload options, disabled until
+you enable them in the machine's own NixOS system. This workload module does
+not set disks, addresses on an interface, or GPU acceleration. It runs the
+pinned CPU Immich ML package without the Immich server, database, or media.
 
 ```nix
 {

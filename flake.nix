@@ -82,6 +82,12 @@
             ];
           };
         };
+      machineModule = name: host: {
+        imports = [
+          (mkSystemModule (localAccount host))
+        ]
+        ++ lib.optional (name == "desktop") ./hosts/desktop/aprilia.nix;
+      };
       provisionedHosts = lib.filterAttrs (
         _: host:
         builtins.pathExists (host + "/hardware-configuration.nix")
@@ -196,15 +202,13 @@
         ];
       };
       lib.azureHomelabArm = azureArm;
-      nixosModules =
-        lib.mapAttrs (_: host: mkSystemModule (localAccount host)) hosts
-        // lib.genAttrs topologyRoles topologyProfile;
+      nixosModules = lib.mapAttrs machineModule hosts // lib.genAttrs topologyRoles topologyProfile;
       nixosConfigurations =
         lib.mapAttrs (
-          _: host:
+          name: host:
           nixpkgs-system.lib.nixosSystem {
             modules = [
-              (mkSystemModule (localAccount host))
+              (machineModule name host)
               (host + "/system.nix")
             ];
           }
