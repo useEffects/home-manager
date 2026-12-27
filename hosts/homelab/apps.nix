@@ -17,9 +17,9 @@ in
       database.type = "postgres";
       settings = {
         server = {
-          DOMAIN = domain;
           HTTP_ADDR = "127.0.0.1";
           ROOT_URL = "https://${domain}:3000/";
+          SSH_DOMAIN = domain;
         };
         session.COOKIE_SECURE = true;
       };
