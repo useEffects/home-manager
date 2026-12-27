@@ -62,8 +62,8 @@ tailnet disconnected and remove any onboarding DNS overrides. To use
 Vaultwarden's admin page again, close ARM public ingress first and switch
 the guest back to private mode.
 
-Backup senders should use local peer access on `/run/postgresql` to dump
-`pocket-id` and `vaultwarden`; PostgreSQL doesn't listen on TCP. Keep the
-Pocket ID encryption key and Vaultwarden's `/var/lib/vaultwarden` (including
-attachments, sends, and RSA keys) in independent recovery storage. Database
-dumps alone are not a complete restore.
+This host sends encrypted backups to the `#homelab-recovery` receiver over
+Headscale. Provision the [backup credentials](../../nixos/homelab-recovery/README.md)
+and initialize the receiver before the first job. PostgreSQL listens on a
+local socket only. Keep an independent copy of the backups outside Azure;
+database dumps alone don't preserve the Pocket ID key or Vaultwarden files.

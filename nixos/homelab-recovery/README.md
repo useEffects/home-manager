@@ -1,6 +1,6 @@
 # Identity backup and recovery
 
-Import `nixos/homelab-recovery` on both machines. It does nothing until a role is enabled. The dedicated identity VM runs Pocket ID and Vaultwarden against local PostgreSQL databases named `pocket-id` and `vaultwarden`. Homelab stores an encrypted Restic repository on disk; it does not apply backups to PostgreSQL.
+`#homelab-identity` runs Pocket ID and Vaultwarden against local PostgreSQL databases named `pocket-id` and `vaultwarden` and sends backups to homelab. Activate `#homelab-recovery` on the existing homelab to receive them; the regular `#homelab` keeps the receiver disabled. Homelab stores an encrypted Restic repository on disk; it does not apply backups to PostgreSQL.
 
 ## Configuration
 
@@ -12,6 +12,8 @@ Both hosts need `services.tailscale.enable = true`, a working Headscale connecti
 | Homelab | `receiver.enable = true`; `receiver.htpasswdFile` is a runtime file readable by `restic`, with one bcrypt entry for `identity` (`htpasswd -nB identity` on an operator machine). `receiver.dataDir` defaults to `/var/lib/restic-identity`. |
 
 Use sops-nix or another runtime secret provider for all three files. Keep the two Restic passwords distinct, outside all backed-up paths, and out of Nix expressions and the store. The Pocket ID key must be supplied via `services.pocket-id.credentials.ENCRYPTION_KEY`. The standard NixOS app directories are included; if a runtime environment file overrides Vaultwarden's `DATA_FOLDER`, match it with `source.vaultwardenDataDir`. Its RSA keys, attachments and sends must use the standard subpaths within that directory. Keep Pocket ID uploads within its `services.pocket-id.dataDir`.
+
+The shipped profiles read the source files `restic-password` and `restic.env` from `/var/lib/homelab-identity/secrets/` (`root:root`, `0600`). The receiver reads `/var/lib/identity-recovery/receiver.htpasswd` (`root:restic`, `0640`); the directory and `restic` account are created on activation. Before starting backups, install that file and initialize the repository below.
 
 Initialize the persistent repository **once**, on homelab, as the `restic` user. Enter the same encryption password provisioned on the identity VM:
 

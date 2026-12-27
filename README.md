@@ -312,8 +312,9 @@ as a dependency for serving production sign-ins. Do not expose Pocket ID's
 first-admin setup to the public internet.
 
 Send encrypted, versioned PostgreSQL backups and Vaultwarden's files to the
-homelab. Restore into separate databases to verify a backup; do not replicate
-over the running applications' databases. A second VM in the same subscription
+homelab using the [backup and restore runbook](nixos/homelab-recovery/README.md).
+Restore into separate databases to verify a backup; do not replicate over
+the running applications' databases. A second VM in the same subscription
 does not protect against a subscription-wide outage or deletion. Keep an
 encrypted copy outside the subscription, along with the keys and instructions
 needed to recover without first logging into Pocket ID or Vaultwarden.
