@@ -29,13 +29,6 @@ let
     k.plasma-pa
     k.powerdevil
   ];
-  waitForTray = pkgs.writeShellScript "wait-for-plasma-tray" ''
-    if [[ "''${CATPPUCCIN_PLASMA:-}" != 1 ]]; then
-      exit 0
-    fi
-    exec ${lib.getExe' pkgs.coreutils "timeout"} 8 \
-      ${lib.getExe' pkgs.glib "gdbus"} wait --session org.kde.StatusNotifierWatcher
-  '';
 in
 {
   imports = [ ./plasma-theme-switcher.nix ];
@@ -63,6 +56,4 @@ in
 
   systemd.user.services.catppuccin-theme-switcher.Unit.ConditionEnvironment =
     "!XDG_CURRENT_DESKTOP=KDE";
-  systemd.user.services.flameshot.Service.ExecStartPre = [ "-${waitForTray}" ];
-  services.flameshot.settings.General.disabledTrayIcon = false;
 }

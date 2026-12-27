@@ -22,7 +22,6 @@ in
 {
   imports = [
     ./console.nix
-    ./flameshot.nix
     ./launchers.nix
     ./themes.nix
     ./theme-switcher.nix
@@ -58,6 +57,12 @@ in
       # Let the panel stylesheet control app tray spacing instead of AppIndicator's inline padding.
       "org/gnome/shell/extensions/appindicator".compact-mode-enabled = false;
       "org/gnome/shell/window-switcher".current-workspace-only = false;
+      "org/gnome/shell/keybindings".show-screenshot-ui = [
+        "Print"
+        "XF86SelectiveScreenshot"
+        "<Super>Print"
+        "<Super><Shift>s"
+      ];
       "org/gnome/desktop/wm/keybindings" = {
         switch-applications = [ "<Super>Tab" ];
         switch-applications-backward = [ "<Shift><Super>Tab" ];

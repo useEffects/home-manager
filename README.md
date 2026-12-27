@@ -160,10 +160,8 @@ in the active palette and leaves GNOME's password prompt background alone.
 The artwork uses symbols from the public-domain
 [flag of Nepal](https://commons.wikimedia.org/wiki/File:Flag_of_Nepal.svg).
 
-**Super+Shift+S** opens Flameshot with the active Catppuccin palette.
-GNOME Wayland may ask for permission to share the screen; the shortcut uses
-the normal screenshot portal. **Print**, the dedicated screenshot hotkey,
-and **Super+Print** open GNOME's screenshot tool.
+**Super+Shift+S**, **Print**, the dedicated screenshot hotkey, and
+**Super+Print** open GNOME's screenshot tool. Plasma uses Spectacle.
 
 ## Lenovo NixOS and account migration
 
