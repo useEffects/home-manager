@@ -37,13 +37,33 @@ in
           stun_listen_addr = "0.0.0.0:3478";
         };
       };
+      # Upstream recommends SQLite and keeps PostgreSQL in maintenance mode.
+      database = {
+        type = "postgres";
+        postgres = {
+          host = "/run/postgresql";
+          name = "headscale";
+          user = "headscale";
+        };
+      };
     };
+  };
+  services.postgresql = {
+    ensureDatabases = [ "headscale" ];
+    ensureUsers = [
+      {
+        name = "headscale";
+        ensureDBOwnership = true;
+      }
+    ];
   };
   networking.firewall.allowedUDPPorts = [ 3478 ];
 
   # Devices must find the relay without DNS, because their DNS runs through the
   # tailnet.
   systemd.services.headscale = {
+    after = [ "postgresql.target" ];
+    requires = [ "postgresql.target" ];
     path = [ pkgs.getent ];
     script = lib.mkBefore ''
       record=$(getent ahostsv4 ${address.loginServer})
