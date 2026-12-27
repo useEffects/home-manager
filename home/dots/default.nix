@@ -11,5 +11,6 @@
     ./kitty
     ./fastfetch
     ./htop
+    ./vim
   ];
 }
