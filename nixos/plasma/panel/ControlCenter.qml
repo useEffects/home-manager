@@ -3,7 +3,6 @@ import org.kde.bluezqt as Bluez
 import org.kde.plasma.networkmanagement as Network
 import org.kde.plasma.private.batterymonitor as Battery
 import org.kde.plasma.private.brightnesscontrolplugin as Power
-import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.private.volume as Audio
 
 // Describes the machine's controls to QuickSettings. Adding one is one entry here.
@@ -14,7 +13,6 @@ QuickSettings {
     readonly property var sink: Audio.Server.defaultSink
     readonly property bool bluetoothOn: !Bluez.Manager.bluetoothBlocked && (Bluez.Manager.usableAdapter?.powered ?? false)
     readonly property var headset: Bluez.Manager.devices.find(device => device.connected) ?? null
-    readonly property var current: mpris.currentPlayer
     readonly property bool hasBattery: Number.isFinite(readings.charge)
 
     Network.EnabledConnections { id: networkState }
@@ -22,7 +20,7 @@ QuickSettings {
     Power.ScreenBrightnessControl { id: screens; isSilent: true }
     Power.KeyboardBrightnessControl { id: keyboard; isSilent: true }
     Battery.PowerProfilesControl { id: profiles; isSilent: true }
-    Mpris.Mpris2Model { id: mpris }
+    NowPlaying { id: media }
 
     heading: hasBattery ? `${readings.charge}%` : qsTr("Quick Settings")
     battery: hasBattery ? readings : null
@@ -113,10 +111,5 @@ QuickSettings {
         onObjectRemoved: Qt.callLater(refresh)
     }
 
-    player: current?.track ? {
-        track: current.track, artist: current.artist, identity: current.identity, artUrl: current.artUrl,
-        playing: current.playbackStatus === Mpris.PlaybackStatus.Playing,
-        canControl: current.canControl, canGoNext: current.canGoNext, canGoPrevious: current.canGoPrevious,
-        control: action => current[action]()
-    } : null
+    player: media.player
 }
