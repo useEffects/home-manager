@@ -6,7 +6,13 @@
 }:
 
 let
-  inherit (import ./address.nix) label loginServer domain;
+  inherit (import ./address.nix)
+    label
+    loginServer
+    domain
+    identityLabel
+    identityDomain
+    ;
   inherit (import ../../users/may) username homeDirectory;
   inherit (config.networking) hostName;
   inherit (config.users.users.${username}.openssh.authorizedKeys) keys;
@@ -95,17 +101,17 @@ let
     };
   };
 
-  trafficManager = {
+  trafficManager = suffix: dnsLabel: {
     type = "Microsoft.Network/trafficManagerProfiles";
     apiVersion = "2022-04-01";
-    name = "${hostName}-apps";
+    name = "${hostName}-${suffix}";
     location = "global";
     dependsOn = [ (id publicIp) ];
     properties = {
       profileStatus = "Enabled";
       trafficRoutingMethod = "Priority";
       dnsConfig = {
-        relativeName = label;
+        relativeName = dnsLabel;
         ttl = 30;
       };
       monitorConfig = {
@@ -245,7 +251,8 @@ in
         vnet
         publicIp
         nic
-        trafficManager
+        (trafficManager "apps" label)
+        (trafficManager "identity" identityLabel)
         vm
       ];
       outputs = {
@@ -260,6 +267,10 @@ in
         domain = {
           type = "string";
           value = domain;
+        };
+        identityDomain = {
+          type = "string";
+          value = identityDomain;
         };
       };
     }

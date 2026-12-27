@@ -9,6 +9,7 @@ in
     ./disk.nix
     ./dns.nix
     ./headscale.nix
+    ./identity.nix
     ./proxy.nix
     ./resources.nix
     ./rewind.nix

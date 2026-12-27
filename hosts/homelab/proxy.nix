@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ config, lib, ... }:
 
 let
   address = import ./address.nix;
@@ -96,6 +96,12 @@ in
             // {
               logs = { };
             };
+          passkeys = server ":${toString address.identityPort}" [
+            {
+              match = [ { host = [ address.identityDomain ]; } ];
+              handle = forwardTo config.services.pocket-id.settings.PORT;
+            }
+          ];
         }
         // lib.mapAttrs' (
           https: local:

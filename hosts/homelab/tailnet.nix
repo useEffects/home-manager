@@ -13,7 +13,10 @@ in
 
   networking.nftables.enable = true;
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
-  networking.hosts.${address.ipv4} = [ address.domain ];
+  networking.hosts.${address.ipv4} = [
+    address.domain
+    address.identityDomain
+  ];
 
   services.openssh = {
     enable = true;

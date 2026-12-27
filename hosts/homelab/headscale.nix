@@ -16,13 +16,17 @@ in
       dns = {
         base_domain = "tailnet.internal";
         nameservers.global = [ address.ipv4 ];
-        extra_records = [
-          {
-            name = address.domain;
-            type = "A";
-            value = address.ipv4;
-          }
-        ];
+        extra_records =
+          map
+            (name: {
+              inherit name;
+              type = "A";
+              value = address.ipv4;
+            })
+            [
+              address.domain
+              address.identityDomain
+            ];
       };
       # Devices that can't connect directly are relayed by this server instead of
       # Tailscale's.
