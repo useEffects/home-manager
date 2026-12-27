@@ -2,6 +2,7 @@
 
 {
   imports = [
+    ../../nixos/plasma
     ./cooling.nix
     ./hardware-configuration.nix
     ./lid.nix

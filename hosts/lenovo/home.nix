@@ -21,7 +21,10 @@ let
     "${toString threshold} ${channels} sensor:${cpuTemperature}";
 in
 {
-  imports = [ ./albion-online.nix ];
+  imports = [
+    ./albion-online.nix
+    ./plasma-theme-switcher.nix
+  ];
 
   dconf.settings."org/gnome/shell/extensions/vitals" = {
     hot-sensors = lib.mkBefore [ cpuTemperature ];
