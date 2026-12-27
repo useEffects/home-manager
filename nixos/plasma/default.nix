@@ -6,12 +6,18 @@
 }:
 
 let
+  inherit (config.catppuccin) flavor accent sources;
+  wallpapers = import ../../wallpapers {
+    inherit lib pkgs;
+    palette = lib.importJSON "${sources.palette}/palette.json";
+    inherit (import ../../appearance/window-controls.nix) variants;
+  };
   workspace = pkgs.kdePackages.plasma-workspace;
   start = pkgs.writeShellScript "start-catppuccin-plasma" ''
     config="''${XDG_CONFIG_HOME:-$HOME/.config}/catppuccin-plasma/defaults"
     data="''${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin-plasma"
     if [[ ! -r "$config/kdeglobals" || ! -d "$data/appearance/share/plasma" || ! -d "$data/panel/share/plasma" ]]; then
-      printf 'The Catppuccin Plasma Home Manager profile is missing; select GNOME or stock Plasma.\n' >&2
+      printf 'The Catppuccin Plasma Home Manager profile is missing; select another session.\n' >&2
       exit 1
     fi
     export CATPPUCCIN_PLASMA=1
@@ -35,13 +41,29 @@ let
 in
 {
   services.desktopManager.plasma6.enable = true;
-  services.displayManager.defaultSession = "gnome";
-  services.displayManager.sessionPackages = [ session ];
+  services.displayManager = {
+    gdm.enable = lib.mkForce false;
+    sddm = {
+      enable = true;
+      settings.Theme = {
+        CursorTheme = "catppuccin-${flavor}-${accent}-cursors";
+        CursorSize = 24;
+      };
+    };
+    defaultSession = "catppuccin-plasma";
+    sessionPackages = [ session ];
+  };
+  catppuccin.sddm = {
+    enable = true;
+    font = (import ../../appearance/font-settings.nix).sans;
+    fontSize = toString (import ../../appearance/design.nix).text.label;
+    background = "${wallpapers.lockScreen}/${flavor}.png";
+  };
   programs.kde-pim.enable = false;
 
+  # Klassy draws both Qt widgets and window frames. The patch only removes its
+  # outlines and shadows; it lives here because KDE plugins must match KDE's Qt.
   environment.systemPackages = [
-    # The patch only removes outlines and shadows. This lives here because KDE
-    # plugins must match KDE's Qt.
     (pkgs.klassy.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [ ./klassy-flat.patch ];
     }))
