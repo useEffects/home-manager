@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 
@@ -35,6 +34,9 @@ in
           region_code = "homelab";
           region_name = "Homelab";
           stun_listen_addr = "0.0.0.0:3478";
+          # Devices need the relay before they have DNS, which runs through the
+          # tailnet.
+          ipv4 = address.publicIpv4;
         };
       };
       # Upstream recommends SQLite and keeps PostgreSQL in maintenance mode.
@@ -59,16 +61,9 @@ in
   };
   networking.firewall.allowedUDPPorts = [ 3478 ];
 
-  # Devices must find the relay without DNS, because their DNS runs through the
-  # tailnet.
   systemd.services.headscale = {
     after = [ "postgresql.target" ];
     requires = [ "postgresql.target" ];
-    path = [ pkgs.getent ];
-    script = lib.mkBefore ''
-      record=$(getent ahostsv4 ${address.loginServer})
-      export HEADSCALE_DERP_SERVER_IPV4=''${record%% *}
-    '';
   };
 
   # Lets the admin add devices without sudo.

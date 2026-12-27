@@ -4,6 +4,8 @@
   # always leads to the public address.
   loginServer = "homelab-aprilia.centralindia.cloudapp.azure.com";
 
+  publicIpv4 = "20.219.19.245";
+
   # The web apps. Public DNS knows this name only so that it can get a
   # certificate; devices in the tailnet are sent to the address below.
   domain = "homelab-aprilia.trafficmanager.net";
