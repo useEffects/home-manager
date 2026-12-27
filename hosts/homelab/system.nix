@@ -11,6 +11,7 @@ in
     ./headscale.nix
     ./proxy.nix
     ./resources.nix
+    ./rewind.nix
     ./secrets.nix
     ./tailnet.nix
     ./themes.nix
