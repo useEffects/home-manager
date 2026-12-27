@@ -251,7 +251,8 @@ changes desktop. **Super+V** shows clipboard history. Dolphin is "Files" in Plas
 GNOME keeps its own.
 
 The lock screen accepts typing as soon as it appears. If it ever refuses the right
-password, press **Ctrl+Alt+F3**, log in, and run `loginctl unlock-sessions`.
+password, press **Ctrl+Alt+F3**, log in, run `sudo loginctl unlock-sessions`, and
+press **Ctrl+Alt+F2** to go back.
 
 The first login sets 110% display scale and natural touchpad scrolling. Change
 either in System Settings; later builds leave your choice alone.
