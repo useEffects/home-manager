@@ -3,34 +3,54 @@ import QtQuick.Window
 import org.kde.layershell as LayerShell
 
 // Plasma loads this by module name and drives it through these properties.
-Window {
-    property alias timeout: osd.timeout
-    property alias osdValue: osd.osdValue
-    property alias osdMaxValue: osd.osdMaxValue
-    property alias osdAdditionalText: osd.osdAdditionalText
-    property alias icon: osd.icon
-    property alias showingProgress: osd.showingProgress
+QtObject {
+    id: osd
+    property int timeout: 1500
+    property var osdValue
+    property int osdMaxValue: 100
+    property string osdAdditionalText: ""
+    property string icon: ""
+    property bool showingProgress: false
+    property bool visible: false
 
-    width: osd.implicitWidth + 2 * Design.popover.padding
-    height: osd.implicitHeight + 2 * Design.popover.padding
-    color: "transparent"
-    flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+    // Plasma resets the value as it hides, so fade out on the last one shown.
+    property var shown
+    onVisibleChanged: if (visible) shown = osdValue
+    onOsdValueChanged: if (visible) shown = osdValue
 
-    LayerShell.Window.scope: "on-screen-display"
-    LayerShell.Window.layer: LayerShell.Window.LayerOverlay
-    LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
-    LayerShell.Window.margins.bottom: 2 * Design.panel.height
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
-    LayerShell.Window.wantsToBeOnActiveScreen: true
+    readonly property Window surface: Window {
+        visible: card.opacity > 0
+        width: item.implicitWidth + 2 * Design.popover.padding
+        height: item.implicitHeight + 2 * Design.popover.padding
+        color: "transparent"
+        flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
 
-    Rectangle {
-        anchors.fill: parent
-        radius: Design.popover.radius
-        color: Design.colors.base
+        LayerShell.Window.scope: "on-screen-display"
+        LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+        LayerShell.Window.anchors: LayerShell.Window.AnchorBottom
+        LayerShell.Window.margins.bottom: 2 * Design.panel.height
+        LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+        LayerShell.Window.wantsToBeOnActiveScreen: true
 
-        OsdItem {
-            id: osd
-            anchors.centerIn: parent
+        Rectangle {
+            id: card
+            anchors.fill: parent
+            radius: Design.popover.radius
+            color: Design.colors.base
+            opacity: osd.visible ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+
+            OsdItem {
+                id: item
+                anchors.centerIn: parent
+                osdValue: osd.shown
+                osdMaxValue: osd.osdMaxValue
+                osdAdditionalText: osd.osdAdditionalText
+                icon: osd.icon
+                showingProgress: osd.showingProgress
+                // Appear at the current level; only move once in view.
+                animated: card.opacity === 1
+            }
         }
     }
 }

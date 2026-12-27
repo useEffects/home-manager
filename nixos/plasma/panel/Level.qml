@@ -10,7 +10,9 @@ T.Slider {
     property bool muted: false
     property int percent: Math.round(position * 100)
     property var tap: null
+    property bool animated: true
 
+    readonly property real extent: leftPadding + visualPosition * availableWidth
     readonly property color solid: muted || !enabled ? Design.colors.surface2 : accent
     implicitWidth: 260
     implicitHeight: Design.size.level
@@ -29,13 +31,13 @@ T.Slider {
 
         Rectangle {
             id: block
-            width: level.leftPadding + level.visualPosition * level.availableWidth
+            width: level.extent
             height: parent.height
             radius: parent.radius
             color: level.solid
             Behavior on width {
-                enabled: !level.pressed
-                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                enabled: level.animated && level.visible && !level.pressed
+                NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
             }
         }
         PanelIcon {
@@ -46,7 +48,7 @@ T.Slider {
         }
         // The value moves onto the block once it no longer fits beside it.
         Text {
-            readonly property bool beside: parent.width - block.width >= implicitWidth + 2 * Design.space.lg
+            readonly property bool beside: level.width - level.extent >= implicitWidth + 2 * Design.space.lg
             x: (beside ? parent.width : block.width) - width - Design.space.lg
             anchors.verticalCenter: parent.verticalCenter
             text: level.percent

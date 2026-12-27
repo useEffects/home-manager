@@ -9,6 +9,7 @@ Column {
     property string osdAdditionalText: ""
     property string icon: ""
     property bool showingProgress: false
+    property bool animated: true
     spacing: Design.space.xs
 
     Row {
@@ -41,5 +42,6 @@ Column {
         to: osd.osdMaxValue
         value: Number(osd.osdValue) || 0
         percent: value
+        animated: osd.animated
     }
 }
