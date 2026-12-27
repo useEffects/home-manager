@@ -14,6 +14,7 @@ in
 
     gitea = {
       enable = true;
+      database.type = "postgres";
       settings = {
         server = {
           HTTP_ADDR = "127.0.0.1";
@@ -34,6 +35,8 @@ in
 
     vaultwarden = {
       enable = true;
+      dbBackend = "postgresql";
+      configurePostgres = true;
       domain = "${domain}:8222";
       config = {
         ROCKET_ADDRESS = "127.0.0.1";
