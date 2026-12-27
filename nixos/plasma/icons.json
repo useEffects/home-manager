@@ -61,6 +61,7 @@
     "skip_previous": ["media-skip-backward"],
     "speed": ["speedometer"],
     "splitscreen_right": ["view-split-left-right", "view-right-new"],
+    "switch_account": ["system-switch-user"],
     "touchpad_mouse": ["input-touchpad", "input-touchpad-on"],
     "touchpad_mouse_off": ["input-touchpad-off"],
     "travel": ["airplane-mode"],

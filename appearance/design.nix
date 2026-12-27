@@ -4,13 +4,14 @@
 # The language is flat and compact: solid fills only, with depth from tone. There
 # are no borders, shadows or translucency anywhere.
 rec {
-  # Point sizes that land on whole pixels at 96 DPI: 11, 12, 13, 14 and 20 px.
+  # Point sizes that land on whole pixels at 96 DPI: 11, 12, 13, 14, 20 and 56 px.
   text = {
     caption = 8;
     body = 9;
     label = 10;
     title = 10.5;
     display = 15;
+    clock = 42;
   };
 
   space = {

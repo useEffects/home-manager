@@ -27,6 +27,7 @@ QtObject {
     readonly property font bodyFont: face(text.body)
     readonly property font captionFont: face(text.caption, Font.Medium)
     readonly property font displayFont: face(text.display, Font.Bold, -0.4)
+    readonly property font clockFont: face(text.clock, Font.Bold, -1, {tnum: 1})
 
     function face(size, weight = Font.Normal, spacing = 0, features = {}) {
         return Qt.font({family: Tokens.sans, pointSize: size, weight, letterSpacing: spacing, features});

@@ -47,6 +47,11 @@ in
           export QML2_IMPORT_PATH=${panel}/lib/qml''${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}
         fi
       '';
+      # KWin starts the lock screen with its own environment, so this picks the panel's.
+      "systemd/user/plasma-kwin_wayland.service.d/lock-screen.conf".text = ''
+        [Service]
+        Environment=PLASMA_DEFAULT_SHELL=org.useeffects.catppuccin.desktop
+      '';
     };
   xdg.dataFile = {
     "catppuccin-plasma/appearance".source = appearance.package;

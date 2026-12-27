@@ -2,7 +2,8 @@
   "KPackageStructure": "Plasma/Shell",
   "KPlugin": {
     "Id": "org.useeffects.catppuccin.desktop",
-    "Name": "Catppuccin Power Menu"
+    "Name": "Catppuccin Lock Screen and Power Menu"
   },
+  "X-Plasma-APIVersion": "2",
   "X-Plasma-FallbackPackage": "org.kde.plasma.desktop"
 }

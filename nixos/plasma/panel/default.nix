@@ -70,23 +70,26 @@ pkgs.stdenv.mkDerivation {
     cp ${tokens} "$overview/contents/ui/tokens.js"
     printf 'singleton Design 1.0 Design.qml\n' > "$overview/contents/ui/qmldir"
 
-    # The power menu belongs to KDE's shell package. This one holds nothing else, and
-    # Plasma falls back to its own for the rest.
-    menu="$out/share/plasma/shells/org.useeffects.catppuccin.desktop"
-    mkdir -p "$menu/contents/logout"
-    cp ${../session}/shell.json "$menu/metadata.json"
-    cp ${../session}/Logout.qml "$src/"{Design,FlatButton,PanelIcon}.qml "$menu/contents/logout/"
-    cp ${tokens} "$menu/contents/logout/tokens.js"
-    printf 'singleton Design 1.0 Design.qml\n' > "$menu/contents/logout/qmldir"
-
-    # KDE's lock screen parts, except the one that blurs the artwork. Without
-    # `prefer`, Qt reads these files rather than the copies inside the library.
-    parts=${k.plasma-workspace}/lib/qt-6/qml/org/kde/breeze/components
-    lock="$out/lib/qml/org/kde/breeze/components"
-    mkdir -p "$lock"
-    ln -s "$parts/"*.{qml,so} "$lock/"
-    ln -sf ${../session}/WallpaperFader.qml "$lock/"
-    grep -v '^prefer ' "$parts/qmldir" > "$lock/qmldir"
+    # KDE takes the lock screen and power menu from a shell package. This one holds
+    # only those two, and Plasma falls back to its own for the rest.
+    shell="$out/share/plasma/shells/org.useeffects.catppuccin.desktop"
+    mkdir -p "$shell/contents/"{lockscreen,logout}
+    cp ${../session}/shell.json "$shell/metadata.json"
+    cp ${../session}/Logout.qml "$src/"{Design,FlatButton,PanelIcon}.qml "$shell/contents/logout/"
+    cp ${../session}/{LockScreen,LockExtras,Unlock}.qml \
+      "$src/"{Battery,Design,FlatButton,Level,MediaRow,NowPlaying,OsdItem,PanelIcon,RoundButton,StatusIcons}.qml \
+      "$shell/contents/lockscreen/"
+    for part in lockscreen logout; do
+      cp ${tokens} "$shell/contents/$part/tokens.js"
+      printf 'singleton Design 1.0 Design.qml\n' > "$shell/contents/$part/qmldir"
+    done
+    printf 'singleton %s 1.0 %s.qml\n' StatusIcons StatusIcons Unlock Unlock >> "$shell/contents/lockscreen/qmldir"
+    # Unlock.qml relies on these. If KDE renames one, stop here rather than at a locked screen.
+    for name in startAuthenticating stopAuthenticating respond promptForSecretChanged \
+      loginFailedDelayStarted failed succeeded; do
+      strings ${k.kscreenlocker}/libexec/.kscreenlocker_greet-wrapped | grep -qx "$name" ||
+        { echo "KDE's lock screen no longer has $name; update nixos/plasma/session/Unlock.qml"; exit 1; }
+    done
 
     # Plasma finds its overlay by module name, so a module of that name replaces it.
     overlay="$out/lib/qml/org/kde/plasma/workspace/osd"
