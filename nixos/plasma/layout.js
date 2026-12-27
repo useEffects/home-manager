@@ -32,8 +32,8 @@ status("clock");
 spacer();
 status("media");
 // Apps appear through Plasma's own tray. Quick Settings and the clock already
-// cover these built-in entries.
-const covered = ["battery", "bluetooth", "brightness", "mediacontroller", "networkmanagement", "volume"]
+// cover these built-in entries, and clipboard history opens with Super+V.
+const covered = ["battery", "bluetooth", "brightness", "clipboard", "mediacontroller", "networkmanagement", "volume"]
     .map(name => `org.kde.plasma.${name}`);
 const tray = add("org.kde.plasma.systemtray", ["General"], {
     scaleIconsToFit: false, iconSpacing: 1, hiddenItems: covered.join(","),

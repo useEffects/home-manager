@@ -5,9 +5,10 @@ import org.kde.plasma.private.volume as Audio
 Row {
     id: status
     required property var readings
-    spacing: Design.space.lg
+    spacing: Design.panel.gap
 
     component Symbol: PanelIcon {
+        extent: Design.icon.status
         anchors.verticalCenter: parent?.verticalCenter
     }
     Symbol {

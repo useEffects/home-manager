@@ -42,17 +42,22 @@ rec {
     day = 26;
   };
 
+  # Icons in the bar are always one `gap` apart, whichever widget they belong to.
   panel = {
     height = 34;
     pill = 24;
+    gap = 8;
   };
 
-  # Following GNOME Shell, a glyph covers about 40% of the control around it and
-  # half of the distance to its neighbour, so the space does the work.
+  # Glyphs are drawn inside a margin, unlike app icons, so `status` and `tray` look
+  # the same size next to each other.
   icon = {
-    glyph = 14;
+    status = 16;
+    tray = 14;
+    control = 16;
     toolbar = 16;
-    application = 20;
+    application = 24;
+    launcher = 40;
     folder = 48;
   };
 

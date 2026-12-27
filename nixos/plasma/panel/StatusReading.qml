@@ -5,10 +5,11 @@ Row {
     required property string icon
     required property string value
     required property color color
-    spacing: 5
+    spacing: Design.space.xs
 
     PanelIcon {
         anchors.verticalCenter: parent.verticalCenter
+        extent: Design.icon.status
         source: reading.icon
         color: reading.color
     }

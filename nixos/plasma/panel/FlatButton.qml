@@ -17,7 +17,7 @@ T.AbstractButton {
     hoverEnabled: true
     opacity: enabled ? 1 : 0.45
     font: Design.labelFont
-    icon.width: Design.icon.glyph
+    icon.width: Design.icon.control
     Accessible.name: text
 
     background: Rectangle {

@@ -8,6 +8,7 @@ Item {
     required property Item anchor
     property Item tray
     readonly property var grid: tray?.visibleLayout ?? null
+    property int retries: 0
     readonly property Item panelRoot: anchor?.Window.window?.contentItem ?? null
 
     function find(item) {
@@ -28,19 +29,34 @@ Item {
             if (sibling !== grid && sibling.arrowAnimationDuration !== undefined)
                 sibling.visible = false;
         }
-        const factor = Math.min(1, Design.icon.glyph / grid.itemSize);
+        // KDE only offers fixed steps, which are wider than the rest of the bar.
+        grid.cellWidth = Design.icon.status + Design.panel.gap;
+        const inset = Math.max(0, (grid.itemSize - Design.icon.tray) / 2);
+        let waiting = false;
         for (const cell of grid.contentItem.children) {
-            for (const child of cell.item?.iconContainer?.children ?? []) {
-                if (child.source !== undefined)
-                    child.scale = factor;
+            if (cell.item === undefined)
+                continue;
+            const icons = cell.item?.iconContainer?.children ?? [];
+            waiting = waiting || icons.length === 0;
+            for (const icon of icons) {
+                icon.anchors.margins = inset;
+                // Kirigami would brighten the icon while pointing at it.
+                if (icon.active !== undefined)
+                    icon.active = false;
             }
         }
+        // Items load in their own time, so look again until each has its icon.
+        if (waiting && retries++ < 30)
+            refresh.restart();
     }
 
     onGridChanged: refresh.restart()
     Connections {
         target: bridge.grid?.contentItem ?? null
-        function onChildrenChanged() { refresh.restart(); }
+        function onChildrenChanged() {
+            bridge.retries = 0;
+            refresh.restart();
+        }
     }
     Connections {
         target: bridge.grid

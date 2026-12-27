@@ -2,7 +2,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 Kirigami.Icon {
-    property int extent: Design.icon.glyph
+    property int extent: Design.icon.control
     implicitWidth: extent
     implicitHeight: extent
     width: extent

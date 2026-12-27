@@ -15,7 +15,7 @@ T.Slider {
     implicitWidth: 260
     implicitHeight: Design.size.level
     // Even at zero the block still surrounds its icon.
-    leftPadding: 2 * Design.inset + Design.icon.glyph
+    leftPadding: 2 * Design.inset + Design.icon.control
     stepSize: (to - from) / 20
     hoverEnabled: true
     wheelEnabled: true

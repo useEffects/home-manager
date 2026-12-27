@@ -6,14 +6,14 @@ Item {
     required property var readings
     readonly property color level: readings.charge <= 20 ? Design.colors.red : readings.charge <= 50 ? Design.colors.yellow : Design.colors.green
     readonly property color track: Qt.tint(Design.colors.base, Qt.alpha(Design.colors.text, 0.3))
-    implicitWidth: 22
-    implicitHeight: 10
+    implicitWidth: 24
+    implicitHeight: 11
 
     Rectangle {
         id: body
-        width: 19
+        width: 21
         height: parent.height
-        radius: 3
+        radius: 3.5
         color: battery.track
         Rectangle {
             width: Math.max(radius * 2, parent.width * (battery.readings.charge ?? 0) / 100)

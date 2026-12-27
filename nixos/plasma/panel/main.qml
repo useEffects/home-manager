@@ -10,13 +10,16 @@ PlasmoidItem {
     id: root
     readonly property string section: Plasmoid.configuration.section
     readonly property var part: parts[section] ?? parts.vitals
+    // `before` and `after` are the space beside the content. Plasma adds 4 px between
+    // widgets and KDE's tray pads its own cells, which makes every gap in the bar equal.
     readonly property var parts: ({
         workspace: {content: workspace},
         vitals: {content: vitals, name: qsTr("System Monitor"), run: () => stream.sessionAction("monitor")},
-        clock: {content: clock, popup: clockPopup, name: qsTr("Clock and notifications")},
-        media: {content: media},
-        controls: {content: controls, popup: controlCenter, width: 292, name: qsTr("Quick Settings")}
+        clock: {content: clock, popup: clockPopup, before: 10, after: 10, name: qsTr("Clock and notifications")},
+        media: {content: media, after: 1},
+        controls: {content: controls, popup: controlCenter, before: 0, after: reach, width: 292, name: qsTr("Quick Settings")}
     })
+    readonly property int reach: Design.space.sm
     property date now: new Date()
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -59,23 +62,26 @@ PlasmoidItem {
     }
 
     compactRepresentation: Item {
-        implicitWidth: content.implicitWidth + Design.space.lg * 2
+        id: compact
+        readonly property int before: root.part.before ?? Design.space.xs
+        readonly property int after: root.part.after ?? Design.space.xs
+        implicitWidth: before + content.implicitWidth + after
         implicitHeight: Design.panel.height
         Layout.minimumWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
 
-        // Plasma's theme draws the same capsule while a popup is open.
         Rectangle {
-            anchors.centerIn: parent
-            width: parent.width
+            readonly property int reach: Math.max(root.reach, Math.min(compact.before, compact.after))
+            anchors { left: content.left; right: content.right; margins: -reach; verticalCenter: parent.verticalCenter }
             height: Design.panel.pill
             radius: height / 2
             color: Design.fill
-            visible: target.containsMouse || target.activeFocus
+            visible: !!root.part.name && (target.containsMouse || target.activeFocus || root.expanded)
         }
         Loader {
             id: content
-            anchors.centerIn: parent
+            x: compact.before
+            anchors.verticalCenter: parent.verticalCenter
             sourceComponent: root.part.content
         }
         MouseArea {
@@ -149,7 +155,7 @@ PlasmoidItem {
     Component {
         id: media
         Row {
-            spacing: Design.space.md
+            spacing: Design.panel.gap + 2
             StatusReading {
                 icon: "go-bottom-symbolic"
                 value: stream.readings.download ?? "\u2014"
