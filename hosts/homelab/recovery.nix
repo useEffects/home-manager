@@ -11,7 +11,7 @@
 
   systemd.tmpfiles.settings."10-identity-recovery"."/var/lib/identity-recovery".d = {
     user = "root";
-    group = "restic";
-    mode = "0750";
+    group = "root";
+    mode = "0700";
   };
 }

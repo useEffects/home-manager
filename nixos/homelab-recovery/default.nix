@@ -88,7 +88,7 @@ in
       };
       htpasswdFile = mkOption {
         type = runtimePath;
-        description = "Runtime htpasswd file with a bcrypt entry for identity, readable by the restic user.";
+        description = "Root-readable runtime htpasswd file with a bcrypt entry for identity.";
       };
     };
   };
@@ -214,7 +214,10 @@ in
         enable = true;
         listenAddress = address;
         inherit (cfg.receiver) dataDir;
-        htpasswd-file = cfg.receiver.htpasswdFile;
+        extraFlags = [
+          "--htpasswd-file"
+          "%d/receiver.htpasswd"
+        ];
         appendOnly = true;
         privateRepos = true;
       };
@@ -223,7 +226,10 @@ in
         requires = [ "nftables.service" ];
         after = [ "nftables.service" ];
       };
-      systemd.services.restic-rest-server.unitConfig.RequiresMountsFor = cfg.receiver.dataDir;
+      systemd.services.restic-rest-server = {
+        unitConfig.RequiresMountsFor = cfg.receiver.dataDir;
+        serviceConfig.LoadCredential = "receiver.htpasswd:${cfg.receiver.htpasswdFile}";
+      };
       environment.systemPackages = [ pkgs.restic ];
 
       networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ cfg.port ];
