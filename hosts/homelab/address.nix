@@ -9,7 +9,7 @@ in
   # always leads to the public address.
   loginServer = "${label}.centralindia.cloudapp.azure.com";
 
-  publicIpv4 = "20.219.19.245";
+  publicIpv4 = "104.211.95.97";
 
   # The web apps. Public DNS knows this name only so that it can get a
   # certificate; devices in the tailnet are sent to the address below.
