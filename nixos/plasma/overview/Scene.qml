@@ -12,15 +12,19 @@ FocusScope {
     readonly property var desktop: KWin.SceneView.currentDesktop
     readonly property int animationDuration: 200
     property bool ready: false
-    property real progress: ready ? (overview.open ? 1 : overview.drag) : 0
+    property real progress: ready ? overview.target : 0
+    readonly property bool finished: ready && progress === 0 && !overview.open && !overview.swiping
     focus: true
 
     Behavior on progress {
-        enabled: scene.overview.drag === 0
-        NumberAnimation { duration: scene.animationDuration; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            // Under the fingers the windows only need smoothing, not an animation of their own.
+            duration: scene.overview.swiping ? 50 : scene.animationDuration
+            easing.type: Easing.OutCubic
+        }
     }
-    onProgressChanged: {
-        if (ready && progress === 0 && !overview.open && overview.drag === 0)
+    onFinishedChanged: {
+        if (finished)
             overview.visible = false;
     }
     Component.onCompleted: {

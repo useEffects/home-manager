@@ -6,19 +6,21 @@ import org.kde.kwin as KWin
 KWin.SceneEffect {
     id: overview
     property bool open: false
-    // How far an unfinished swipe has come, so the windows follow the fingers.
-    property real drag: 0
+    // While fingers are on the touchpad, how much of a full swipe they have covered.
+    property bool swiping: false
+    property real swiped: 0
+    // The windows' place between the desktop (0) and the overview (1).
+    readonly property real target: open ? 1 - swiped : swiped
 
-    function show() {
-        drag = 0;
-        visible = true;
-        open = true;
+    function settle(opened) {
+        swiping = false;
+        if (opened)
+            visible = true;
+        open = opened;
+        swiped = 0;
     }
-    function close() {
-        drag = 0;
-        open = false;
-    }
-    function toggle() { open ? close() : show(); }
+    function close() { settle(false); }
+    function toggle() { settle(!open); }
 
     delegate: Scene {}
 
@@ -33,24 +35,26 @@ KWin.SceneEffect {
         onActivated: overview.toggle()
     }
 
-    component SwipeUp: KWin.SwipeGestureHandler {
-        direction: KWin.SwipeGestureHandler.Direction.Up
+    // Up opens and down closes. KWin only calls a swipe activated after 200 pixels and
+    // cancels any shorter one, so those settle here: a tenth is enough, as in KDE's own.
+    component Swipe: KWin.SwipeGestureHandler {
+        readonly property bool opens: direction === KWin.SwipeGestureHandler.Direction.Up
         onProgressChanged: {
-            if (overview.open)
+            if (overview.open === opens)
                 return;
-            overview.drag = progress;
-            if (progress > 0)
+            overview.swiping = true;
+            overview.swiped = progress;
+            if (opens)
                 overview.visible = true;
         }
-        onActivated: overview.show()
-        onCancelled: overview.drag = 0
+        onActivated: overview.settle(opens)
+        onCancelled: {
+            if (overview.swiping)
+                overview.settle(overview.swiped > 0.1 ? opens : !opens);
+        }
     }
-    component SwipeDown: KWin.SwipeGestureHandler {
-        direction: KWin.SwipeGestureHandler.Direction.Down
-        onActivated: overview.close()
-    }
-    SwipeUp { fingerCount: 3 }
-    SwipeUp { fingerCount: 4 }
-    SwipeDown { fingerCount: 3 }
-    SwipeDown { fingerCount: 4 }
+    Swipe { fingerCount: 3; direction: KWin.SwipeGestureHandler.Direction.Up }
+    Swipe { fingerCount: 4; direction: KWin.SwipeGestureHandler.Direction.Up }
+    Swipe { fingerCount: 3; direction: KWin.SwipeGestureHandler.Direction.Down }
+    Swipe { fingerCount: 4; direction: KWin.SwipeGestureHandler.Direction.Down }
 }
