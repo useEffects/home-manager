@@ -21,6 +21,7 @@ in
           ROOT_URL = "https://${domain}:3000/";
           SSH_DOMAIN = domain;
         };
+        service.DISABLE_REGISTRATION = true;
         session.COOKIE_SECURE = true;
       };
     };
