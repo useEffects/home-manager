@@ -187,7 +187,11 @@ in
         };
         WM = (colors flavor).WM // titleFont;
       };
-      kcminputrc.Mouse.cursorSize = 24;
+      kcminputrc = {
+        Mouse.cursorSize = 24;
+        # GNOME's default; a mouse wheel keeps the classic direction there too.
+        "Libinput][Defaults][Touchpad".NaturalScroll = true;
+      };
       kwinrc = {
         Desktops = {
           Number = 2;
