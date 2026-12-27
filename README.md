@@ -237,10 +237,13 @@ the VM is offline.
 
 ### Passkeys
 
-Pocket ID's first-admin setup is reachable only from the Headscale network:
-<https://homelab-may-id.trafficmanager.net:8443/>. On your enrolled device, create
-the `may` account and register a passkey and a backup passkey. The existing app
-logins remain in place until the accounts are linked and sign-in is verified.
+[Pocket ID](https://github.com/pocket-id/pocket-id) is open source and runs on
+the VM without a hosted identity provider. First-admin setup is reachable only
+from the Headscale network:
+<https://homelab-may-id.trafficmanager.net:8443/setup>. On your enrolled device,
+create the `may` account using the same email as your existing app accounts.
+Register a passkey and a backup passkey. The existing app logins remain in
+place until the accounts are linked and sign-in is verified.
 Keep a backup of the sops age key and the Pocket ID database so that you can
 recover your passkey sign-in if the VM is lost.
 
