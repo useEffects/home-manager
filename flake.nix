@@ -30,6 +30,7 @@
         desktop = ./hosts/desktop;
         lenovo = ./hosts/lenovo;
       };
+      servers.homelab = ./hosts/homelab;
       mkHome =
         host: user: extraModules:
         home-manager.lib.homeManagerConfiguration {
@@ -75,14 +76,18 @@
           homeDirectory = "/home/april";
         } [ ./hosts/lenovo/legacy-home.nix ]).activationPackage;
       nixosModules = lib.mapAttrs (_: _: mkSystemModule) hosts;
-      nixosConfigurations = lib.mapAttrs (
-        _: host:
-        nixpkgs-system.lib.nixosSystem {
-          modules = [
-            mkSystemModule
-            (host + "/system.nix")
-          ];
-        }
-      ) provisionedHosts;
+      nixosConfigurations =
+        lib.mapAttrs (
+          _: host:
+          nixpkgs-system.lib.nixosSystem {
+            modules = [
+              mkSystemModule
+              (host + "/system.nix")
+            ];
+          }
+        ) provisionedHosts
+        // lib.mapAttrs (
+          _: host: nixpkgs-system.lib.nixosSystem { modules = [ (host + "/system.nix") ]; }
+        ) servers;
     };
 }
