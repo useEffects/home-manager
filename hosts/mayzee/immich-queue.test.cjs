@@ -85,13 +85,21 @@ test("durable pause preserves the ML backlog and only opens under a healthy leas
   let healthy = false;
   let stallPing = false;
   let timedOutPings = 0;
+  let healthyPings = 0;
   let handlerErrors = 0;
+  const pingSockets = new WeakSet();
   fixture = createServer((request, response) => {
     if (request.url === "/ping") {
+      if (pingSockets.has(request.socket)) {
+        request.socket.destroy();
+        return;
+      }
+      pingSockets.add(request.socket);
       if (stallPing) {
         response.once("close", () => { timedOutPings += 1; });
         return;
       }
+      if (healthy) healthyPings += 1;
       response.writeHead(healthy ? 200 : 503).end(healthy ? "pong" : "");
     } else {
       response.end(`immich_jobs_smart_search_failed_total ${handlerErrors}\nimmich_jobs_thumbnail_generation_failed_total 99\n`);
@@ -150,6 +158,9 @@ test("durable pause preserves the ML backlog and only opens under a healthy leas
   worker = new Worker("smartSearch", () => new Promise((resolve) => { finishJob = resolve; }), opts);
   healthy = true;
   await until(async () => (await status())?.active === 1);
+  await until(() => healthyPings >= 3);
+  assert.equal(await search.isPaused(), false, "stale keep-alive resets must not stop healthy inference");
+  assert.equal((await status()).interrupted, 0);
   stallPing = true;
   await until(() => timedOutPings > 0);
   await delay(250);

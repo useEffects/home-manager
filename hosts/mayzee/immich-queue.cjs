@@ -65,6 +65,8 @@ async function localFetch(url) {
     const response = await fetch(url, {
       redirect: "error",
       signal: AbortSignal.timeout(httpTimeoutMs),
+      // A stale keep-alive reset is indistinguishable from an outage to the gate.
+      headers: { connection: "close" },
     });
     if (response.ok) {
       return await response.text();
