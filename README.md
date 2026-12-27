@@ -8,6 +8,7 @@ NixOS settings:
 | `lenovo` | `aprilia` | Lenovo laptop |
 | `desktop` | `aprilia` | Desktop |
 | `homelab` | `may` | Azure VM |
+| [`homelab-identity`](hosts/homelab-identity/) | `may` | Separate Azure identity and password vault VM |
 
 `home/` owns the shared applications, desktop, GNOME metrics, and Copilot
 configuration. `nixos/common/` supplies the same GNOME, GDM, and system browser
