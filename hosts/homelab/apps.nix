@@ -43,7 +43,6 @@ in
         ROCKET_PORT = 8222;
         SIGNUPS_ALLOWED = false;
       };
-      environmentFile = "/var/lib/secrets/vaultwarden.env";
     };
   };
 

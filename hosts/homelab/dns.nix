@@ -21,11 +21,8 @@
     enable = true;
     ports = [ "127.0.0.1:8081" ];
   };
-  systemd.services = {
-    pihole-ftl.serviceConfig.EnvironmentFile = "/var/lib/secrets/pihole.env";
-    # Downloads the block lists again.
-    pihole-ftl-setup.startAt = "weekly";
-  };
+  # Downloads the block lists again.
+  systemd.services.pihole-ftl-setup.startAt = "weekly";
   networking.firewall.interfaces.tailscale0 = {
     allowedTCPPorts = [ 53 ];
     allowedUDPPorts = [ 53 ];

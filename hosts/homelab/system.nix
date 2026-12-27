@@ -8,8 +8,8 @@ in
     ./bans.nix
     ./dns.nix
     ./headscale.nix
-    ./passwords.nix
     ./proxy.nix
+    ./secrets.nix
     ./tailnet.nix
     ./themes.nix
   ];
