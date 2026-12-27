@@ -8,6 +8,7 @@ in
   imports = [
     ./apps.nix
     ./recovery.nix
+    ./status.nix
   ];
 
   options.homelab.juniper = {
