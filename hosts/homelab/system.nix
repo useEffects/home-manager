@@ -11,6 +11,7 @@ in
     ./passwords.nix
     ./proxy.nix
     ./tailnet.nix
+    ./themes.nix
   ];
 
   nixpkgs.hostPlatform = "x86_64-linux";

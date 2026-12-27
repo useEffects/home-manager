@@ -87,7 +87,13 @@
           }
         ) provisionedHosts
         // lib.mapAttrs (
-          _: host: nixpkgs-system.lib.nixosSystem { modules = [ (host + "/system.nix") ]; }
+          _: host:
+          nixpkgs-system.lib.nixosSystem {
+            modules = [
+              catppuccin.nixosModules.catppuccin
+              (host + "/system.nix")
+            ];
+          }
         ) servers;
     };
 }
