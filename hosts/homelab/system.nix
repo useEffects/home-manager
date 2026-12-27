@@ -8,6 +8,7 @@ in
     ./bans.nix
     ./dns.nix
     ./passwords.nix
+    ./proxy.nix
     ./tailnet.nix
   ];
 
