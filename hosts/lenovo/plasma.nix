@@ -50,6 +50,8 @@ in
           export QT_STYLE_OVERRIDE=Klassy
           export QT_QPA_PLATFORMTHEME=kde
           export QML_IMPORT_PATH=${lib.escapeShellArg quickSettingsQml}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
+          # Qt searches this one first, so the panel's overlay wins over KDE's.
+          export QML2_IMPORT_PATH=${panel}/lib/qml''${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}
         fi
       '';
     };

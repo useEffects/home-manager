@@ -55,5 +55,15 @@ pkgs.stdenv.mkDerivation {
     done > "$applet/contents/ui/qmldir"
     cp ${tokens} "$applet/contents/ui/tokens.js"
     printf 'plugin panelstream\n' > "$applet/contents/ui/stream/qmldir"
+
+    # Plasma finds its overlay by module name, so a module of that name replaces it.
+    overlay="$out/lib/qml/org/kde/plasma/workspace/osd"
+    mkdir -p "$overlay"
+    for part in Osd OsdItem Level PanelIcon Design StatusIcons; do
+      ln -s "$applet/contents/ui/$part.qml" "$overlay/"
+    done
+    ln -s "$applet/contents/ui/tokens.js" "$overlay/"
+    printf '%s\n' 'module org.kde.plasma.workspace.osd' 'singleton Design 1.0 Design.qml' \
+      'singleton StatusIcons 1.0 StatusIcons.qml' 'Osd 1.0 Osd.qml' 'OsdItem 1.0 OsdItem.qml' > "$overlay/qmldir"
   '';
 }
