@@ -49,18 +49,28 @@ does not remove billed disks or networking.
    credentials separately through SOPS. Never put plaintext secrets in VM
    custom data, ARM parameters, Nix options, or a flake input.
 4. Use Azure's [managed disk direct upload] to upload each fixed VHD as a
-   Gen2 Linux OS disk. Revoke upload access and disable disk public access
-   before attachment. Resize the seed disk offline for the intended data
-   (the ext4 filesystem grows on boot). Deploy the same ARM template with
-   `juniperDiskId`, `mayzeeDiskId` and `apriliaDiskId`. It attaches these
-   disks, not a marketplace image. Juniper comes up first for private egress.
+   Gen2 Linux OS disk. The 4 GiB VHD includes a 512-byte footer, so pass the
+   entire file length as `--upload-size-bytes`. After upload, revoke access
+   and set the disk's network access policy to `DenyAll` with public network
+   access disabled. Resize the unattached disks (the ext4 filesystems grow
+   on boot). Deploy the same ARM template with `juniperDiskId` first, then
+   with all three disk IDs once Juniper's private health probe is active.
 5. Use `wireproxy -c <private-dir>/edge.conf` and
    `wireproxy -c <private-dir>/home.conf` on the controller. These bind
    loopback only and require no root privileges. The generated `ssh_config`
-   pins each VM's host key. Use it in `NIX_SSHOPTS` with `nixos-rebuild`,
-   with Aprilia as `--build-host` and each role as `--target-host`. Build and
-   switch using the committed profiles, not by editing guest files or
-   opening a temporary SSH port.
+   pins each VM's host key. Aprilia's seed can build the service closures
+   before its Gitea runners are enabled. Switch Juniper and Mayzee first,
+   then Aprilia after encrypting its repo-scoped runner tokens:
+
+   ```console
+   NIX_SSHOPTS="-F <private-dir>/ssh_config" nixos-rebuild switch \
+     --flake .#<role> --override-input azure-lab-settings path:<settings-directory> \
+     --no-write-lock-file --build-host ssh-ng://aprilia --target-host ssh-ng://<role> \
+     --elevate sudo --no-reexec --use-substitutes
+   ```
+
+   Build and switch using the committed profiles, not by editing guest files
+   or opening a temporary SSH port.
 
 The `azure-lab-settings` flake input supplies public overrides and SOPS
 ciphertext to the Azure profiles. Copy the default input to a separate

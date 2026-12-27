@@ -73,7 +73,8 @@ the gate doesn't retry or discard jobs. Never give Aprilia an Immich API key.
 Also import `backup.nix`. Enable `services.mayzee.backup.receiver.enable`
 with Juniper's WireGuard recovery profile. It listens on
 `172.29.41.2:8000` and uses the existing append-only `/identity/` repository
-contract; initialize/restore it as described by the shared recovery runbook.
+contract. Juniper initializes the repository on its first backup. Use the
+shared recovery runbook for restores.
 
 Enable `services.mayzee.backup.enable` after provisioning its password and a
 dedicated disk with space for the application data. Set
