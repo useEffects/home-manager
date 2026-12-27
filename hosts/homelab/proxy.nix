@@ -3,15 +3,15 @@
 let
   address = import ./address.nix;
 
-  # HTTPS port on the tailnet and the local port of the app behind it.
+  # Public HTTPS port and the local port of the app behind it.
   webApps = {
-    "2283" = 2283; # Immich
-    "3000" = 3000; # Gitea
-    "3001" = 3001; # Uptime Kuma
-    "4533" = 4533; # Navidrome
-    "8081" = 8081; # Pi-hole
-    "8222" = 8222; # Vaultwarden
-    "8920" = 8096; # Jellyfin already holds 8096 on every address
+    "2283" = 12283; # Immich
+    "3000" = 13000; # Gitea
+    "3001" = 13001; # Uptime Kuma
+    "4533" = 14533; # Navidrome
+    "8081" = 18081; # Pi-hole
+    "8222" = 18222; # Vaultwarden
+    "8920" = 8096; # Jellyfin
   };
 
   server = listen: routes: {
@@ -31,12 +31,17 @@ let
   ];
 in
 {
+  # The public listeners include loopback, so the backends need separate ports.
+  services.immich.port = webApps."2283";
+  services.gitea.settings.server.HTTP_PORT = webApps."3000";
+  services.uptime-kuma.settings.PORT = toString webApps."3001";
+  services.navidrome.settings.Port = webApps."4533";
+  services.pihole-web.ports = lib.mkForce [ "127.0.0.1:${toString webApps."8081"}" ];
+  services.vaultwarden.config.ROCKET_PORT = lib.mkForce webApps."8222";
+
   services.caddy = {
     enable = true;
     enableReload = false;
-    # JSON rather than a Caddyfile: there, limiting the apps to the tailnet
-    # address would also move the certificate checks to it, and the login server
-    # needs its certificate before the tailnet exists.
     settings = {
       admin.disabled = true;
       logging.logs = {
@@ -60,8 +65,7 @@ in
           }
         ];
         http.servers = {
-          # The only web server on the internet. Devices don't need Headscale's
-          # admin API.
+          # Devices log into Headscale here, but don't need its admin API.
           login =
             server ":443" [
               {
@@ -96,7 +100,7 @@ in
         // lib.mapAttrs' (
           https: local:
           lib.nameValuePair "app-${https}" (
-            server "${address.ipv4}:${https}" [
+            server ":${https}" [
               {
                 match = [ { host = [ address.domain ]; } ];
                 handle = forwardTo local;
@@ -108,11 +112,5 @@ in
     };
   };
 
-  # Caddy starts before the server has its tailnet address.
-  boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
-
-  networking.firewall = {
-    allowedTCPPorts = [ 443 ];
-    interfaces.tailscale0.allowedTCPPorts = map lib.toInt (lib.attrNames webApps);
-  };
+  networking.firewall.allowedTCPPorts = [ 443 ] ++ map lib.toInt (lib.attrNames webApps);
 }
