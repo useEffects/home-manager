@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Id": "org.useeffects.catppuccin.status",
+    "Name": "Catppuccin Status",
+    "Description": "Workspace bar status, vitals, and the stereo playback spectrum",
+    "Icon": "utilities-system-monitor",
+    "Version": "1",
+    "Category": "System Information"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
