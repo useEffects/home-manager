@@ -58,7 +58,7 @@ public:
             QStringLiteral("org.freedesktop.DBus.Properties"), QStringLiteral("Set"));
         request << QStringLiteral("org.kde.KWin.VirtualDesktopManager") << QStringLiteral("current")
                 << QVariant::fromValue(QDBusVariant(desktop));
-        sendWorkspaceRequest(request);
+        sendRequest(request);
     }
 
     Q_INVOKABLE void toggleOverview()
@@ -67,21 +67,46 @@ public:
             QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/component/kwin"),
             QStringLiteral("org.kde.kglobalaccel.Component"), QStringLiteral("invokeShortcut"));
         request << QStringLiteral("Overview");
-        sendWorkspaceRequest(request);
+        sendRequest(request);
+    }
+
+    Q_INVOKABLE void sessionAction(const QString &action)
+    {
+        if (action == u"lock") {
+            sendRequest(QDBusMessage::createMethodCall(
+                QStringLiteral("org.freedesktop.ScreenSaver"), QStringLiteral("/ScreenSaver"),
+                QStringLiteral("org.freedesktop.ScreenSaver"), QStringLiteral("Lock")));
+        } else if (action == u"power") {
+            sendRequest(QDBusMessage::createMethodCall(
+                QStringLiteral("org.kde.LogoutPrompt"), QStringLiteral("/LogoutPrompt"),
+                QStringLiteral("org.kde.LogoutPrompt"), QStringLiteral("promptAll")));
+        } else if (action == u"settings") {
+            launch(QStringLiteral("systemsettings"), {});
+        } else if (action == u"nightlight") {
+            launch(QStringLiteral("systemsettings"), {QStringLiteral("kcm_nightlight")});
+        } else if (action == u"latte" || action == u"mocha") {
+            launch(QStringLiteral("plasma-catppuccin"), {action});
+        }
     }
 
 Q_SIGNALS:
     void readingsChanged();
 
 private:
-    void sendWorkspaceRequest(const QDBusMessage &request)
+    void sendRequest(const QDBusMessage &request)
     {
         auto *result = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(request), this);
         connect(result, &QDBusPendingCallWatcher::finished, this, [result] {
             if (result->isError())
-                qWarning() << "Cannot change Plasma workspace:" << result->error().message();
+                qWarning() << "Cannot perform Plasma panel action:" << result->error().message();
             result->deleteLater();
         });
+    }
+
+    static void launch(const QString &program, const QStringList &arguments)
+    {
+        if (!QProcess::startDetached(program, arguments))
+            qWarning() << "Cannot launch Plasma panel action:" << program;
     }
 
     void stop()

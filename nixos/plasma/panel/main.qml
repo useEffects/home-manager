@@ -5,17 +5,25 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import "stream" as Stream
-import "palette.js" as Palette
+import "appearance.js" as Appearance
 
 PlasmoidItem {
     id: root
     readonly property string section: Plasmoid.configuration.section
     readonly property bool light: Kirigami.Theme.backgroundColor.r > 0.5
-    readonly property var palette: light ? Palette.latte : Palette.mocha
+    readonly property var palette: light ? Appearance.latte : Appearance.mocha
     property date now: new Date()
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
+
+    Connections {
+        target: Plasmoid
+        function onActivated() {
+            if (root.section === "controls" || root.section === "clock")
+                root.expanded = !root.expanded;
+        }
+    }
 
     Stream.PanelStream {
         id: stream
@@ -38,14 +46,14 @@ PlasmoidItem {
 
     compactRepresentation: Item {
         id: compact
-        readonly property int inset: root.section === "controls" ? 18 : root.section === "workspace" ? 15 : 8
+        readonly property int inset: Design.insets[root.section] ?? Design.gap
         property real centerX: width / 2
         Layout.minimumWidth: details.width + inset * 2
         Layout.preferredWidth: Layout.minimumWidth
         Layout.fillWidth: root.section === "clock"
         Layout.fillHeight: true
         implicitWidth: Layout.minimumWidth
-        implicitHeight: 38
+        implicitHeight: Design.panelHeight
 
         function centerClock() {
             if (root.section === "clock" && Window.window)
@@ -86,7 +94,7 @@ PlasmoidItem {
             StatusReading {
                 visible: root.section === "vitals" && stream.readings.temperature !== undefined &&
                     stream.readings.temperature !== null
-                icon: Qt.resolvedUrl("vitals-icons/temperature-symbolic.svg")
+                icon: "temperature-symbolic"
                 value: `${stream.readings.temperature}\u00b0C`
                 readonly property int degrees: stream.readings.temperature ?? 0
                 readonly property color heatColor: degrees >= 80 ? root.palette.red
@@ -96,21 +104,21 @@ PlasmoidItem {
             }
             StatusReading {
                 visible: root.section === "vitals"
-                icon: Qt.resolvedUrl("vitals-icons/cpu-symbolic.svg")
+                icon: "cpu-symbolic"
                 value: root.percent(stream.readings.cpu)
                 iconColor: root.palette.mauve
                 textColor: root.palette.text
             }
             StatusReading {
                 visible: root.section === "vitals"
-                icon: Qt.resolvedUrl("vitals-icons/memory-symbolic.svg")
+                icon: "memory-symbolic"
                 value: root.percent(stream.readings.ram)
                 iconColor: root.palette.blue
                 textColor: root.palette.text
             }
             StatusReading {
                 visible: root.section === "vitals"
-                icon: Qt.resolvedUrl("vitals-icons/storage-symbolic.svg")
+                icon: "storage-symbolic"
                 value: root.percent(stream.readings.disk)
                 iconColor: root.palette.maroon
                 textColor: root.palette.text
@@ -119,13 +127,11 @@ PlasmoidItem {
                 visible: root.section === "clock"
                 text: Qt.formatDateTime(root.now, "MMM d h:mm AP")
                 color: root.palette.text
-                font.family: "Inter"
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
+                font: Design.panelFont
             }
             StatusReading {
                 visible: root.section === "media"
-                icon: Qt.resolvedUrl("status-icons/actions/go-down-symbolic.svg")
+                icon: "go-down-symbolic"
                 value: stream.readings.download ?? "\u2014"
                 minimumTextWidth: 62
                 iconColor: root.palette.teal
@@ -137,8 +143,7 @@ PlasmoidItem {
                 height: implicitHeight
                 anchors.verticalCenter: parent.verticalCenter
                 levels: stream.readings.levels
-                colors: [root.palette.red, root.palette.peach, root.palette.yellow, root.palette.green,
-                    root.palette.teal, root.palette.sapphire, root.palette.mauve]
+                colors: Design.spectrum.map(role => root.palette[role])
             }
             Loader {
                 active: root.section === "controls"
@@ -162,12 +167,17 @@ PlasmoidItem {
             Keys.onReturnPressed: root.expanded = !root.expanded
             onClicked: root.expanded = !root.expanded
         }
+        Loader {
+            active: root.section === "controls"
+            sourceComponent: TrayScale { anchor: compact }
+        }
     }
 
     fullRepresentation: Loader {
         readonly property bool controls: root.section === "controls"
-        Layout.minimumWidth: controls ? 335 : 580
-        Layout.minimumHeight: controls ? 185 : 245
+        active: controls || root.section === "clock"
+        Layout.minimumWidth: controls ? 370 : 600
+        Layout.minimumHeight: Math.max(290, item?.implicitHeight ?? 0)
         sourceComponent: controls ? controlCenter : clockPopup
     }
     Component {
@@ -175,10 +185,19 @@ PlasmoidItem {
         ClockPopup {
             today: root.now
             paletteColors: root.palette
+            opened: root.expanded
         }
     }
     Component {
         id: controlCenter
-        ControlCenter { paletteColors: root.palette }
+        ControlCenter {
+            paletteColors: root.palette
+            light: root.light
+            readings: stream.readings
+            onCommandRequested: action => {
+                root.expanded = false;
+                stream.sessionAction(action);
+            }
+        }
     }
 }

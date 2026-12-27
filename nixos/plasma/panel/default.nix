@@ -7,7 +7,6 @@
 let
   k = pkgs.kdePackages;
   pulse = pkgs.pulseaudio;
-  vitals = pkgs.gnomeExtensions.vitals;
   readings = pkgs.runCommand "plasma-status-readings" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
     mkdir -p "$out/bin" "$out/lib"
     substitute ${./readings.mjs} "$out/lib/readings.mjs" \
@@ -20,17 +19,22 @@ let
       --add-flags "-m $out/lib/readings.mjs" --set LC_ALL C \
       --prefix GI_TYPELIB_PATH : ${lib.makeSearchPath "lib/girepository-1.0" [ pkgs.networkmanager ]}
   '';
-  paletteJs = pkgs.writeText "plasma-status-palette.js" (
-    lib.concatMapStrings
-      (variant: ''
-        const ${variant} = ${
-          builtins.toJSON (lib.mapAttrs (_: value: value.hex) palette.${variant}.colors)
-        };
-      '')
-      [
-        "latte"
-        "mocha"
-      ]
+  appearanceJs = pkgs.writeText "plasma-status-appearance.js" (
+    ''
+      .pragma library
+      const typography = ${builtins.toJSON (import ../../../appearance/font-settings.nix)};
+    ''
+    +
+      lib.concatMapStrings
+        (variant: ''
+          const ${variant} = ${
+            builtins.toJSON (lib.mapAttrs (_: value: value.hex) palette.${variant}.colors)
+          };
+        '')
+        [
+          "latte"
+          "mocha"
+        ]
   );
 in
 pkgs.stdenv.mkDerivation {
@@ -49,9 +53,9 @@ pkgs.stdenv.mkDerivation {
     cp "$src/metadata.json" "$applet/"
     install -Dm644 "$src/config.xml" "$applet/contents/config/main.xml"
     cp "$src/"*.qml "$applet/contents/ui/"
-    cp ${paletteJs} "$applet/contents/ui/palette.js"
-    ln -s ${pkgs.adwaita-icon-theme}/share/icons/Adwaita/symbolic "$applet/contents/ui/status-icons"
-    ln -s ${vitals}/share/gnome-shell/extensions/${vitals.extensionUuid}/icons/gnome "$applet/contents/ui/vitals-icons"
+    printf 'singleton Design 1.0 Design.qml\nsingleton NotificationFocus 1.0 NotificationFocus.qml\n' \
+      > "$applet/contents/ui/qmldir"
+    cp ${appearanceJs} "$applet/contents/ui/appearance.js"
     printf 'plugin panelstream\n' > "$applet/contents/ui/stream/qmldir"
   '';
 }

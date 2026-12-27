@@ -1,5 +1,4 @@
 import QtQuick
-import org.kde.kirigami as Kirigami
 
 Row {
     required property string icon
@@ -9,12 +8,10 @@ Row {
     property int minimumTextWidth: 0
     spacing: 6
 
-    Kirigami.Icon {
+    PanelIcon {
         source: parent.icon
         color: parent.iconColor
         isMask: true
-        width: 14
-        height: 14
         anchors.verticalCenter: parent.verticalCenter
     }
 
@@ -22,9 +19,7 @@ Row {
         width: Math.max(implicitWidth, parent.minimumTextWidth)
         text: parent.value
         color: parent.textColor
-        font.family: "Inter"
-        font.pixelSize: 13
-        font.weight: Font.DemiBold
+        font: Design.panelFont
         anchors.verticalCenter: parent.verticalCenter
     }
 }

@@ -29,9 +29,11 @@ add(status, {section: "clock"});
 add(status, {section: "media"});
 const tray = add("org.kde.plasma.systemtray", {scaleIconsToFit: false, iconSpacing: 1});
 tray.currentConfigGroup = ["General"];
+// Applications appear through Plasma's native StatusNotifier model. Only hide
+// the built-in controls that already have equivalents in the status strip.
 tray.writeConfig("hiddenItems", [
     "org.kde.plasma.volume", "org.kde.plasma.networkmanagement", "org.kde.plasma.bluetooth",
     "org.kde.plasma.battery", "org.kde.plasma.brightness",
 ].join(","));
 tray.reloadConfig();
-add(status, {section: "controls"});
+add(status, {section: "controls"}).globalShortcut = "Meta+Shift+Q";
