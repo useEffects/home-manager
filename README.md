@@ -138,8 +138,8 @@ is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
 gives controls their own Catppuccin accents and uses contrasting knobs on
 the audio and brightness sliders. The clock menu lists notifications as
 separate cards, including multiple notifications from the same app.
-The top bar groups app tray icons in one full-height hover area while keeping
-each app's menu separate.
+The top bar groups app tray icons in one full-height hover area with the same
+padding and spacing as Quick Settings. Each app keeps its own menu.
 The equalizer gives each of its seven frequency bands a Catppuccin color and
 highlights beats from the default audio output while a media player is playing.
 It uses no microphone or saved audio, settles to dots in silence or when muted,
