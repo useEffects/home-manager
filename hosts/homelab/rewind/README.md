@@ -23,17 +23,22 @@ the HLS backend. SSH is unchanged.
    A late viewer or refreshed page sees the same rolling history. There may
    be several seconds of delay at the live edge.
 4. Press **Stop stream** on the phone to shut off the camera and retire the
-   link. New playback stops being available immediately. MediaMTX lets
-   already-open HLS sessions finish for up to 30 seconds, then drops them.
-   Nothing is recorded or available for replay after that.
+   link. Once the live muxer closes, even previously issued playlist and
+   segment URLs stop serving media. There is no on-demand replay.
 
 The publisher requests 1080p at 30 fps and allows up to 8 Mb/s for H.264.
 Actual resolution and bitrate depend on the phone, browser and connection.
 WebRTC video is lossy, but the VM copies it to HLS without re-encoding. If
 enabled, the microphone's WebRTC audio is converted to AAC for HLS players.
 
-Only one publisher can hold the camera slot. MediaMTX keeps 60 complete HLS
-segments plus the current segment in RAM (normally about two minutes with
-two-second keyframes; longer if the browser sends them farther apart). The
-per-segment limit is 4 MB and the history uses no disk. Ingest and playback
-are capped at 384 MiB and 512 MiB of RAM, respectively.
+Only one publisher can hold the camera slot. MediaMTX keeps 3,600 complete
+HLS segments per track plus the current segment in a private cache on the VM's
+ext4 disk. At one second or more per segment, that is at least one hour once
+the window fills (about two hours with two-second keyframes). Budget up to
+about 29 GiB for video and audio at the `4M` per-segment limit. Ingest and
+playback remain capped at 384 MiB and 512 MiB of RAM, respectively.
+
+The muxer removes media as it rolls off or the stream stops. Remaining
+playlist and initialization files are aged out by systemd-tmpfiles, and the
+cache is cleared on service start after a restart or crash. Caddy never serves
+these files directly.

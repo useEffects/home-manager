@@ -15,6 +15,13 @@ let
   playbackHttp = "127.0.0.1:8888";
   playbackRtspPort = 8555;
   playbackRtsp = "127.0.0.1:${toString playbackRtspPort}";
+  cacheDirectory = "rewind";
+  hlsDirectory = "/var/cache/${cacheDirectory}";
+  clearHlsCache = pkgs.writeText "rewind-tmpfiles.conf" ''
+    R ${hlsDirectory}/live - - - -
+  '';
+  # Select MediaMTX's shared HLS session on loopback, not viewer authentication.
+  hlsProxyToken = "rewind-loopback-proxy";
   publisherSecret = "logins/rewind-publisher";
   streamId = "[0-9a-f]{32}";
   streamPath = "live/${streamId}";
@@ -63,14 +70,10 @@ let
       }
       serve
     ];
-  proxy =
-    match: dial:
-    route match [
-      {
-        handler = "reverse_proxy";
-        upstreams = [ { inherit dial; } ];
-      }
-    ];
+  proxy = dial: {
+    handler = "reverse_proxy";
+    upstreams = [ { inherit dial; } ];
+  };
   notFound = {
     handle = [
       {
@@ -229,12 +232,13 @@ in
       ];
       hlsAlwaysRemux = true;
       hlsVariant = "fmp4";
-      hlsSegmentCount = 60;
+      # The shared session closes with the muxer instead of draining for 30s.
+      hlsCDNSecret = hlsProxyToken;
+      hlsSegmentCount = 3600;
       # Browser keyframes are usually about two seconds apart, not exactly two.
       hlsSegmentDuration = "1s";
       hlsSegmentMaxSize = "4M";
-      # Disk-backed HLS leaves files behind after the muxer closes.
-      hlsDirectory = "";
+      inherit hlsDirectory;
       paths."~^${streamPath}$".source = "publisher";
     };
   };
@@ -250,6 +254,9 @@ in
       after = [ "nftables.service" ];
       requires = [ "nftables.service" ];
       serviceConfig = {
+        CacheDirectory = cacheDirectory;
+        CacheDirectoryMode = "0700";
+        ExecStartPre = "${lib.getExe' pkgs.systemd "systemd-tmpfiles"} --remove ${clearHlsCache}";
         MemoryHigh = "384M";
         MemoryMax = "512M";
       };
@@ -275,6 +282,9 @@ in
       };
     };
   };
+
+  # Normal muxer shutdown removes the media but leaves init files and playlists.
+  systemd.tmpfiles.settings."10-rewind"."/var/cache/private/${cacheDirectory}/live".e.age = "1d";
 
   networking.nftables = {
     # Only the ingest service's FFmpeg process can publish to the DVR.
@@ -310,13 +320,23 @@ in
           "/hls.min.js"
         ];
       } [ serve ])
-      (proxy {
-        method = [
-          "GET"
-          "HEAD"
-        ];
-        path_regexp.pattern = "^/${streamPath}/[A-Za-z0-9_-]+[.](m3u8|mp4)$";
-      } playbackHttp)
+      (route
+        {
+          method = [
+            "GET"
+            "HEAD"
+          ];
+          path_regexp.pattern = "^/${streamPath}/[A-Za-z0-9_-]+[.](m3u8|mp4)$";
+        }
+        [
+          (
+            proxy playbackHttp
+            // {
+              headers.request.set.Authorization = [ "Bearer ${hlsProxyToken}" ];
+            }
+          )
+        ]
+      )
     ];
     rewind-publish = site publisherPort "camera=(self), microphone=(self)" [
       (page { path = [ "/" ]; } "publish.html")
@@ -326,15 +346,15 @@ in
           "/camera.js"
         ];
       } [ serve ])
-      (proxy {
+      (route {
         method = [ "POST" ];
         path = [ "/camera/whip" ];
         expression = ''{http.request.uri.query}.matches("^${streamId}$")'';
-      } ingestHttp)
-      (proxy {
+      } [ (proxy ingestHttp) ])
+      (route {
         method = [ "DELETE" ];
         path_regexp.pattern = "^/camera/whip/[0-9a-f-]{36}$";
-      } ingestHttp)
+      } [ (proxy ingestHttp) ])
     ];
   };
 }
