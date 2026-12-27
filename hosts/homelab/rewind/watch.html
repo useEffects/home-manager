@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Camera · Homelab Rewind</title>
+    <link rel="stylesheet" href="/player.css">
+    <script src="/hls.min.js" defer></script>
+    <script src="/player.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Live camera</h1>
+      <noscript>Enable JavaScript to watch or rewind this stream.</noscript>
+      <section aria-label="Livestream player">
+        <video id="video" aria-label="Livestream" playsinline muted preload="none"></video>
+        <div class="timeline">
+          <label for="position">Rewind</label>
+          <input id="position" type="range" min="0" max="0" step="0.1" value="0" disabled>
+          <output id="offset" for="position">–</output>
+        </div>
+        <div class="row">
+          <button id="play" type="button" disabled>Play</button>
+          <button id="back-5" type="button" disabled>−5 s</button>
+          <button id="back-10" type="button" disabled>−10 s</button>
+          <button id="go-live" type="button" disabled>Go Live</button>
+          <button id="sound" type="button" disabled>Unmute</button>
+          <button id="retry" type="button" hidden>Retry</button>
+        </div>
+        <p id="status" role="status">Connecting to the live stream…</p>
+      </section>
+    </main>
+  </body>
+</html>
