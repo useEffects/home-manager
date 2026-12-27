@@ -1,5 +1,5 @@
 let
-  inherit (import ../../users/aprilia) username;
+  user = import ../../users/may;
 in
 {
   imports = [
@@ -17,8 +17,9 @@ in
   nixpkgs.hostPlatform = "x86_64-linux";
   networking.hostName = "homelab";
 
-  users.users.${username} = {
+  users.users.${user.username} = {
     isNormalUser = true;
+    home = user.homeDirectory;
     extraGroups = [ "wheel" ];
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOUWDUEC1PnKzoM7eqVSyJ+6tLpbsGvBPZUhLA8Vyo3Q homelab"
