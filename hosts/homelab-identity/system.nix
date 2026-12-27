@@ -19,6 +19,12 @@ in
   nixpkgs.hostPlatform = "x86_64-linux";
   networking.hostName = "homelab-identity";
 
+  # The blank disk may be installed while attached to the existing homelab.
+  disko.devices.disk.os.content.partitions = {
+    esp.label = "homelab-identity-esp";
+    root.label = "homelab-identity-root";
+  };
+
   users.users.${username} = {
     isNormalUser = true;
     home = homeDirectory;
