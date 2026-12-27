@@ -40,9 +40,10 @@
         desktop = ./hosts/desktop;
         lenovo = ./hosts/lenovo;
       };
-      servers = {
-        homelab = ./hosts/homelab;
-        homelab-identity = ./hosts/homelab-identity;
+      serverModules = {
+        homelab = [ ./hosts/homelab/system.nix ];
+        homelab-identity = [ ./hosts/homelab-identity/system.nix ];
+        homelab-recovery = serverModules.homelab ++ [ ./hosts/homelab/recovery.nix ];
       };
       mkHome =
         host: user: extraModules:
@@ -100,15 +101,15 @@
           }
         ) provisionedHosts
         // lib.mapAttrs (
-          _: host:
+          _: modules:
           nixpkgs-system.lib.nixosSystem {
             modules = [
               catppuccin.nixosModules.catppuccin
               disko.nixosModules.disko
               sops-nix.nixosModules.sops
-              (host + "/system.nix")
-            ];
+            ]
+            ++ modules;
           }
-        ) servers;
+        ) serverModules;
     };
 }

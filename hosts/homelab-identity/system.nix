@@ -12,6 +12,7 @@ in
     ../homelab/azure.nix
     ../homelab/disk.nix
     ./apps.nix
+    ./recovery.nix
     ./resources.nix
   ];
 
