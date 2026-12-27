@@ -55,6 +55,8 @@ in
         ++ map (extension: extension.extensionUuid) extensions
         ++ [ downloadMeter.uuid ];
       };
+      # Let the panel stylesheet control app tray spacing instead of AppIndicator's inline padding.
+      "org/gnome/shell/extensions/appindicator".compact-mode-enabled = false;
       "org/gnome/shell/window-switcher".current-workspace-only = false;
       "org/gnome/desktop/wm/keybindings" = {
         switch-applications = [ "<Super>Tab" ];

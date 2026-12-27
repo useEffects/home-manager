@@ -1,4 +1,3 @@
-import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
@@ -43,8 +42,8 @@ export function groupAppTray() {
 
     const groups = [panel._leftBox, panel._centerBox, panel._rightBox].map(box => {
         const tray = new St.BoxLayout({
-            style_class: 'catppuccin-app-tray', reactive: true, track_hover: true,
-            y_align: Clutter.ActorAlign.CENTER, visible: false,
+            style_class: 'panel-button catppuccin-app-tray', reactive: true, track_hover: true,
+            visible: false,
         });
         const updateVisibility = () => {
             tray.visible = !Main.sessionMode.isLocked && tray.get_children().some(child => child.child?.visible);
