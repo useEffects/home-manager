@@ -38,10 +38,19 @@ async function stop(child) {
 test("durable pause preserves the ML backlog and only opens under a healthy lease", { timeout: 60_000 }, async (t) => {
   const work = await mkdtemp(join(tmpdir(), "mayzee-queue-"));
   const socket = join(work, "redis.sock");
-  const redis = spawn(process.env.REDIS_SERVER_BIN, [
+  const startRedis = () => spawn(process.env.REDIS_SERVER_BIN, [
     "--port", "0", "--unixsocket", socket, "--dir", work, "--appendonly", "yes",
   ], { stdio: ["ignore", "ignore", "inherit"] });
+  const waitForRedis = () => until(async () => {
+    try {
+      return (await stat(socket)).isSocket();
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      return false;
+    }
+  });
 
+  let redis = startRedis();
   let finishJob;
   let gate;
   let fixture;
@@ -57,14 +66,7 @@ test("durable pause preserves the ML backlog and only opens under a healthy leas
     await stop(redis);
     await rm(work, { recursive: true, force: true });
   });
-  await until(async () => {
-    try {
-      return (await stat(socket)).isSocket();
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-      return false;
-    }
-  });
+  await waitForRedis();
 
   const opts = { prefix: "immich_bull", connection: { path: socket } };
   const makeQueue = (name) => {
@@ -170,4 +172,18 @@ test("durable pause preserves the ML backlog and only opens under a healthy leas
   await pause();
   assert.equal(await faces.isPaused(), true);
   assert.equal(await faces.count() + (await faces.getJobCounts("paused")).paused, 1_252);
+
+  await worker.close();
+  worker = undefined;
+  await Promise.all(queries.splice(0).map((queue) => queue.close()));
+  await stop(redis);
+  redis = startRedis();
+  await waitForRedis();
+  const restored = makeQueue("faceDetection");
+  assert.equal(await restored.isPaused(), true);
+  const { waiting, paused, prioritized, delayed } =
+    await restored.getJobCounts("waiting", "paused", "prioritized", "delayed");
+  assert.equal(waiting + paused, 1_250);
+  assert.equal(prioritized, 1);
+  assert.equal(delayed, 1);
 });
