@@ -244,10 +244,14 @@ spectrum for the default output. The clock opens notifications and the calendar;
 the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
 and status messages use the same thick slider at the bottom of the screen.
 
-**Super** opens the app launcher; type to search apps and settings. Swiping up
+**Super** opens the app launcher; type to search apps and settings. A short swipe up
 with three or four fingers, **Super+W**, or the top-left corner shows open windows;
-middle-click closes one. Swiping sideways changes desktop. **Super+V** shows
-clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
+swipe down to go back, and middle-click a window to close it. Swiping sideways
+changes desktop. **Super+V** shows clipboard history. Dolphin is "Files" in Plasma;
+GNOME keeps its own.
+
+The lock screen accepts typing as soon as it appears. If it ever refuses the right
+password, press **Ctrl+Alt+F3**, log in, and run `loginctl unlock-sessions`.
 
 The first login sets 110% display scale and natural touchpad scrolling. Change
 either in System Settings; later builds leave your choice alone.
@@ -263,7 +267,7 @@ component. Surfaces are flat, with no borders, shadows, blur, or translucency.
 | --- | --- |
 | `nixos/plasma/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
 | `nixos/plasma/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
-| `nixos/plasma/session/` | Power menu, and the lock screen part that KDE blurs |
+| `nixos/plasma/session/` | Lock screen and power menu |
 
 Status and action glyphs are Google's Material Symbols, listed once in
 [`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
@@ -272,6 +276,11 @@ in the accent. Tray apps keep their own artwork and menus.
 
 `nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
 Klassy update rejects it, the system build fails before anything is activated.
+
+On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
+`LockScreen.qml` fails to load, KDE shows an emergency screen that can't unlock
+(seen in Plasma 6.8.4). KWin reads the lock screen and Overview at login, so changes
+to either need a new login.
 
 Run `plasma-catppuccin mocha` or `plasma-catppuccin latte`, or use Dark Style in
 Quick Settings, to change palettes without resetting the layout. Apps that cache
