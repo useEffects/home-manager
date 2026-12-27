@@ -3,6 +3,7 @@ let
 in
 {
   imports = [
+    ./apps.nix
     ./azure.nix
     ./dns.nix
     ./passwords.nix
