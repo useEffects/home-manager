@@ -211,10 +211,11 @@ Don't reuse Lenovo's disk UUIDs or commit secrets from the desktop installer.
 ## Azure homelab
 
 The `homelab` NixOS configuration runs on an Azure VM with four vCPUs, 8 GiB
-of RAM and an ext4 disk. The admin is `may`. SSH and the apps are reachable
-only from the Headscale network:
+of RAM and an ext4 disk. The admin is `may`. The web apps are public over
+HTTPS and use their own login settings. SSH and Pi-hole DNS are accessible
+only from the Headscale network.
 
-| App | Private address |
+| App | HTTPS address |
 |---|---|
 | Immich | <https://homelab-may.trafficmanager.net:2283> |
 | Gitea | <https://homelab-may.trafficmanager.net:3000> |
@@ -247,6 +248,41 @@ Navidrome, Pi-hole and Uptime Kuma use their built-in SQLite databases.
 Official Catppuccin themes are enabled for Gitea, Navidrome and Jellyfin. For
 Jellyfin v12, select a Legacy or TV layout in each browser to see the theme.
 There is no off-VM backup of app data by default.
+
+### Live camera and rewind
+
+Open <https://homelab-may.trafficmanager.net:8446> on the phone and sign in
+as `publisher`. Read its password with
+`sops decrypt --extract '["logins"]["rewind-publisher"]' hosts/homelab/secrets.yaml`.
+Allow camera access, start the stream, and share the generated watch link.
+Viewers can pause, scrub the shared history from before they joined, or select
+**Go live**. They do not need a Tailscale account, camera, or microphone. Anyone
+with that link can watch while the broadcast is live; share it accordingly.
+
+The phone targets high-quality 1080p when the camera and connection can keep
+up. Browser encoding is lossy, but the VM does not re-encode the video.
+Azure bills outbound traffic per viewer; high-bitrate streams use more data.
+
+### Azure deployment
+
+Render the ARM template from `nixosConfigurations.homelab.config.system.build.azureTemplate`.
+For a fresh host, deploy with `deployVm=false` first to reserve the public
+address and DNS names. Record the `publicIpv4` output in
+`hosts/homelab/address.nix` so enrolled devices can reach the relay.
+
+Build and install NixOS **on Azure**, onto an empty 128 GiB Gen2 OS disk
+attached to an installer VM. Point disko's `disko.devices.disk.os.device` at
+the verified staging disk, never the installer's own boot disk. The regular
+configuration uses the GPT labels at boot. Generate the final Ed25519 host
+key on the installer, add its public age recipient to `.sops.yaml`, run
+`sops updatekeys hosts/homelab/secrets.yaml`, and place the key in the new
+disk's `/etc/ssh` before installation. Detach the installed disk and deploy
+with `osDiskId` set to its resource ID. None of these deployments opens SSH.
+
+Leave `publicApps=false` during onboarding. Create and verify the application
+admins over Headscale before redeploying the same disk with `publicApps=true`.
+Keep `osDiskId` set on later ARM redeployments. Build routine NixOS updates
+on the VM with `sudo nixos-rebuild switch --flake /path/to/checkout#homelab`.
 
 ## Lenovo Wi-Fi
 
