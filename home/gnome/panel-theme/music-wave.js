@@ -11,6 +11,8 @@ import {getMixerControl} from 'resource:///org/gnome/shell/ui/status/volume.js';
 
 import {AudioSpectrum, CHANNELS, FRAME_BYTES, SAMPLE_RATE} from './audio-spectrum.js';
 
+const bandColors = ['red', 'peach', 'yellow', 'green', 'teal', 'sapphire', 'mauve'];
+
 export function addMusicWave() {
     // Reuse GNOME's media tracker instead of making a second set of MPRIS proxies.
     const source = Main.panel.statusArea.dateMenu?._messageList?._messageView?._mediaSource;
@@ -33,7 +35,7 @@ export function addMusicWave() {
     wave.connect('repaint', area => {
         const [width, height] = area.get_surface_size();
         const cr = area.get_context();
-        cr.setSourceColor(area.get_theme_node().get_foreground_color());
+        const theme = area.get_theme_node();
         const {levels} = spectrum;
         const pitch = width / levels.length;
         const thickness = Math.min(2.5, pitch * 0.6);
@@ -41,12 +43,15 @@ export function addMusicWave() {
         cr.setLineWidth(thickness);
         cr.setLineCap(Cairo.LineCap.ROUND);
         for (const [i, level] of levels.entries()) {
+            const [found, color] = theme.lookup_color(`-wave-${bandColors[i]}`, false);
+            // Palette changes can briefly leave the drawing area without its stylesheet.
+            cr.setSourceColor(found ? color : theme.get_foreground_color());
             const x = (i + 0.5) * pitch;
             const offset = level * reach;
             cr.moveTo(x, height / 2 - offset);
             cr.lineTo(x, height / 2 + offset);
+            cr.stroke();
         }
-        cr.stroke();
         cr.$dispose();
     });
 

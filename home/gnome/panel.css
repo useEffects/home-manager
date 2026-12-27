@@ -160,7 +160,13 @@
 }
 
 #panelBox #panel .catppuccin-music-wave {
-  color: @mauve@;
+  -wave-red: @red@;
+  -wave-peach: @peach@;
+  -wave-yellow: @yellow@;
+  -wave-green: @green@;
+  -wave-teal: @teal@;
+  -wave-sapphire: @sapphire@;
+  -wave-mauve: @mauve@;
   width: 30px;
   height: 18px;
 }
