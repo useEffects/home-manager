@@ -60,7 +60,10 @@ shared bearer token and a unique `{"id":"<run-id>"}` body with `PUT` to obtain o
 renew a 30-second lease. The holder's `DELETE` with the same body acknowledges
 that all four queues are paused. Another holder receives `409`. The queue can
 run only while the lease is valid and Aprilia returns `pong` from port 3003
-`/ping`. Health loss closes the gate without waiting for lease expiry. `GET`
+`/ping`. Definite health loss closes the gate before lease expiry. Probe timeouts
+get up to ten seconds from the last healthy response on an already-running
+lease, so cold model loading doesn't interrupt jobs; they cannot open a lease.
+`GET`
 reports `id`, `paused`, `pending`, `active`, `failed` and `interrupted`; `503`
 means no reliable snapshot. `failed` combines BullMQ failures and Immich's
 handler error telemetry, since Immich 3.4.3 can catch the error before BullMQ

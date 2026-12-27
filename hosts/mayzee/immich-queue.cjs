@@ -12,6 +12,8 @@ const pendingTypes = ["waiting", "paused", "delayed", "prioritized", "waiting-ch
 const leaseMs = 30_000;
 const tickMs = 2_000;
 const httpTimeoutMs = 1_500;
+const pingGraceMs = 10_000;
+const timedOut = Symbol("HTTP timeout");
 const failedMetric =
   /^immich_jobs_(?:smart_search|asset_detect_faces|facial_recognition|ocr)(?:_queue_all)?_failed_total(?:\{[^}]*\})?\s+([0-9]+)(?:\s|$)/gm;
 
@@ -69,6 +71,9 @@ async function localFetch(url) {
     }
     await response.body?.cancel();
   } catch (error) {
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      return timedOut;
+    }
     if (!(error instanceof TypeError || error instanceof DOMException)) {
       throw error;
     }
@@ -132,6 +137,7 @@ async function serve() {
   let lastBullFailures = 0;
   let lastHandlerFailures = 0;
   let previousReason;
+  let lastHealthyPing;
 
   async function reconcile() {
     const holder = current();
@@ -140,10 +146,18 @@ async function serve() {
       localFetch(process.env.METRICS_URL),
       queueStatus(),
     ]);
+    const now = performance.now();
+    if (ping === "pong") lastHealthyPing = { holder, at: now };
+    // Cold model loading can briefly stall /ping while already leased jobs succeed.
+    const mlHealthy = ping === "pong" || (
+      ping === timedOut && previouslyRunning && lastHealthyPing?.holder === holder &&
+      now - lastHealthyPing.at < pingGraceMs
+    );
+    const metricsAvailable = typeof metrics === "string";
     let reason =
       !holder || holder !== current() ? "no active lease" :
-      ping !== "pong" ? "Aprilia ML health check failed" :
-      metrics === null ? "Immich job telemetry unavailable" : null;
+      !mlHealthy ? "Aprilia ML health check failed" :
+      !metricsAvailable ? "Immich job telemetry unavailable" : null;
     let status = before;
     if (reason === null ? !before.allRunning : !before.allPaused) {
       await setPaused(reason !== null);
@@ -171,13 +185,13 @@ async function serve() {
 
     failed += status.failed < lastBullFailures ? status.failed : status.failed - lastBullFailures;
     lastBullFailures = status.failed;
-    if (metrics !== null) {
+    if (metricsAvailable) {
       // Immich catches handler errors before BullMQ can mark the job failed.
       const errors = [...metrics.matchAll(failedMetric)].reduce((sum, match) => sum + Number(match[1]), 0);
       failed += errors < lastHandlerFailures ? errors : errors - lastHandlerFailures;
       lastHandlerFailures = errors;
     }
-    snapshot = metrics === null ? null : {
+    snapshot = !metricsAvailable ? null : {
       holder: reason === null ? holder : null,
       at: performance.now(),
       pending: status.pending,
