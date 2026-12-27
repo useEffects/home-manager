@@ -2,7 +2,10 @@ let
   inherit (import ../../users/aprilia) username;
 in
 {
-  imports = [ ./azure.nix ];
+  imports = [
+    ./azure.nix
+    ./tailnet.nix
+  ];
 
   nixpkgs.hostPlatform = "x86_64-linux";
   networking.hostName = "homelab";
