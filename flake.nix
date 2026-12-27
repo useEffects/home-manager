@@ -11,6 +11,10 @@
       url = "github:catppuccin/nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -20,6 +24,7 @@
       nixpkgs-legacy,
       home-manager,
       catppuccin,
+      sops-nix,
       ...
     }:
     let
@@ -91,6 +96,7 @@
           nixpkgs-system.lib.nixosSystem {
             modules = [
               catppuccin.nixosModules.catppuccin
+              sops-nix.nixosModules.sops
               (host + "/system.nix")
             ];
           }
