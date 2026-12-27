@@ -5,6 +5,7 @@ in
   imports = [
     ./apps.nix
     ./azure.nix
+    ./bans.nix
     ./dns.nix
     ./passwords.nix
     ./tailnet.nix
