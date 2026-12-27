@@ -204,6 +204,8 @@ in
         Style = {
           FrameCornerRadius = "FCR_Custom";
           FrameCustomCornerRadius = design.radius.control;
+          # Hover states change at once instead of fading.
+          AnimationsEnabled = false;
           ViewDrawFocusIndicator = false;
           ToolBarDrawItemSeparator = false;
           ScrollBarAddLineButtons = 0;
@@ -221,12 +223,24 @@ in
           ButtonSpacingLeft = design.space.md;
           ButtonSpacingRight = design.space.md;
         };
-        ButtonBehaviour = eachState {
-          ShowBackgroundNormally = true;
-          ShowCloseBackgroundNormally = true;
-          ShowIconNormally = false;
-          ShowCloseIconNormally = false;
-        };
+        ButtonBehaviour = eachState (
+          {
+            ShowBackgroundNormally = true;
+            ShowCloseBackgroundNormally = true;
+          }
+          # Plain circles in every state.
+          // lib.genAttrs (lib.concatMap
+            (kind: [
+              "Show${kind}Normally"
+              "Show${kind}OnHover"
+              "Show${kind}OnPress"
+            ])
+            [
+              "Icon"
+              "CloseIcon"
+            ]
+          ) (_: false)
+        );
         ButtonColors =
           eachState {
             ButtonBackgroundOpacity = 100;
@@ -244,6 +258,8 @@ in
         WindowOutlineStyle = eachState { WindowOutlineStyle = "WindowOutlineNone"; };
         ShadowStyle = eachState { ShadowSize = "ShadowNone"; };
       };
+      # No tooltips in the bar; every widget there opens on click.
+      plasmarc.PlasmaToolTips.Delay = -1;
       dolphinrc = {
         General = {
           ShowStatusBar = "Disabled";

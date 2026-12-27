@@ -1,5 +1,5 @@
 diff --git a/kstyle/breezehelper.cpp b/kstyle/breezehelper.cpp
-index 2c67e48..7acc9ec 100644
+index 2c67e48..80ca699 100644
 --- a/kstyle/breezehelper.cpp
 +++ b/kstyle/breezehelper.cpp
 @@ -171,7 +171,8 @@ void Helper::loadConfig()
@@ -50,7 +50,37 @@ index 2c67e48..7acc9ec 100644
  }
  
  //____________________________________________________________________
-@@ -598,8 +581,13 @@ void Helper::renderSidePanelFrame(QPainter *painter, const QRectF &rect, const Q
+@@ -427,16 +410,16 @@ void Helper::renderFocusRect(QPainter *painter, const QRectF &rect, const QBrush
+     painter->setRenderHints(QPainter::Antialiasing);
+     painter->setBrush(brush);
+ 
+-    if (!(outline.isValid() && sides)) {
++    if (!sides) {
+         painter->setPen(Qt::NoPen);
+         painter->drawRect(rect);
+ 
+     } else {
+         painter->setClipRect(rect);
+ 
+-        QRectF copy(strokedRect(rect));
++        QRectF copy(outline.isValid() ? strokedRect(rect) : rect);
+ 
+-        const qreal radius(frameRadius(PenWidth::Frame));
++        const qreal radius(frameRadius(outline.isValid() ? PenWidth::Frame : PenWidth::NoPen));
+         if (!(sides & SideTop)) {
+             copy.adjust(0, -radius, 0, 0);
+         }
+@@ -450,8 +433,7 @@ void Helper::renderFocusRect(QPainter *painter, const QRectF &rect, const QBrush
+             copy.adjust(0, 0, radius, 0);
+         }
+ 
+-        painter->setPen(outline);
+-        // painter->setBrush( Qt::NoBrush );
++        painter->setPen(outline.isValid() ? QPen(outline) : QPen(Qt::NoPen));
+         painter->drawRoundedRect(copy, radius, radius);
+     }
+ 
+@@ -598,8 +580,13 @@ void Helper::renderSidePanelFrame(QPainter *painter, const QRectF &rect, const Q
  }
  
  //______________________________________________________________________________
@@ -66,7 +96,7 @@ index 2c67e48..7acc9ec 100644
  {
      painter->save();
  
-@@ -619,7 +607,7 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
+@@ -619,7 +606,7 @@ void Helper::renderMenuFrame(QPainter *painter, const QRectF &rect, const QColor
      if (roundCorners) {
          painter->setRenderHint(QPainter::Antialiasing);
          QRectF frameRect(rect);
@@ -75,7 +105,7 @@ index 2c67e48..7acc9ec 100644
  
          frameRect.adjust( //
              seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
-@@ -677,7 +665,7 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
+@@ -677,7 +664,7 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
      if (roundCorners) {
          QRectF frameRect(widget->rect());
  
@@ -84,7 +114,7 @@ index 2c67e48..7acc9ec 100644
  
          frameRect.adjust( //
              seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
-@@ -726,7 +714,6 @@ void Helper::renderButtonFrame(QPainter *painter,
+@@ -726,7 +713,6 @@ void Helper::renderButtonFrame(QPainter *painter,
      // setting color group to work around KColorScheme feature
      const QColor &highlightColor = palette.color(!enabled ? QPalette::Disabled : QPalette::Active, QPalette::Highlight);
      QBrush bgBrush;
@@ -92,7 +122,7 @@ index 2c67e48..7acc9ec 100644
  
      // Colors
      if (flat) {
-@@ -734,14 +721,10 @@ void Helper::renderButtonFrame(QPainter *painter,
+@@ -734,14 +720,10 @@ void Helper::renderButtonFrame(QPainter *painter,
              bgBrush = alphaColor(highlightColor, highlightBackgroundAlpha);
          } else if (checked) {
              bgBrush = hasNeutralHighlight ? alphaColor(neutralText(palette), highlightBackgroundAlpha) : alphaColor(palette.buttonText().color(), 0.125);
@@ -107,7 +137,7 @@ index 2c67e48..7acc9ec 100644
          }
      } else {
          if (down && enabled) {
-@@ -749,60 +732,26 @@ void Helper::renderButtonFrame(QPainter *painter,
+@@ -749,60 +731,26 @@ void Helper::renderButtonFrame(QPainter *painter,
          } else if (checked) {
              bgBrush = hasNeutralHighlight ? KColorUtils::mix(palette.button().color(), neutralText(palette), Metrics::Blend_Value)
                                            : KColorUtils::mix(palette.button().color(), palette.buttonText().color(), 0.125);
@@ -174,7 +204,7 @@ index 2c67e48..7acc9ec 100644
      const qreal radius = roundButton ? roundRadius : frameRadius(PenWidth::Frame);
      painter->drawRoundedRect(frameRect, radius, radius);
  }
-@@ -912,29 +861,20 @@ void Helper::renderCheckBoxBackground(QPainter *painter,
+@@ -912,29 +860,20 @@ void Helper::renderCheckBoxBackground(QPainter *painter,
      frameRect.adjust(2, 2, -2, -2);
      frameRect = strokedRect(frameRect);
  
@@ -208,7 +238,7 @@ index 2c67e48..7acc9ec 100644
      if (state == CheckAnimated) {
          painter->setOpacity(animation);
      }
-@@ -962,20 +902,9 @@ void Helper::renderCheckBox(QPainter *painter,
+@@ -962,20 +901,9 @@ void Helper::renderCheckBox(QPainter *painter,
      QRectF frameRect(rect);
      frameRect.adjust(2, 2, -2, -2);
  
@@ -232,7 +262,7 @@ index 2c67e48..7acc9ec 100644
  
      // check
      auto leftPoint = frameRect.center();
-@@ -1003,7 +932,7 @@ void Helper::renderCheckBox(QPainter *painter,
+@@ -1003,7 +931,7 @@ void Helper::renderCheckBox(QPainter *painter,
      painter->setPen(Qt::transparent);
      painter->setBrush(Qt::transparent);
  
@@ -241,7 +271,7 @@ index 2c67e48..7acc9ec 100644
      checkPen.setJoinStyle(Qt::MiterJoin);
  
      switch (state) {
-@@ -1014,7 +943,7 @@ void Helper::renderCheckBox(QPainter *painter,
+@@ -1014,7 +942,7 @@ void Helper::renderCheckBox(QPainter *painter,
          painter->drawPath(path);
          break;
      case CheckPartial:
@@ -250,7 +280,7 @@ index 2c67e48..7acc9ec 100644
          painter->drawRect(leftDot);
          painter->drawRect(centerDot);
          painter->drawRect(rightDot);
-@@ -1064,27 +993,18 @@ void Helper::renderRadioButtonBackground(QPainter *painter,
+@@ -1064,27 +992,18 @@ void Helper::renderRadioButtonBackground(QPainter *painter,
      frameRect.adjust(2, 2, -2, -2);
      frameRect.adjust(0.5, 0.5, -0.5, -0.5);
  
@@ -282,7 +312,7 @@ index 2c67e48..7acc9ec 100644
      if (state == RadioAnimated) {
          painter->setOpacity(animation);
      }
-@@ -1108,23 +1028,11 @@ void Helper::renderRadioButton(QPainter *painter,
+@@ -1108,23 +1027,11 @@ void Helper::renderRadioButton(QPainter *painter,
      QRectF frameRect(rect);
      frameRect.adjust(1, 1, -1, -1);
  
@@ -298,19 +328,19 @@ index 2c67e48..7acc9ec 100644
 -
 -        const QRectF contentRect(frameRect.adjusted(1, 1, -1, -1).adjusted(0.5, 0.5, -0.5, -0.5));
 -        painter->drawEllipse(contentRect);
+-
+-        painter->restore();
+-    }
 +    Q_UNUSED(mouseOver)
 +    Q_UNUSED(neutralHighlight)
 +    Q_UNUSED(animationHover)
  
--        painter->restore();
--    }
--
 -    painter->setBrush(palette.text());
 +    painter->setBrush(palette.highlightedText());
      painter->setPen(Qt::NoPen);
  
      const int radius = (std::min(frameRect.width(), frameRect.height()) - 12) / 2;
-@@ -1163,8 +1071,8 @@ void Helper::renderSliderGroove(QPainter *painter, const QRectF &rect, const QCo
+@@ -1163,8 +1070,8 @@ void Helper::renderSliderGroove(QPainter *painter, const QRectF &rect, const QCo
      // content
      // content
      if (fg.isValid()) {
@@ -321,7 +351,7 @@ index 2c67e48..7acc9ec 100644
          painter->drawRoundedRect(baseRect, radius, radius);
      }
  }
-@@ -1268,19 +1176,10 @@ void Helper::renderSliderHandle(QPainter *painter, const QRectF &rect, const QCo
+@@ -1268,19 +1175,10 @@ void Helper::renderSliderHandle(QPainter *painter, const QRectF &rect, const QCo
      if (Metrics::Frame_FrameRadius >= 0.4) {
          frameRect.adjust(1, 1, -1, -1);
      }
@@ -345,7 +375,7 @@ index 2c67e48..7acc9ec 100644
  
      // set brush
      if (color.isValid()) {
-@@ -1310,8 +1209,8 @@ void Helper::renderProgressBarGroove(QPainter *painter, const QRectF &rect, cons
+@@ -1310,8 +1208,8 @@ void Helper::renderProgressBarGroove(QPainter *painter, const QRectF &rect, cons
  
      // content
      if (fg.isValid()) {
@@ -356,7 +386,7 @@ index 2c67e48..7acc9ec 100644
          painter->drawRoundedRect(baseRect, radius, radius);
      }
  }
-@@ -1390,7 +1289,6 @@ void Helper::renderScrollBarHandle(QPainter *painter, const QRectF &rect, const
+@@ -1390,7 +1288,6 @@ void Helper::renderScrollBarHandle(QPainter *painter, const QRectF &rect, const
      }
  
      painter->setPen(Qt::NoPen);
@@ -364,7 +394,7 @@ index 2c67e48..7acc9ec 100644
      painter->setBrush(KColorUtils::overlayColors(bg, alphaColor(fg, 0.5)));
      painter->drawRoundedRect(strokedRect(baseRect), radius, radius);
  }
-@@ -1447,77 +1345,18 @@ void Helper::renderTabBarTab(QPainter *painter,
+@@ -1447,77 +1344,18 @@ void Helper::renderTabBarTab(QPainter *painter,
      bool enabled = stateProperties.value("enabled", true);
      bool hovered = stateProperties.value("hovered");
      bool selected = stateProperties.value("selected");
@@ -467,7 +497,7 @@ index 0724596..9ed5755 100644
      QRegion menuFrameRegion(const QMenu *widget);
  
 diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
-index 7ad8d79..26478e0 100644
+index 7ad8d79..3dd03dd 100644
 --- a/kstyle/breezestyle.cpp
 +++ b/kstyle/breezestyle.cpp
 @@ -1276,6 +1276,12 @@ void Style::drawPrimitive(PrimitiveElement element, const QStyleOption *option,
@@ -532,7 +562,32 @@ index 7ad8d79..26478e0 100644
  
      painter->restore();
  
-@@ -6273,12 +6274,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -5178,20 +5179,11 @@ bool Style::drawPanelItemViewItemPrimitive(const QStyleOption *option, QPainter
+         color = palette.color(colorGroup, QPalette::Highlight);
+     }
+ 
+-    // change color to implement mouse over
+-    if (mouseOver && !hasCustomBackground) {
+-        if (!selected) {
+-            color.setAlphaF(Metrics::Blend_Value);
+-        } else {
+-            color = color.lighter(Metrics::Focus_LightenColorValue);
+-        }
+-    }
+-
+-    // Focus decoration
+-    QColor focusColor = color;
+-    if (!hasCustomBackground) {
+-        focusColor.setAlphaF(selected ? 1.0 : 0.8);
++    // Pointing at an item only shifts its tone; the accent is kept for selection.
++    if (mouseOver && !hasCustomBackground && !selected) {
++        color = _helper->alphaColor(palette.color(colorGroup, QPalette::Text), 0.08);
+     }
++    const QColor focusColor;
+ 
+     // render
+     painter->setBrush(color);
+@@ -6273,12 +6265,6 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
      // deal with separators
      if (menuItemOption->menuItemType == QStyleOptionMenuItem::Separator) {
          auto contentsRect = rect.adjusted(Metrics::MenuItem_MarginWidth, 0, -Metrics::MenuItem_MarginWidth, 0);
@@ -545,7 +600,7 @@ index 7ad8d79..26478e0 100644
  
          if (!menuItemOption->text.isEmpty()) { // icon is ignored on purpose
              contentsRect.adjust(0, Metrics::MenuItem_MarginHeight, 0, 0);
-@@ -6295,33 +6290,16 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6295,33 +6281,16 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
              // Not using painter->setOpacity() because it disables text antialiasing.
              painter->setPen(_helper->alphaColor(labelColor, 0.7));
              painter->drawText(textRect, flags, menuItemOption->text);
@@ -582,7 +637,7 @@ index 7ad8d79..26478e0 100644
  
          Sides sides;
          if (!menuItemOption->menuRect.isNull()) {
-@@ -6402,7 +6380,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6402,7 +6371,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          // icon mode
          QIcon::Mode mode;
          if (enabled) {
@@ -591,7 +646,7 @@ index 7ad8d79..26478e0 100644
          } else {
              mode = QIcon::Disabled;
          }
-@@ -6429,7 +6407,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6429,7 +6398,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          const ArrowOrientation orientation(reverseLayout ? ArrowLeft : ArrowRight);
  
          // color
@@ -600,7 +655,7 @@ index 7ad8d79..26478e0 100644
  
          // render
          _helper->renderArrow(painter, arrowRect, arrowColor, orientation);
-@@ -6447,7 +6425,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
+@@ -6447,7 +6416,7 @@ bool Style::drawMenuItemControl(const QStyleOption *option, QPainter *painter, c
          painter->setFont(menuItemOption->font);
  
          // color role
@@ -609,7 +664,7 @@ index 7ad8d79..26478e0 100644
  
          // locate accelerator and render
          const int tabPosition(text.indexOf(QLatin1Char('\t')));
-@@ -8277,7 +8255,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
+@@ -8277,7 +8246,7 @@ bool Style::drawSliderComplexControl(const QStyleOptionComplex *option, QPainter
          const qreal opacity(_animations->widgetStateEngine().buttonOpacity(widget));
  
          // define colors
