@@ -251,17 +251,21 @@ There is no off-VM backup of app data by default.
 
 ### Live camera and rewind
 
-Open <https://homelab-may.trafficmanager.net:8446> on the phone and sign in
-as `publisher`. Read its password with
+Open <https://homelab-may.trafficmanager.net:8446> on the phone and enter the
+publisher password. Read it with
 `sops decrypt --extract '["logins"]["rewind-publisher"]' hosts/homelab/secrets.yaml`.
 Allow camera access, start the stream, and share the generated watch link.
-Viewers can pause, scrub the shared history from before they joined, or select
-**Go live**. They do not need a Tailscale account, camera, or microphone. Anyone
-with that link can watch while the broadcast is live; share it accordingly.
+Viewers can pause, skip back 5 or 10 seconds, scrub the shared history from
+before they joined, or select **Go Live**. The VM caches at least an hour of
+history once the window fills. Viewers need neither Tailscale nor a camera.
+Anyone with the link can watch while the stream is live; there is no replay
+after it stops.
 
-The phone targets high-quality 1080p when the camera and connection can keep
-up. Browser encoding is lossy, but the VM does not re-encode the video.
-Azure bills outbound traffic per viewer; high-bitrate streams use more data.
+Publishing requires a browser with H.264 and a network that can reach the VM
+on UDP port 8189. The phone targets 1080p at up to 8 Mb/s when the camera and
+connection can keep up. Browser encoding is lossy, but the VM does not
+re-encode the video. Azure bills outbound traffic per viewer; high-bitrate
+streams use more data.
 
 ### Azure deployment
 
