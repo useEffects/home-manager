@@ -3,11 +3,9 @@ import org.kde.taskmanager as TaskManager
 
 Row {
     id: pills
-    required property color accentColor
-    required property color mutedColor
     signal activate(string desktop)
     signal overview()
-    spacing: 6
+    spacing: 5
 
     TaskManager.VirtualDesktopInfo { id: desktops }
 
@@ -18,32 +16,33 @@ Row {
             required property var modelData
             required property int index
             readonly property bool current: modelData === desktops.currentDesktop
-            width: current ? 28 : 8
-            height: 38
+            width: current ? 22 : 7
+            height: Design.panel.height
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: desktops.desktopNames[index] ?? qsTr("Workspace")
-            Accessible.onPressAction: useWorkspace()
-            Keys.onReturnPressed: useWorkspace()
-            function useWorkspace() {
+            Accessible.onPressAction: use()
+            Keys.onReturnPressed: use()
+            function use() {
                 if (current)
                     pills.overview();
                 else
                     pills.activate(String(modelData));
             }
+            Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
             Rectangle {
-                height: target.current ? 8 : 6
-                radius: height / 2
-                width: target.current ? target.width : 6
                 anchors.centerIn: parent
-                color: target.current || pointer.containsMouse || target.activeFocus
-                    ? pills.accentColor : pills.mutedColor
+                width: parent.width
+                height: 7
+                radius: 3.5
+                color: target.current || pointer.containsMouse || target.activeFocus ? Design.accent : Design.colors.surface2
             }
             MouseArea {
                 id: pointer
                 anchors.fill: parent
                 hoverEnabled: true
-                onClicked: target.useWorkspace()
+                onClicked: target.use()
             }
         }
     }

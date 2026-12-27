@@ -286,8 +286,15 @@ function controls() {
     every(2, () => {
         const readBattery = key => battery?.get_cached_property(key)?.deepUnpack();
         const percent = readBattery('Percentage');
+        const wireless = network?.get_active_connections()
+            .find(connection => connection.get_connection_type() === NM.SETTING_WIRELESS_SETTING_NAME &&
+                connection.get_state() === NM.ActiveConnectionState.ACTIVATED);
         write({
-            network: network?.get_primary_connection()?.get_connection_type() ?? null,
+            wired: network?.get_primary_connection()?.get_connection_type() === NM.SETTING_WIRED_SETTING_NAME,
+            wifi: wireless ? {
+                name: wireless.get_id(),
+                strength: wireless.get_devices()[0]?.get_active_access_point?.()?.get_strength() ?? 100,
+            } : null,
             charge: readBattery('IsPresent') && Number.isFinite(percent) ? Math.round(percent) : null,
             charging: readBattery('State') === 1,
         });

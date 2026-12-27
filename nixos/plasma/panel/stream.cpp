@@ -82,8 +82,10 @@ public:
                 QStringLiteral("org.kde.LogoutPrompt"), QStringLiteral("promptAll")));
         } else if (action == u"settings") {
             launch(QStringLiteral("systemsettings"), {});
-        } else if (action == u"nightlight") {
-            launch(QStringLiteral("systemsettings"), {QStringLiteral("kcm_nightlight")});
+        } else if (action == u"monitor") {
+            launch(QStringLiteral("plasma-systemmonitor"), {});
+        } else if (action == u"screenshot") {
+            launch(QStringLiteral("spectacle"), {QStringLiteral("--region")});
         } else if (action == u"latte" || action == u"mocha") {
             launch(QStringLiteral("plasma-catppuccin"), {action});
         }

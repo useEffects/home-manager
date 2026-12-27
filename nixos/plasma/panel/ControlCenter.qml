@@ -1,262 +1,122 @@
 import QtQuick
-import QtQuick.Controls as Controls
-import QtQuick.Layouts
 import org.kde.bluezqt as Bluez
 import org.kde.plasma.networkmanagement as Network
 import org.kde.plasma.private.batterymonitor as Battery
 import org.kde.plasma.private.brightnesscontrolplugin as Power
+import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.private.volume as Audio
 
-ColumnLayout {
+// Describes the machine's controls to QuickSettings. Adding one is one entry here.
+QuickSettings {
     id: center
-    required property var paletteColors
     required property var readings
-    required property bool light
     signal commandRequested(string command)
     readonly property var sink: Audio.Server.defaultSink
     readonly property bool bluetoothOn: !Bluez.Manager.bluetoothBlocked && (Bluez.Manager.usableAdapter?.powered ?? false)
-    readonly property int batteryPercent: readings.charge ?? -1
-    spacing: Design.gap
+    readonly property var headset: Bluez.Manager.devices.find(device => device.connected) ?? null
+    readonly property var current: mpris.currentPlayer
+    readonly property bool hasBattery: Number.isFinite(readings.charge)
 
     Network.EnabledConnections { id: networkState }
     Network.Handler { id: network }
     Power.ScreenBrightnessControl { id: screens; isSilent: true }
     Power.KeyboardBrightnessControl { id: keyboard; isSilent: true }
     Battery.PowerProfilesControl { id: profiles; isSilent: true }
+    Mpris.Mpris2Model { id: mpris }
 
-    component Tile: PanelAction {
-        colors: center.paletteColors
-        Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        Layout.minimumHeight: implicitHeight
-    }
+    heading: hasBattery ? `${readings.charge}%` : qsTr("Quick Settings")
+    battery: hasBattery ? readings : null
 
-    component IconAction: PanelAction {
-        colors: center.paletteColors
-        display: Controls.AbstractButton.IconOnly
-    }
+    actions: [
+        {name: qsTr("Screenshot"), icon: "applets-screenshooter-symbolic", color: "sapphire", run: () => commandRequested("screenshot")},
+        {name: qsTr("System Settings"), icon: "emblem-system-symbolic", color: "blue", run: () => commandRequested("settings")},
+        {name: qsTr("Lock Screen"), icon: "system-lock-screen-symbolic", color: "mauve", run: () => commandRequested("lock")},
+        {name: qsTr("Power Options"), icon: "system-shutdown-symbolic", color: "red", run: () => commandRequested("power")}
+    ]
 
-    component Rail: Controls.Slider {
-        id: slider
-        required property color accentColor
-        Layout.fillWidth: true
-        implicitHeight: 27
-        background: Rectangle {
-            x: slider.leftPadding
-            y: (slider.height - height) / 2
-            width: slider.availableWidth
-            height: 4
-            radius: height / 2
-            color: center.paletteColors.surface2
-            Rectangle {
-                width: parent.width * slider.visualPosition
-                height: parent.height
-                radius: parent.radius
-                color: slider.accentColor
-            }
-        }
-        handle: Rectangle {
-            implicitWidth: 16
-            implicitHeight: 16
-            x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
-            y: (slider.height - height) / 2
-            radius: width / 2
-            color: center.paletteColors.text
-            border.width: slider.activeFocus ? 2 : 1
-            border.color: slider.accentColor
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Design.gap
-        ColumnLayout {
-            spacing: 2
-            Controls.Label {
-                text: qsTr("Quick Settings")
-                font: Design.headingFont
-                color: center.paletteColors.text
-            }
-            Controls.Label {
-                visible: center.batteryPercent >= 0
-                text: center.readings.charging
-                    ? qsTr("Charging · %1%").arg(center.batteryPercent)
-                    : qsTr("Battery · %1%").arg(center.batteryPercent)
-                color: center.paletteColors.subtext0
-                font: Design.captionFont
-            }
-        }
-        Item { Layout.fillWidth: true }
-        Repeater {
-            model: [
-                {name: qsTr("System Settings"), icon: "preferences-system-symbolic", color: "blue", command: "settings"},
-                {name: qsTr("Lock Screen"), icon: "object-locked-symbolic", color: "mauve", command: "lock"},
-                {name: qsTr("Power Options"), icon: "preferences-system-power-symbolic", color: "red", command: "power"}
-            ]
-            delegate: IconAction {
-                required property var modelData
-                text: modelData.name
-                icon.name: modelData.icon
-                accentColor: center.paletteColors[modelData.color]
-                onClicked: center.commandRequested(modelData.command)
-            }
-        }
-    }
-
-    // The control definitions contain state and behavior only; all tiles use PanelAction.
-    readonly property var toggles: [
+    toggles: [
         {
-            name: qsTr("Wi-Fi"), icon: "am-wireless-symbolic", color: "teal",
-            enabled: networkState.wirelessHwEnabled, active: networkState.wirelessEnabled,
-            toggle: enable => network.enableWireless(enable)
+            name: qsTr("Wi-Fi"), icon: StatusIcons.wifi(readings.wifi), color: "teal",
+            available: networkState.wirelessHwEnabled, active: networkState.wirelessEnabled,
+            detail: !networkState.wirelessEnabled ? qsTr("Off") : readings.wifi?.name ?? qsTr("Not connected"),
+            toggle: on => network.enableWireless(on)
         },
         {
-            name: qsTr("Bluetooth"), icon: "bluetooth-symbolic", color: "sapphire",
-            enabled: Bluez.Manager.operational, active: center.bluetoothOn,
-            toggle: enable => {
-                Bluez.Manager.bluetoothBlocked = !enable;
+            name: qsTr("Bluetooth"), icon: bluetoothOn ? "bluetooth-active-symbolic" : "bluetooth-disabled-symbolic", color: "sapphire",
+            available: Bluez.Manager.operational, active: bluetoothOn,
+            detail: !bluetoothOn ? qsTr("Off") : headset?.name ?? qsTr("On"),
+            toggle: on => {
+                Bluez.Manager.bluetoothBlocked = !on;
                 if (Bluez.Manager.usableAdapter)
-                    Bluez.Manager.usableAdapter.powered = enable;
+                    Bluez.Manager.usableAdapter.powered = on;
             }
         },
         {
-            name: qsTr("Do Not Disturb"), icon: "notifications-disabled-symbolic", color: "mauve",
-            active: NotificationFocus.silenced, offLabel: qsTr("For one hour"),
+            name: qsTr("Do Not Disturb"), icon: "notifications-disabled-symbolic", color: "maroon",
+            active: NotificationFocus.silenced, detail: NotificationFocus.silenced ? qsTr("For one hour") : qsTr("Off"),
             toggle: () => NotificationFocus.toggle()
         },
         {
-            name: qsTr("Airplane Mode"), icon: "airplane-mode-symbolic", color: "peach",
-            active: Network.Configuration.airplaneModeEnabled,
-            toggle: enable => network.enableAirplaneMode(enable)
+            name: qsTr("Dark Style"), icon: "weather-clear-night-symbolic", color: "mauve",
+            active: !Design.light, detail: Design.light ? qsTr("Latte") : qsTr("Mocha"),
+            toggle: on => commandRequested(on ? "mocha" : "latte")
         },
         {
-            name: qsTr("Dark Style"), icon: "weather-clear-night-symbolic", color: "lavender",
-            active: !center.light, onLabel: qsTr("Mocha"), offLabel: qsTr("Latte"),
-            toggle: enable => center.commandRequested(enable ? "mocha" : "latte")
-        },
-        {
-            name: qsTr("Power Saver"), icon: "battery-low-symbolic", color: "green",
-            enabled: profiles.profiles.includes("power-saver") && profiles.profiles.includes("balanced"),
+            name: qsTr("Power Saver"), icon: "power-profile-power-saver-symbolic", color: "green",
+            available: profiles.profiles.includes("power-saver") && profiles.profiles.includes("balanced"),
             active: profiles.activeProfile === "power-saver",
-            toggle: enable => profiles.setProfile(enable ? "power-saver" : "balanced")
+            detail: ({"power-saver": qsTr("On"), balanced: qsTr("Balanced"), performance: qsTr("Performance")})[profiles.activeProfile] ?? qsTr("Off"),
+            toggle: on => profiles.setProfile(on ? "power-saver" : "balanced")
+        },
+        {
+            name: qsTr("Airplane"), icon: "airplane-mode-symbolic", color: "yellow",
+            active: Network.Configuration.airplaneModeEnabled, detail: Network.Configuration.airplaneModeEnabled ? qsTr("On") : qsTr("Off"),
+            toggle: on => network.enableAirplaneMode(on)
         }
     ]
 
-    GridLayout {
-        Layout.fillWidth: true
-        columns: 2
-        columnSpacing: Design.gap
-        rowSpacing: Design.gap
+    readonly property var sound: ({
+        name: qsTr("Volume"), color: "mauve", available: !!sink, muted: sink?.muted ?? true,
+        icon: StatusIcons.volume(sink), to: Audio.PulseAudio.NormalVolume, value: sink?.volume ?? 0,
+        set: value => {
+            sink.muted = false;
+            sink.volume = Math.round(value);
+        },
+        tap: () => sink.muted = !sink.muted
+    })
+    // One bar per display that reports a backlight, then the keyboard's.
+    levels: [sound, ...displays.entries, ...(keyboard.isBrightnessAvailable ? [{
+        name: qsTr("Keyboard backlight"), icon: "keyboard-brightness-symbolic", color: "peach",
+        to: keyboard.brightnessMax, value: keyboard.brightness, set: value => keyboard.brightness = Math.round(value)
+    }] : [])]
 
-        Repeater {
-            model: center.toggles.length
-            delegate: Tile {
-                required property int index
-                readonly property var control: center.toggles[index]
-                text: control.name
-                detail: checked ? control.onLabel ?? qsTr("On") : control.offLabel ?? qsTr("Off")
-                icon.name: control.icon
-                accentColor: center.paletteColors[control.color]
-                enabled: control.enabled ?? true
-                checked: control.active
-                onClicked: control.toggle(!checked)
-            }
+    Instantiator {
+        id: displays
+        property var entries: []
+        function refresh() {
+            entries = Array.from({length: count}, (_, index) => objectAt(index)?.entry).filter(Boolean);
         }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        IconAction {
-            text: qsTr("Mute")
-            icon.name: checked || !center.sink ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-            accentColor: center.paletteColors.mauve
-            enabled: !!center.sink
-            checked: center.sink?.muted ?? false
-            onClicked: center.sink.muted = !checked
-        }
-        Rail {
-            enabled: !!center.sink
-            from: 0
-            to: 65536
-            value: center.sink?.volume ?? 0
-            accentColor: center.paletteColors.mauve
-            onMoved: center.sink.volume = Math.round(value)
-            Accessible.name: qsTr("Volume")
-        }
-        Controls.Label {
-            text: center.sink ? `${Math.round(center.sink.volume * 100 / 65536)}%` : "\u2014"
-            font: Design.bodyFont
-            color: center.paletteColors.subtext0
-            Layout.minimumWidth: 35
-            horizontalAlignment: Text.AlignRight
-        }
-    }
-
-    Repeater {
         model: screens.displays
-        delegate: RowLayout {
+        delegate: QtObject {
             required property string displayName
             required property string label
             required property int brightness
             required property int maxBrightness
-            Layout.fillWidth: true
-            PanelIcon {
-                source: "display-brightness-symbolic"
-                isMask: true
-                color: center.paletteColors.yellow
-                Layout.preferredWidth: Design.actionHeight
-                Layout.preferredHeight: Design.actionIcon
-            }
-            Rail {
-                from: 1
-                to: maxBrightness
-                value: brightness
-                accentColor: center.paletteColors.yellow
-                onMoved: screens.setBrightness(displayName, Math.round(value))
-                Accessible.name: label || qsTr("Brightness")
-            }
-            Controls.Label {
-                text: maxBrightness > 0 ? `${Math.round(brightness / maxBrightness * 100)}%` : "\u2014"
-                font: Design.bodyFont
-                color: center.paletteColors.subtext0
-                Layout.minimumWidth: 35
-                horizontalAlignment: Text.AlignRight
-            }
+            readonly property var entry: ({
+                name: label || qsTr("Brightness"), icon: "display-brightness-symbolic", color: "yellow",
+                from: 1, to: maxBrightness, value: brightness,
+                set: value => screens.setBrightness(displayName, Math.round(value))
+            })
+            onEntryChanged: Qt.callLater(displays.refresh)
         }
+        onObjectAdded: Qt.callLater(refresh)
+        onObjectRemoved: Qt.callLater(refresh)
     }
 
-    RowLayout {
-        visible: keyboard.isBrightnessAvailable
-        Layout.fillWidth: true
-        PanelIcon {
-            source: "keyboard-brightness-symbolic"
-            isMask: true
-            color: center.paletteColors.blue
-            Layout.preferredWidth: Design.actionHeight
-            Layout.preferredHeight: Design.actionIcon
-        }
-        Rail {
-            to: keyboard.brightnessMax
-            value: keyboard.brightness
-            accentColor: center.paletteColors.blue
-            onMoved: keyboard.brightness = Math.round(value)
-            Accessible.name: qsTr("Keyboard backlight")
-        }
-        Controls.Label {
-            text: keyboard.brightnessMax > 0 ? `${Math.round(keyboard.brightness * 100 / keyboard.brightnessMax)}%` : "\u2014"
-            font: Design.bodyFont
-            color: center.paletteColors.subtext0
-            Layout.minimumWidth: 35
-            horizontalAlignment: Text.AlignRight
-        }
-    }
-
-    PanelAction {
-        colors: center.paletteColors
-        Layout.fillWidth: true
-        text: qsTr("Night Light Settings")
-        icon.name: "redshift-status-on"
-        accentColor: center.paletteColors.peach
-        onClicked: center.commandRequested("nightlight")
-    }
+    player: current?.track ? {
+        track: current.track, artist: current.artist, identity: current.identity, artUrl: current.artUrl,
+        playing: current.playbackStatus === Mpris.PlaybackStatus.Playing,
+        canControl: current.canControl, canGoNext: current.canGoNext, canGoPrevious: current.canGoPrevious,
+        control: action => current[action]()
+    } : null
 }

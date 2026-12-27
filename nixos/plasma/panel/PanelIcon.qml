@@ -2,9 +2,11 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 Kirigami.Icon {
-    property int extent: Design.statusIcon
+    property int extent: Design.icon.glyph
     implicitWidth: extent
     implicitHeight: extent
     width: extent
     height: extent
+    isMask: true
+    color: Design.colors.text
 }

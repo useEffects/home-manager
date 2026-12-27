@@ -2,22 +2,20 @@ import QtQuick
 
 Item {
     required property var levels
-    required property var colors
-    implicitWidth: 30
-    implicitHeight: 18
+    implicitWidth: 28
+    implicitHeight: 14
 
     Repeater {
-        model: 7
+        model: ["red", "peach", "yellow", "green", "teal", "sapphire", "mauve"]
         Rectangle {
             required property int index
-            readonly property real pitch: parent.width / 7
-            x: (index + 0.5) * pitch - width / 2
+            required property string modelData
+            width: 2
+            height: width + (parent.height - width) * (levels?.[index] ?? 0)
+            x: index * (parent.width - width) / 6
             y: (parent.height - height) / 2
-            width: Math.min(2.5, pitch * 0.6)
-            height: width + Math.max(0, parent.height - width - 2) * (levels?.[index] ?? 0)
             radius: width / 2
-            color: colors[index]
-            antialiasing: true
+            color: Design.colors[modelData]
         }
     }
 }

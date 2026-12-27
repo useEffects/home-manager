@@ -2,6 +2,7 @@
   pkgs,
   lib,
   palette,
+  accent,
 }:
 
 let
@@ -19,22 +20,18 @@ let
       --add-flags "-m $out/lib/readings.mjs" --set LC_ALL C \
       --prefix GI_TYPELIB_PATH : ${lib.makeSearchPath "lib/girepository-1.0" [ pkgs.networkmanager ]}
   '';
-  appearanceJs = pkgs.writeText "plasma-status-appearance.js" (
-    ''
-      .pragma library
-      const typography = ${builtins.toJSON (import ../../../appearance/font-settings.nix)};
-    ''
-    +
-      lib.concatMapStrings
-        (variant: ''
-          const ${variant} = ${
-            builtins.toJSON (lib.mapAttrs (_: value: value.hex) palette.${variant}.colors)
-          };
-        '')
-        [
-          "latte"
-          "mocha"
-        ]
+  tokens = pkgs.writeText "plasma-panel-tokens.js" (
+    ".pragma library\n"
+    + lib.concatStrings (
+      lib.mapAttrsToList (name: value: "const ${name} = ${builtins.toJSON value};\n") {
+        inherit accent;
+        design = import ../../../appearance/design.nix;
+        inherit (import ../../../appearance/font-settings.nix) sans;
+        palettes = lib.mapAttrs (_: variant: lib.mapAttrs (_: value: value.hex) variant.colors) {
+          inherit (palette) latte mocha;
+        };
+      }
+    )
   );
 in
 pkgs.stdenv.mkDerivation {
@@ -53,9 +50,10 @@ pkgs.stdenv.mkDerivation {
     cp "$src/metadata.json" "$applet/"
     install -Dm644 "$src/config.xml" "$applet/contents/config/main.xml"
     cp "$src/"*.qml "$applet/contents/ui/"
-    printf 'singleton Design 1.0 Design.qml\nsingleton NotificationFocus 1.0 NotificationFocus.qml\n' \
-      > "$applet/contents/ui/qmldir"
-    cp ${appearanceJs} "$applet/contents/ui/appearance.js"
+    for singleton in Design NotificationFocus StatusIcons; do
+      printf 'singleton %s 1.0 %s.qml\n' "$singleton" "$singleton"
+    done > "$applet/contents/ui/qmldir"
+    cp ${tokens} "$applet/contents/ui/tokens.js"
     printf 'plugin panelstream\n' > "$applet/contents/ui/stream/qmldir"
   '';
 }

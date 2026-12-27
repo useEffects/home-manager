@@ -1,30 +1,46 @@
 pragma Singleton
 
 import QtQuick
-import "appearance.js" as Appearance
+import "tokens.js" as Tokens
 
+// Flat design system: solid fills, no borders or shadows. Depth comes from tone.
 QtObject {
-    readonly property int panelHeight: 38
-    readonly property int gap: 8
-    readonly property int statusIcon: 14
-    readonly property int actionIcon: 16
-    readonly property int applicationIcon: 20
-    readonly property int trayIcon: 16
-    readonly property int actionHeight: 34
-    readonly property int tileHeight: 46
-    readonly property int actionRadius: 12
-    readonly property int popupPadding: 12
-    readonly property var insets: ({workspace: 15, controls: 16})
-    readonly property var spectrum: ["red", "peach", "yellow", "green", "teal", "sapphire", "mauve"]
-    readonly property var points: Appearance.typography.pointSizes
-    readonly property font panelFont: typeface(points.panel, Font.Bold)
-    readonly property font bodyFont: typeface(points.interface)
-    readonly property font controlFont: typeface(points.interface, Font.Bold)
-    readonly property font captionFont: typeface(points.caption)
-    readonly property font headingFont: typeface(points.document, Font.Bold)
-    readonly property font calendarDateFont: typeface(points.calendarDate)
+    readonly property bool light: Application.styleHints.colorScheme === Qt.ColorScheme.Light
+    readonly property var colors: light ? Tokens.palettes.latte : Tokens.palettes.mocha
+    readonly property color accent: colors[Tokens.accent]
+    readonly property color fill: colors.surface0
 
-    function typeface(size, weight = Font.Normal) {
-        return Qt.font({family: Appearance.typography.sans, pointSize: size, weight});
+    readonly property var space: Tokens.design.space
+    readonly property var radius: Tokens.design.radius
+    readonly property var size: Tokens.design.size
+    // Icons line up in one column across tiles and sliders.
+    readonly property real inset: space.lg + 2
+    readonly property var popover: Tokens.design.popover
+    readonly property var icon: Tokens.design.icon
+    readonly property var panel: Tokens.design.panel
+    readonly property var tone: Tokens.design.tone
+
+    readonly property var text: Tokens.design.text
+    readonly property font barFont: face(text.label, Font.DemiBold, 0, {tnum: 1})
+    readonly property font titleFont: face(text.title, Font.Bold, -0.1)
+    readonly property font labelFont: face(text.label, Font.DemiBold)
+    readonly property font bodyFont: face(text.body)
+    readonly property font captionFont: face(text.caption, Font.Medium)
+    readonly property font displayFont: face(text.display, Font.Bold, -0.4)
+
+    function face(size, weight = Font.Normal, spacing = 0, features = {}) {
+        return Qt.font({family: Tokens.sans, pointSize: size, weight, letterSpacing: spacing, features});
+    }
+
+    // Hover and press move a fill towards its text colour.
+    function shade(color, ink, amount) {
+        return color.a === 0 ? Qt.alpha(ink, amount) : Qt.tint(color, Qt.alpha(ink, amount));
+    }
+
+    // Whichever of white and Crust reads better on a solid accent (WCAG contrast).
+    function ink(color) {
+        const channel = value => value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        const luminance = 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+        return luminance > 0.19 ? Tokens.palettes.mocha.crust : "#ffffff";
     }
 }

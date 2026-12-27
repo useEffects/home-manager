@@ -19,7 +19,7 @@ let
     pkgs = plasmaPkgs;
   };
   panel = import ../../nixos/plasma/panel {
-    inherit lib palette;
+    inherit lib palette accent;
     pkgs = plasmaPkgs;
   };
   k = plasmaPkgs.kdePackages;

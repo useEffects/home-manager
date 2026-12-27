@@ -1,34 +1,47 @@
+import QtQml
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Window
-import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import "stream" as Stream
-import "appearance.js" as Appearance
 
+// One applet per bar section, so Plasma's own layout keeps the clock centred.
 PlasmoidItem {
     id: root
     readonly property string section: Plasmoid.configuration.section
-    readonly property bool light: Kirigami.Theme.backgroundColor.r > 0.5
-    readonly property var palette: light ? Appearance.latte : Appearance.mocha
+    readonly property var part: parts[section] ?? parts.vitals
+    readonly property var parts: ({
+        workspace: {content: workspace},
+        vitals: {content: vitals, name: qsTr("System Monitor"), run: () => stream.sessionAction("monitor")},
+        clock: {content: clock, popup: clockPopup, name: qsTr("Clock and notifications")},
+        media: {content: media},
+        controls: {content: controls, popup: controlCenter, width: 292, name: qsTr("Quick Settings")}
+    })
     property date now: new Date()
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: compactRepresentation
+    toolTipMainText: ""
+    toolTipSubText: ""
+
+    function percent(value) { return Number.isFinite(value) ? `${value}%` : "\u2014"; }
+    onExpandedChanged: () => {
+        if (section === "controls")
+            NotificationFocus.clearance = expanded ? fullRepresentationItem.height + 2 * Design.popover.padding + Design.space.md : 0;
+    }
+    function activate() {
+        if (part.popup)
+            expanded = !expanded;
+        else
+            part.run?.();
+    }
 
     Connections {
         target: Plasmoid
-        function onActivated() {
-            if (root.section === "controls" || root.section === "clock")
-                root.expanded = !root.expanded;
-        }
+        function onActivated() { root.activate(); }
     }
 
-    Stream.PanelStream {
-        id: stream
-    }
-
+    Stream.PanelStream { id: stream }
     function startStream() { stream.start(section); }
     Component.onCompleted: startStream()
     onSectionChanged: Qt.callLater(startStream)
@@ -40,159 +53,133 @@ PlasmoidItem {
         onTriggered: root.now = new Date()
     }
 
-    function percent(value) {
-        return value === undefined || value === null ? "\u2014" : `${value}%`;
+    Instantiator {
+        active: root.section === "clock"
+        delegate: Toasts {}
     }
 
     compactRepresentation: Item {
-        id: compact
-        readonly property int inset: Design.insets[root.section] ?? Design.gap
-        property real centerX: width / 2
-        Layout.minimumWidth: details.width + inset * 2
-        Layout.preferredWidth: Layout.minimumWidth
-        Layout.fillWidth: root.section === "clock"
-        Layout.fillHeight: true
-        implicitWidth: Layout.minimumWidth
-        implicitHeight: Design.panelHeight
+        implicitWidth: content.implicitWidth + Design.space.lg * 2
+        implicitHeight: Design.panel.height
+        Layout.minimumWidth: implicitWidth
+        Layout.maximumWidth: implicitWidth
 
-        function centerClock() {
-            if (root.section === "clock" && Window.window)
-                centerX = Window.window.width / 2 - mapToItem(null, 0, 0).x;
-        }
-
-        onWidthChanged: Qt.callLater(centerClock)
-        onXChanged: Qt.callLater(centerClock)
-        Component.onCompleted: Qt.callLater(centerClock)
-
+        // Plasma's theme draws the same capsule while a popup is open.
         Rectangle {
-            id: hoverTile
-            anchors.fill: details
-            anchors.leftMargin: -compact.inset
-            anchors.rightMargin: -compact.inset
-            anchors.topMargin: -(compact.height - details.height) / 2
-            anchors.bottomMargin: anchors.topMargin
-            color: root.expanded ? root.palette.surface1 : root.palette.surface0
-            visible: hitArea.containsMouse || hitArea.activeFocus || root.expanded
+            anchors.centerIn: parent
+            width: parent.width
+            height: Design.panel.pill
+            radius: height / 2
+            color: Design.fill
+            visible: target.containsMouse || target.activeFocus
         }
-
-        Row {
-            id: details
-            spacing: 6
-            anchors.verticalCenter: parent.verticalCenter
-            x: root.section === "clock"
-                ? Math.max(compact.inset, Math.min(compact.width - width - compact.inset, compact.centerX - width / 2))
-                : compact.inset
-
-            WorkspacePills {
-                visible: root.section === "workspace"
-                accentColor: root.palette.pink
-                mutedColor: root.palette.overlay0
-                onActivate: desktop => stream.activateWorkspace(desktop)
-                onOverview: stream.toggleOverview()
-            }
-
-            StatusReading {
-                visible: root.section === "vitals" && stream.readings.temperature !== undefined &&
-                    stream.readings.temperature !== null
-                icon: "temperature-symbolic"
-                value: `${stream.readings.temperature}\u00b0C`
-                readonly property int degrees: stream.readings.temperature ?? 0
-                readonly property color heatColor: degrees >= 80 ? root.palette.red
-                    : degrees >= 65 ? root.palette.yellow : root.palette.green
-                iconColor: textColor
-                textColor: root.light ? Qt.darker(heatColor, 1.65) : heatColor
-            }
-            StatusReading {
-                visible: root.section === "vitals"
-                icon: "cpu-symbolic"
-                value: root.percent(stream.readings.cpu)
-                iconColor: root.palette.mauve
-                textColor: root.palette.text
-            }
-            StatusReading {
-                visible: root.section === "vitals"
-                icon: "memory-symbolic"
-                value: root.percent(stream.readings.ram)
-                iconColor: root.palette.blue
-                textColor: root.palette.text
-            }
-            StatusReading {
-                visible: root.section === "vitals"
-                icon: "storage-symbolic"
-                value: root.percent(stream.readings.disk)
-                iconColor: root.palette.maroon
-                textColor: root.palette.text
-            }
-            Text {
-                visible: root.section === "clock"
-                text: Qt.formatDateTime(root.now, "MMM d h:mm AP")
-                color: root.palette.text
-                font: Design.panelFont
-            }
-            StatusReading {
-                visible: root.section === "media"
-                icon: "go-down-symbolic"
-                value: stream.readings.download ?? "\u2014"
-                minimumTextWidth: 62
-                iconColor: root.palette.teal
-                textColor: root.palette.text
-            }
-            Spectrum {
-                visible: root.section === "media" && stream.readings.playing === true
-                width: implicitWidth
-                height: implicitHeight
-                anchors.verticalCenter: parent.verticalCenter
-                levels: stream.readings.levels
-                colors: Design.spectrum.map(role => root.palette[role])
-            }
-            Loader {
-                active: root.section === "controls"
-                visible: active
-                sourceComponent: QuickStatus {
-                    readings: stream.readings
-                    paletteColors: root.palette
-                }
-            }
+        Loader {
+            id: content
+            anchors.centerIn: parent
+            sourceComponent: root.part.content
         }
-
         MouseArea {
-            id: hitArea
-            anchors.fill: hoverTile
-            visible: root.section === "clock" || root.section === "controls"
+            id: target
+            anchors.fill: parent
+            visible: !!root.part.name
             hoverEnabled: true
             activeFocusOnTab: visible
             Accessible.role: Accessible.Button
-            Accessible.name: root.section === "clock" ? qsTr("Clock and notifications") : qsTr("Quick Settings")
-            Accessible.onPressAction: root.expanded = !root.expanded
-            Keys.onReturnPressed: root.expanded = !root.expanded
-            onClicked: root.expanded = !root.expanded
-        }
-        Loader {
-            active: root.section === "controls"
-            sourceComponent: TrayScale { anchor: compact }
+            Accessible.name: root.part.name ?? ""
+            Accessible.onPressAction: root.activate()
+            Keys.onReturnPressed: root.activate()
+            Keys.onSpacePressed: root.activate()
+            onClicked: root.activate()
         }
     }
 
     fullRepresentation: Loader {
-        readonly property bool controls: root.section === "controls"
-        active: controls || root.section === "clock"
-        Layout.minimumWidth: controls ? 370 : 600
-        Layout.minimumHeight: Math.max(290, item?.implicitHeight ?? 0)
-        sourceComponent: controls ? controlCenter : clockPopup
+        sourceComponent: root.part.popup ?? null
+        Layout.minimumWidth: root.part.width ?? item?.implicitWidth ?? 0
+        Layout.maximumWidth: Layout.minimumWidth
+        Layout.minimumHeight: item?.implicitHeight ?? 0
+        Layout.maximumHeight: Layout.minimumHeight
     }
+
+    Component {
+        id: workspace
+        WorkspacePills {
+            onActivate: desktop => stream.activateWorkspace(desktop)
+            onOverview: stream.toggleOverview()
+        }
+    }
+    Component {
+        id: vitals
+        Row {
+            readonly property var readings: stream.readings
+            readonly property int heat: readings.temperature ?? 0
+            spacing: Design.space.lg
+
+            StatusReading {
+                visible: Number.isFinite(parent.readings.temperature)
+                icon: "temperature-symbolic"
+                value: `${parent.heat}\u00b0`
+                color: Design.colors[parent.heat >= 80 ? "red" : parent.heat >= 65 ? "yellow" : "green"]
+            }
+            StatusReading {
+                icon: "cpu-symbolic"
+                value: root.percent(parent.readings.cpu)
+                color: Design.colors.mauve
+            }
+            StatusReading {
+                icon: "memory-symbolic"
+                value: root.percent(parent.readings.ram)
+                color: Design.colors.blue
+            }
+            StatusReading {
+                icon: "storage-symbolic"
+                value: root.percent(parent.readings.disk)
+                color: Design.colors.maroon
+            }
+        }
+    }
+    Component {
+        id: clock
+        Text {
+            text: Qt.formatDateTime(root.now, "ddd d MMM\u2002h:mm AP")
+            color: Design.colors.text
+            font: Design.barFont
+        }
+    }
+    Component {
+        id: media
+        Row {
+            spacing: Design.space.md
+            StatusReading {
+                icon: "go-bottom-symbolic"
+                value: stream.readings.download ?? "\u2014"
+                color: Design.colors.teal
+            }
+            Spectrum {
+                visible: stream.readings.playing === true
+                anchors.verticalCenter: parent.verticalCenter
+                levels: stream.readings.levels
+            }
+        }
+    }
+    Component {
+        id: controls
+        QuickStatus {
+            readings: stream.readings
+            TrayBridge { anchor: parent }
+        }
+    }
+
     Component {
         id: clockPopup
         ClockPopup {
-            today: root.now
-            paletteColors: root.palette
+            now: root.now
             opened: root.expanded
         }
     }
     Component {
         id: controlCenter
         ControlCenter {
-            paletteColors: root.palette
-            light: root.light
             readings: stream.readings
             onCommandRequested: action => {
                 root.expanded = false;
