@@ -20,19 +20,5 @@
     efi.canTouchEfiVariables = false;
   };
 
-  # A larger Azure disk is picked up at the next boot.
-  boot.growPartition = true;
-  fileSystems = {
-    "/" = {
-      device = "/dev/disk/by-label/nixos";
-      fsType = "ext4";
-      autoResize = true;
-    };
-    "/boot" = {
-      device = "/dev/disk/by-label/ESP";
-      fsType = "vfat";
-      options = [ "umask=0077" ];
-    };
-  };
   zramSwap.enable = true;
 }

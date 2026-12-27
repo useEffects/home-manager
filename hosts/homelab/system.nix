@@ -6,6 +6,7 @@ in
     ./apps.nix
     ./azure.nix
     ./bans.nix
+    ./disk.nix
     ./dns.nix
     ./headscale.nix
     ./proxy.nix
