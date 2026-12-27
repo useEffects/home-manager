@@ -9,7 +9,7 @@ let
   inherit (config.catppuccin) flavor accent sources;
   palette = lib.importJSON "${sources.palette}/palette.json";
   colors = variant: lib.mapAttrs (_: color: color.hex) palette.${variant}.colors;
-  families = import ../../appearance/font-settings.nix;
+  typography = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant palette;
   wallpapers = import ../../wallpapers {
@@ -318,9 +318,9 @@ in
     enable = true;
     colorScheme = if flavor == "latte" then "light" else "dark";
     font = {
-      name = families.sans;
+      name = typography.sans;
       package = pkgs.inter;
-      size = 11;
+      size = typography.pointSizes.interface;
     };
     theme = gtkTheme flavor;
     gtk2 = {

@@ -8,7 +8,8 @@
 
 let
   controls = import ../../appearance/window-controls.nix;
-  families = import ../../appearance/font-settings.nix;
+  typography = import ../../appearance/font-settings.nix;
+  inherit (typography) pointSizes;
   frame = import ./frames.nix { inherit lib; };
   variants = lib.attrValues controls.variants;
   wallpapers = import ../../wallpapers {
@@ -28,15 +29,18 @@ let
   decoration = variant: "Catppuccin${title variant}-Modern";
   kvantumName = variant: "catppuccin-${variant}-${accent}";
   qtStyle = variant: pkgs.catppuccin-kvantum.override { inherit variant accent; };
-  uiFont = "${families.sans},11,-1,5,50,0,0,0,0,0";
+  kdeFont =
+    family: size: weight:
+    "${family},${toString size},-1,5,${toString weight},0,0,0,0,0";
+  uiFont = kdeFont typography.sans pointSizes.interface 50;
   fonts = ''
     font=${uiFont}
     menuFont=${uiFont}
     toolBarFont=${uiFont}
-    fixed=${families.mono},11,-1,5,50,0,0,0,0,0
-    smallestReadableFont=${families.sans},9,-1,5,50,0,0,0,0,0
+    fixed=${kdeFont typography.mono pointSizes.monospace 50}
+    smallestReadableFont=${kdeFont typography.sans pointSizes.caption 50}
     [kdeglobals][WM]
-    activeFont=${uiFont}
+    activeFont=${kdeFont typography.sans pointSizes.interface 75}
   '';
   kdeAccent =
     variant:
@@ -244,6 +248,12 @@ in
     + lib.concatMapStrings generate variants
   );
   defaults = {
+    "kde-mimeapps.list" = pkgs.writeText "catppuccin-kde-mimeapps" ''
+      [Default Applications]
+      inode/directory=org.kde.dolphin.desktop;
+      [Removed Associations]
+      inode/directory=org.gnome.Nautilus.desktop;
+    '';
     kdeglobals = pkgs.runCommand "catppuccin-kdeglobals" { } ''
       cat ${official}/share/color-schemes/${scheme flavor}.colors > "$out"
       cat >> "$out" <<'EOF'

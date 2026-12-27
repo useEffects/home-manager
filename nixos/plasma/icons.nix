@@ -27,8 +27,8 @@ let
   index = pkgs.writeText "${name}-index.theme" ''
     [Icon Theme]
     Name=${name}
-    Inherits=${if dark then "breeze-dark" else "breeze"},Adwaita,hicolor
-    Directories=scalable/places
+    Inherits=${if dark then "WhiteSur-dark,breeze-dark" else "WhiteSur-light,breeze"},Adwaita,hicolor
+    Directories=scalable/places,symbolic/status
 
     [scalable/places]
     Size=32
@@ -36,14 +36,25 @@ let
     MaxSize=512
     Context=Places
     Type=Scalable
+
+    [symbolic/status]
+    Size=16
+    MinSize=12
+    MaxSize=32
+    Context=Status
+    Type=Scalable
   '';
+  vitals = pkgs.gnomeExtensions.vitals;
 in
 ''
   icons="$out/share/icons/${name}"
   install -Dm644 ${index} "$icons/index.theme"
+  mkdir -p "$icons/symbolic"
+  ln -s ${vitals}/share/gnome-shell/extensions/${vitals.extensionUuid}/icons/gnome "$icons/symbolic/status"
   ${lib.concatStrings (
     lib.mapAttrsToList (id: badge: ''
       install -Dm644 ${pkgs.writeText "${id}.svg" (icon badge)} "$icons/scalable/places/${id}.svg"
     '') glyphs
   )}
+  ln -s folder.svg "$icons/scalable/places/inode-directory.svg"
 ''

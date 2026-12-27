@@ -7,7 +7,7 @@
 
 let
   inherit (config.catppuccin) accent;
-  families = import ../../appearance/font-settings.nix;
+  typography = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
   userThemes = pkgs.gnomeExtensions.user-themes;
   extensions = [
@@ -80,8 +80,8 @@ in
       "org/gnome/desktop/interface" = {
         accent-color = accent;
         clock-format = "12h";
-        document-font-name = "${families.sans} 12";
-        monospace-font-name = "${families.mono} 11";
+        document-font-name = "${typography.sans} ${toString typography.pointSizes.document}";
+        monospace-font-name = "${typography.mono} ${toString typography.pointSizes.monospace}";
       };
       "org/gnome/desktop/wm/preferences".button-layout = windowControls.layout;
     };
