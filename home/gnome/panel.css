@@ -79,13 +79,22 @@
   box-shadow: none !important;
 }
 
-/* Combine the tray and icon padding to match the adjacent compact buttons. */
-#panelBox #panel .catppuccin-app-tray {
-  padding: 0 4px;
+/* AppIndicator sets its icon padding inline, so pad the icon's box instead. */
+#panelBox #panel .catppuccin-quick-settings-indicators .system-status-icon,
+#panelBox #panel .catppuccin-app-tray .appindicator-box,
+#panelBox #panel .catppuccin-app-tray .appindicator-trayicons-box {
+  padding-left: 6px;
+  padding-right: 6px;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+#panelBox #panel .catppuccin-app-tray .panel-button .appindicator-icon {
+  margin: 0;
 }
 
 #panelBox #panel .catppuccin-app-tray .panel-button {
-  -natural-hpadding: 4px !important;
+  -natural-hpadding: 0 !important;
   -minimum-hpadding: 0 !important;
   background-color: transparent !important;
   box-shadow: none !important;

@@ -49,6 +49,7 @@ export default class PanelTheme extends Extension {
     enable() {
         const {quickSettings} = Main.panel.statusArea;
         this._indicators = quickSettings._indicators;
+        this._indicators.add_style_class_name('catppuccin-quick-settings-indicators');
         this._styledIcons = new Map();
         const styleIcons = () => {
             const icons = [
@@ -85,6 +86,7 @@ export default class PanelTheme extends Extension {
         this._music?.destroy();
         this._music = null;
         this._indicators.disconnect(this._childAddedId);
+        this._indicators.remove_style_class_name('catppuccin-quick-settings-indicators');
         for (const [icon, styleClass] of this._styledIcons)
             icon.remove_style_class_name(styleClass);
 

@@ -2,6 +2,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 export function groupAppTray() {
     const panel = Main.panel;
@@ -12,11 +13,12 @@ export function groupAppTray() {
             .filter(([role, actor]) => role.startsWith('appindicator-') && actor?.container)
             .map(([, actor]) => [actor.container, actor]));
 
-        for (const {box, tray, updateVisibility} of groups) {
-            const previousCount = tray.get_n_children();
+        for (const {box, tray, icons, updateVisibility} of groups) {
+            const {container} = tray;
+            const previousCount = icons.get_n_children();
             let index = 0;
             for (const child of box.get_children()) {
-                if (child === tray) {
+                if (child === container) {
                     // Keep new items on the same side of the existing items as in the panel.
                     index += previousCount;
                     continue;
@@ -25,10 +27,10 @@ export function groupAppTray() {
                 if (!actor)
                     continue;
 
-                if (!tray.get_parent())
-                    box.insert_child_below(tray, child);
+                if (!container.get_parent())
+                    box.insert_child_below(container, child);
                 box.remove_child(child);
-                tray.insert_child_at_index(child, index++);
+                icons.insert_child_at_index(child, index++);
                 actor.connectObject('notify::visible', updateVisibility, tray);
             }
             updateVisibility();
@@ -41,31 +43,39 @@ export function groupAppTray() {
     };
 
     const groups = [panel._leftBox, panel._centerBox, panel._rightBox].map(box => {
-        const tray = new St.BoxLayout({
+        const tray = new PanelMenu.ButtonBox({
             style_class: 'panel-button catppuccin-app-tray', reactive: true, track_hover: true,
-            visible: false,
         });
+        const icons = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+        tray.add_child(icons);
         const updateVisibility = () => {
-            tray.visible = !Main.sessionMode.isLocked && tray.get_children().some(child => child.child?.visible);
+            let hasVisibleIcon = false;
+            // A hidden button's native wrapper would still take up a gap in the box.
+            for (const child of icons.get_children()) {
+                child.visible = child.child?.visible ?? false;
+                hasVisibleIcon ||= child.visible;
+            }
+            tray.container.visible = !Main.sessionMode.isLocked && hasVisibleIcon;
         };
-        tray.connect('child-removed', (_tray, child) => {
+        icons.connect('child-removed', (_icons, child) => {
             child.child?.disconnectObject(tray);
             updateVisibility();
         });
         box.connectObject('child-added', schedule, tray);
         Main.sessionMode.connectObject('updated', updateVisibility, tray);
-        return {box, tray, updateVisibility};
+        return {box, tray, icons, updateVisibility};
     });
     sync();
 
     return () => {
         if (idle)
             GLib.Source.remove(idle);
-        for (const {box, tray} of groups) {
+        for (const {box, tray, icons} of groups) {
             box.disconnectObject(tray);
-            let index = box.get_children().indexOf(tray);
-            for (const child of tray.get_children()) {
-                tray.remove_child(child);
+            let index = box.get_children().indexOf(tray.container);
+            for (const child of icons.get_children()) {
+                icons.remove_child(child);
+                child.show();
                 box.insert_child_at_index(child, index++);
             }
             tray.destroy();
