@@ -1,0 +1,19 @@
+name: Immich ML drain
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  drain:
+    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected }}
+    runs-on: aprilia-immich-ml
+    timeout-minutes: 60
+    steps:
+      - name: Drain Mayzee's Immich ML queues
+        run: exec aprilia-immich-drain
