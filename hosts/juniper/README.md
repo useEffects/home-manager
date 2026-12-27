@@ -60,11 +60,11 @@ files as `root:root` mode `0600`, before starting their services:
 | `gatus.env` | `GATUS_GITEA_TOKEN` with Actions read access, only when authenticated status checks are configured. |
 
 Backups reuse the shared [identity recovery module](../../nixos/homelab-recovery/README.md)
-with `transport = "wireguard"`. Initialize Mayzee's `/var/lib/restic-identity/identity`
-repository before the first sender run. The snapshot includes both app
-database dumps and state plus the Pocket ID key; it does not include Gatus
-history. Keep the receiver mount, authentication, and restore procedure
-independent of the public proxy.
+with `transport = "wireguard"`. The sender initializes the authenticated
+repository on its first run. The snapshot includes both app database dumps,
+their state, and the Pocket ID key; it does not include Gatus history. Keep
+the receiver mount, authentication, and restore procedure independent of
+the public proxy.
 
 ## Status checks
 

@@ -14,4 +14,5 @@ in
       environmentFile = "/var/lib/homelab-secrets/restic.env";
     };
   };
+  services.restic.backups.identity.initialize = true;
 }
