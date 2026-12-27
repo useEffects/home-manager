@@ -243,14 +243,27 @@ panel has workspace pills, vitals, a centered clock, download speed, and a
 spectrum for the default output. The clock opens notifications and the calendar;
 the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
 and status messages use the same thick slider at the bottom of the screen.
-**Super** opens Overview. Dolphin handles folders in Plasma; GNOME keeps Files.
+
+**Super** opens the app launcher; type to search apps and settings. Swiping up
+with three or four fingers, **Super+W**, or the top-left corner shows open windows;
+middle-click closes one. Swiping sideways changes desktop. **Super+V** shows
+clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
+
+The first login sets 110% display scale and natural touchpad scrolling. Change
+either in System Settings; later builds leave your choice alone.
 
 ### Design
 
 [`appearance/design.nix`](appearance/design.nix) holds every size: text, spacing,
 corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
 window frames), and Dolphin all read it, so change values there rather than in a
-component. Surfaces are flat, with no borders, shadows, or blur.
+component. Surfaces are flat, with no borders, shadows, blur, or translucency.
+
+| Directory | What it draws |
+| --- | --- |
+| `nixos/plasma/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
+| `nixos/plasma/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
+| `nixos/plasma/session/` | Power menu, and the lock screen part that KDE blurs |
 
 Status and action glyphs are Google's Material Symbols, listed once in
 [`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
