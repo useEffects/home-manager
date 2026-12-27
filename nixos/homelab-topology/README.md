@@ -45,10 +45,9 @@ does not remove billed disks or networking.
    guestfish --rw --format=vpc -a <role.vhd> -m /dev/sda2 tar-in <role.tar> /
    ```
 
-   Include the role's runtime application credential files, owned by root
-   and readable only by root, under `/var/lib/homelab-secrets` in its
-   bundle. Do not put secrets in VM custom data, ARM parameters, or Nix
-   options. Do not copy one VM's application credentials to the others.
+   The seed contains WireGuard and SSH material only. Provision application
+   credentials separately through SOPS. Never put plaintext secrets in VM
+   custom data, ARM parameters, Nix options, or a flake input.
 4. Use Azure's [managed disk direct upload] to upload each fixed VHD as a
    Gen2 Linux OS disk. Revoke upload access and disable disk public access
    before attachment. Resize the seed disk offline for the intended data
@@ -63,13 +62,22 @@ does not remove billed disks or networking.
    switch using the committed profiles, not by editing guest files or
    opening a temporary SSH port.
 
-The `azure-lab-settings` flake input supplies only public overrides to the
-Azure profiles. Copy the default input to a separate directory and set
-`dnsSuffix`, `publicIpv4`, and (when DNS points at Juniper) `publicHttps` in
-`settings.json`. For deployment pass
+The `azure-lab-settings` flake input supplies public overrides and SOPS
+ciphertext to the Azure profiles. Copy the default input to a separate
+directory and set `dnsSuffix`, `publicIpv4`, and (when DNS points at Juniper)
+`publicHttps` in `settings.json`. For deployment pass
 `--override-input azure-lab-settings path:<settings-directory> --no-write-lock-file`.
 Use a disposable DNS suffix resolving to the reserved address. Keep the
 same names during restore drills, since passkeys bind to their HTTPS origin.
+
+For each role, encrypt its credential mapping to the age recipient from
+`ssh-to-age < <private-dir>/<role>-host.pub`. Place only the encrypted
+`<role>.yaml` in the settings input and list its top-level names in
+`settings.json` under `secretFiles.<role>`. The NixOS profiles decrypt with
+the matching seed SSH host key. After Gitea provisions the trusted private
+repo, obtain its repo-scoped registration token, encrypt it to Aprilia, and
+rebuild to start the runners. No one registers a runner in the guest.
+After installing `gatus.env` the same way, set `actionsMonitoring` to `true`.
 
 If bootstrap fails, collect serial output or read-only diagnostics, fix the
 repo, then rebuild and redeploy. Don't repair the guest by hand. Keep the

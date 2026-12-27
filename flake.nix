@@ -93,11 +93,14 @@
         mayzee = import ./hosts/mayzee/account.nix;
         aprilia = localAccount hosts.desktop;
       };
-      topologyModules = role: [
-        (import ./nixos/homelab-topology/host.nix {
+      topologyHost =
+        role:
+        import ./nixos/homelab-topology/host.nix {
           inherit role;
           inherit (topologyAccounts.${role}) username;
-        })
+        };
+      topologyModules = role: [
+        (topologyHost role)
         (import ./nixos/homelab-topology/azure-host.nix { inherit role; })
       ];
       topologyRoles = [
@@ -105,6 +108,21 @@
         "mayzee"
         "aprilia"
       ];
+      topologyApps = {
+        juniper = [ ./hosts/juniper ];
+        mayzee = [
+          ./hosts/mayzee/apps.nix
+          ./hosts/mayzee/backup.nix
+        ];
+        aprilia = [ ./hosts/desktop/aprilia.nix ];
+      };
+      topologyProfile = role: {
+        imports = [
+          catppuccin.nixosModules.catppuccin
+          (topologyHost role)
+        ]
+        ++ topologyApps.${role};
+      };
       topologyLayout = import ./nixos/homelab-topology/layout.nix;
       seedLayout = {
         layout = topologyLayout;
@@ -171,12 +189,16 @@
         packages = with systemPkgs; [
           azure-cli
           azure-storage-azcopy
-          libguestfs
+          libguestfs-with-appliance
           wireproxy
+          sops
+          ssh-to-age
         ];
       };
       lib.azureHomelabArm = azureArm;
-      nixosModules = lib.mapAttrs (_: host: mkSystemModule (localAccount host)) hosts;
+      nixosModules =
+        lib.mapAttrs (_: host: mkSystemModule (localAccount host)) hosts
+        // lib.genAttrs topologyRoles topologyProfile;
       nixosConfigurations =
         lib.mapAttrs (
           _: host:
@@ -197,6 +219,21 @@
             ]
             ++ modules;
           }
-        ) serverModules;
+        ) serverModules
+        // lib.genAttrs topologyRoles (
+          role:
+          nixpkgs-system.lib.nixosSystem {
+            modules = [
+              (topologyProfile role)
+              sops-nix.nixosModules.sops
+              (import ./nixos/homelab-topology/azure-host.nix { inherit role; })
+              (import ./nixos/homelab-topology/azure-services.nix {
+                inherit role;
+                settingsPath = azure-lab-settings.outPath;
+              })
+              { homelab.azureRehearsal = azureLabSettings; }
+            ];
+          }
+        );
     };
 }
