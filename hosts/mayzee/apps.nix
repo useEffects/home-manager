@@ -43,6 +43,54 @@ let
       upstreams = [ { dial = "127.0.0.1:${toString appPort.${app}}"; } ];
     }
   ];
+  jellyfinMedia = {
+    path = [
+      "/audio/*"
+      "/videos/*"
+      "/livetv/liverecordings/*"
+      "/livetv/livestreamfiles/*"
+    ];
+  };
+  jellyfinSession = lib.head (reverseProxy "jellyfin") // {
+    rewrite = {
+      method = "GET";
+      uri = "/Users/Me";
+    };
+    headers.request.delete = [ "Range" ];
+    handle_response = [
+      {
+        match.status_code = [ 2 ];
+        routes = [ { handle = [ { handler = "vars"; } ]; } ];
+      }
+    ];
+  };
+  jellyfinAuthRoutes = [
+    {
+      group = "jellyfin-media-auth";
+      match = [
+        (
+          jellyfinMedia
+          // {
+            query.api_key = [ "*" ];
+            not = [ { header.Authorization = [ "*" ]; } ];
+          }
+        )
+      ];
+      # Native players can put the session in the stream URL instead of a header.
+      handle = [
+        (lib.recursiveUpdate jellyfinSession {
+          headers.request.set.Authorization = [
+            ''MediaBrowser Token="{http.request.uri.query.api_key}"''
+          ];
+        })
+      ];
+    }
+    {
+      group = "jellyfin-media-auth";
+      match = [ jellyfinMedia ];
+      handle = [ jellyfinSession ];
+    }
+  ];
   denyPaths = paths: {
     match = [ { path = paths; } ];
     handle = [
@@ -296,8 +344,9 @@ in
                       "/startup"
                       "/startup/*"
                     ])
-                    { handle = reverseProxy "jellyfin"; }
-                  ];
+                  ]
+                  ++ jellyfinAuthRoutes
+                  ++ [ { handle = reverseProxy "jellyfin"; } ];
                 }
               ])
               (hostRoute "navidrome" [

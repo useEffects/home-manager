@@ -16,7 +16,10 @@ Set `services.mayzee.lanInterface` if the lab NIC is not `eth0`. Pi-hole DNS
 finish Jellyfin and Navidrome onboarding using an admin SSH tunnel to
 `127.0.0.1:8096` and `127.0.0.1:4533` respectively: first-admin endpoints are
 blocked on the public proxy. Jellyfin libraries and Navidrome music live under
-`services.mayzee.mediaRoot` (default `/srv/media`).
+`services.mayzee.mediaRoot` (default `/srv/media`). Mayzee verifies a Jellyfin
+session before forwarding media routes, including for native players that use
+an `api_key` playback URL. Keep the Jellyfin backend private; only the proxy
+enforces this check on Jellyfin's otherwise anonymous stream routes.
 
 Provision root-owned, mode `0600` files in `/var/lib/homelab-secrets` before
 activating Mayzee. Set `services.mayzee.secretsDirectory` to use another
