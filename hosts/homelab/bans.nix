@@ -1,6 +1,7 @@
 {
   # Nothing listens on the public address except Tailscale, so whoever tries to
   # connect to it is scanning. The first attempt bans the address.
+  networking.firewall.logRefusedConnections = true;
   services.fail2ban = {
     enable = true;
     bantime = "1d";
