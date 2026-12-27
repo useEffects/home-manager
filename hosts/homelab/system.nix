@@ -9,6 +9,7 @@ in
     ./dns.nix
     ./headscale.nix
     ./proxy.nix
+    ./resources.nix
     ./secrets.nix
     ./tailnet.nix
     ./themes.nix

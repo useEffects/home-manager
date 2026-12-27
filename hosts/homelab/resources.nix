@@ -1,0 +1,236 @@
+{
+  config,
+  pkgs,
+  ...
+}:
+
+let
+  inherit (import ./address.nix) label loginServer domain;
+  inherit (import ../../users/may) username homeDirectory;
+  inherit (config.networking) hostName;
+  inherit (config.users.users.${username}.openssh.authorizedKeys) keys;
+
+  location = "centralindia";
+  networkApi = "2024-05-01";
+  resourceId = type: name: "resourceId('${type}', '${name}')";
+  id = resource: "[${resourceId resource.type resource.name}]";
+
+  installIp = "parameters('installSshSourceIp')";
+  noInstallIp = "empty(${installIp})";
+  # Only IPv4 has a broadcast address; for a /32 it equals the host address.
+  installPrefix = "[if(${noInstallIp}, '', format('{0}/32', parseCidr(format('{0}/32', ${installIp})).broadcast))]";
+
+  ingress = name: priority: protocol: ports: sourceAddressPrefix: {
+    inherit name;
+    properties = {
+      inherit priority protocol sourceAddressPrefix;
+      direction = "Inbound";
+      access = "Allow";
+      sourcePortRange = "*";
+      destinationAddressPrefix = "*";
+      destinationPortRanges = map toString ports;
+    };
+  };
+
+  nsg = {
+    inherit location;
+    type = "Microsoft.Network/networkSecurityGroups";
+    apiVersion = networkApi;
+    name = "${hostName}-nsg";
+    # Updating the inline list replaces it even in Incremental deployment mode.
+    properties.securityRules = "[concat(variables('publicRules'), if(${noInstallIp}, json('[]'), createArray(variables('installSshRule'))))]";
+  };
+
+  subnet = "default";
+  vnet = {
+    inherit location;
+    type = "Microsoft.Network/virtualNetworks";
+    apiVersion = networkApi;
+    name = "${hostName}-vnet";
+    properties = {
+      addressSpace.addressPrefixes = [ "10.0.0.0/16" ];
+      subnets = [
+        {
+          name = subnet;
+          properties.addressPrefix = "10.0.0.0/24";
+        }
+      ];
+    };
+  };
+
+  publicIp = {
+    inherit location;
+    type = "Microsoft.Network/publicIPAddresses";
+    apiVersion = networkApi;
+    name = "${hostName}-ip";
+    sku.name = "Standard";
+    properties = {
+      publicIPAddressVersion = "IPv4";
+      publicIPAllocationMethod = "Static";
+      dnsSettings.domainNameLabel = label;
+    };
+  };
+
+  nic = {
+    inherit location;
+    type = "Microsoft.Network/networkInterfaces";
+    apiVersion = networkApi;
+    name = "${hostName}-nic";
+    dependsOn = map id [
+      nsg
+      vnet
+      publicIp
+    ];
+    properties = {
+      networkSecurityGroup.id = id nsg;
+      ipConfigurations = [
+        {
+          name = "ipconfig1";
+          properties = {
+            privateIPAllocationMethod = "Dynamic";
+            publicIPAddress.id = id publicIp;
+            subnet.id = "[resourceId('${vnet.type}/subnets', '${vnet.name}', '${subnet}')]";
+          };
+        }
+      ];
+    };
+  };
+
+  trafficManager = {
+    type = "Microsoft.Network/trafficManagerProfiles";
+    apiVersion = "2022-04-01";
+    name = "${hostName}-apps";
+    location = "global";
+    dependsOn = [ (id publicIp) ];
+    properties = {
+      profileStatus = "Enabled";
+      trafficRoutingMethod = "Priority";
+      dnsConfig = {
+        relativeName = label;
+        ttl = 30;
+      };
+      monitorConfig = {
+        protocol = "HTTP";
+        port = 80;
+        path = "/";
+      };
+      endpoints = [
+        {
+          name = hostName;
+          type = "Microsoft.Network/trafficManagerProfiles/azureEndpoints";
+          properties = {
+            targetResourceId = id publicIp;
+            endpointStatus = "Enabled";
+            # The apps are tailnet-only, so there's nothing to probe publicly.
+            alwaysServe = "Enabled";
+            priority = 1;
+          };
+        }
+      ];
+    };
+  };
+
+  vm = {
+    inherit location;
+    type = "Microsoft.Compute/virtualMachines";
+    apiVersion = "2024-11-01";
+    name = hostName;
+    dependsOn = [ (id nic) ];
+    properties = {
+      hardwareProfile.vmSize = "Standard_B4als_v2";
+      storageProfile = {
+        diskControllerType = "SCSI";
+        imageReference = {
+          publisher = "Canonical";
+          offer = "ubuntu-24_04-lts";
+          sku = "server";
+          version = "latest";
+        };
+        osDisk = {
+          name = "${hostName}-disk";
+          createOption = "FromImage";
+          deleteOption = "Detach";
+          diskSizeGB = 128;
+          managedDisk.storageAccountType = "Premium_LRS";
+        };
+      };
+      osProfile = {
+        computerName = hostName;
+        adminUsername = username;
+        linuxConfiguration = {
+          disablePasswordAuthentication = true;
+          ssh.publicKeys = map (keyData: {
+            inherit keyData;
+            path = "${homeDirectory}/.ssh/authorized_keys";
+          }) keys;
+        };
+      };
+      diagnosticsProfile.bootDiagnostics.enabled = true;
+      securityProfile = {
+        securityType = "TrustedLaunch";
+        uefiSettings = {
+          secureBootEnabled = false;
+          vTpmEnabled = true;
+        };
+      };
+      networkProfile.networkInterfaces = [ { id = id nic; } ];
+    };
+  };
+in
+{
+  system.build.azureTemplate = pkgs.writeText "homelab-azure.json" (
+    builtins.toJSON {
+      "$schema" = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#";
+      contentVersion = "1.0.0.0";
+      parameters.installSshSourceIp = {
+        type = "string";
+        defaultValue = "";
+        maxLength = 15;
+        metadata.description = "Installer's public IPv4 address (no CIDR suffix). Leave empty to remove public SSH.";
+      };
+      variables = {
+        publicRules = [
+          (ingress "tailscale" 100 "Udp" [ 41641 3478 ] "*")
+          (ingress "headscale" 110 "Tcp" [ 443 ] "*")
+          # These ports are closed on the VM; the firewall uses probes for bans.
+          (ingress "bait" 120 "Tcp" [
+            21
+            23
+            445
+            1433
+            3306
+            3389
+            5432
+            5900
+            6379
+            8080
+            27017
+          ] "*")
+        ];
+        installSshRule = ingress "install-ssh" 130 "Tcp" [ 22 ] installPrefix;
+      };
+      resources = [
+        nsg
+        vnet
+        publicIp
+        nic
+        trafficManager
+        vm
+      ];
+      outputs = {
+        publicIpv4 = {
+          type = "string";
+          value = "[reference(${resourceId publicIp.type publicIp.name}, '${publicIp.apiVersion}').ipAddress]";
+        };
+        loginServer = {
+          type = "string";
+          value = loginServer;
+        };
+        domain = {
+          type = "string";
+          value = domain;
+        };
+      };
+    }
+  );
+}
