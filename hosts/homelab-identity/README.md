@@ -67,3 +67,15 @@ Headscale. Provision the [backup credentials](../../nixos/homelab-recovery/READM
 and initialize the receiver before the first job. PostgreSQL listens on a
 local socket only. Keep an independent copy of the backups outside Azure;
 database dumps alone don't preserve the Pocket ID key or Vaultwarden files.
+
+## Gatus status page
+
+Set `homelab.identity.statusHost` to opt into Gatus. For a private drill,
+use `status.homelab-identity.test` with the same DNS override and Caddy root
+certificate as the other apps. For public HTTPS, give it a separate public
+hostname on the same VPS. Nothing listens publicly on the Gatus backend port.
+
+Gatus uses the Catppuccin palette and owns a separate database in the local
+PostgreSQL instance. Its dashboard shows Gatus, Pocket ID, and Vaultwarden
+without displaying backend URLs. Check the public status URL from another
+machine as well: Gatus cannot alert about its own host going down.
