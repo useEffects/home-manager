@@ -75,39 +75,44 @@ in
   services.headscale.settings.unix_socket_permission = "0770";
   users.users.${username}.extraGroups = [ config.services.headscale.group ];
 
-  systemd.services.join-tailnet = {
-    description = "Join the tailnet as its first device";
+  # The server is the first device of its own tailnet. It talks to Headscale
+  # directly, so it can join before there is a certificate.
+  services.tailscale = {
+    authKeyFile = "/var/lib/tailscale/auth-key";
+    extraUpFlags = [
+      "--login-server=http://127.0.0.1:${toString config.services.headscale.port}"
+      # Pi-hole answers the tailnet's DNS from this machine; using it here too
+      # would leave the server without DNS whenever Pi-hole is down.
+      "--accept-dns=false"
+    ];
+  };
+  # Every boot creates a new key, so restarting the server is enough to let it
+  # join again, should it ever drop out.
+  systemd.services.tailscale-auth-key = {
+    description = "Create the key that lets the server join its own tailnet";
     after = [
       "headscale.service"
       "tailscaled.service"
     ];
-    requires = [ "tailscaled.service" ];
-    wantedBy = [ "multi-user.target" ];
-    path = [
-      config.services.headscale.package
-      config.services.tailscale.package
-      pkgs.jq
-    ];
-    script = ''
-      nodes=$(headscale nodes list -o json)
-      if [ "$(jq length <<< "$nodes")" -gt 0 ]; then
-        exit
-      fi
-      users=$(headscale users list -o json)
-      if [ "$(jq length <<< "$users")" = 0 ]; then
-        headscale users create ${username}
-      fi
-      key=$(headscale preauthkeys create --user 1)
-      # Pi-hole answers the tailnet's DNS from this machine; using it here too
-      # would leave the server without DNS whenever Pi-hole is down.
-      tailscale up --login-server=https://${address.loginServer} \
-        --auth-key="$key" --accept-dns=false --timeout=10m
-    '';
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      Restart = "on-failure";
-      RestartSec = "10s";
-    };
+    before = [ "tailscaled-autoconnect.service" ];
+    requiredBy = [ "tailscaled-autoconnect.service" ];
+    serviceConfig =
+      let
+        headscale = lib.getExe config.services.headscale.package;
+      in
+      {
+        Type = "oneshot";
+        ExecStart = [
+          # Fails when the user already exists.
+          "-${headscale} users create ${username}"
+          "${headscale} preauthkeys create --user 1"
+        ];
+        # Every command empties the file first, so only the key stays in it.
+        StandardOutput = "truncate:${config.services.tailscale.authKeyFile}";
+        # Headscale isn't ready for commands right after its start.
+        Restart = "on-failure";
+        RestartMode = "direct";
+        RestartSec = "5s";
+      };
   };
 }
