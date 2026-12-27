@@ -302,6 +302,27 @@ admins over Headscale before redeploying the same disk with `publicApps=true`.
 Keep `osDiskId` set on later ARM redeployments. Build routine NixOS updates
 on the VM with `sudo nixos-rebuild switch --flake /path/to/checkout#homelab`.
 
+### Identity and vault recovery
+
+Keep Pocket ID and Vaultwarden on a separate VM with its own PostgreSQL
+instance, disk, and HTTPS names. Prefer a different Azure region when the
+subscription allows it. Use Headscale for management and backup traffic, not
+as a dependency for serving production sign-ins. Do not expose Pocket ID's
+first-admin setup to the public internet.
+
+Send encrypted, versioned PostgreSQL backups and Vaultwarden's files to the
+homelab. Restore into separate databases to verify a backup; do not replicate
+over the running applications' databases. A second VM in the same subscription
+does not protect against a subscription-wide outage or deletion. Keep an
+encrypted copy outside the subscription, along with the keys and instructions
+needed to recover without first logging into Pocket ID or Vaultwarden.
+
+For a drill, use synthetic data and a dedicated Azure resource group. Check
+month-to-date spend and projected charges before provisioning. Delete the
+drill group when finished: deallocating a VM alone does not stop disk and public
+IP charges. Do not move production DNS or delete the live homelab during a
+drill.
+
 ## Lenovo Wi-Fi
 
 The MediaTek MT7920 uses the NixOS kernel driver `mt7921e`; it is not managed by
