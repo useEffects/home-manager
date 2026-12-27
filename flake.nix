@@ -40,7 +40,10 @@
         desktop = ./hosts/desktop;
         lenovo = ./hosts/lenovo;
       };
-      servers.homelab = ./hosts/homelab;
+      servers = {
+        homelab = ./hosts/homelab;
+        homelab-identity = ./hosts/homelab-identity;
+      };
       mkHome =
         host: user: extraModules:
         home-manager.lib.homeManagerConfiguration {
