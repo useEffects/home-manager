@@ -114,8 +114,7 @@ byId("publisher").addEventListener("submit", async (event) => {
     peer.addEventListener("connectionstatechange", () => {
       if (active !== session) return;
       if (peer.connectionState === "connected") {
-        const link = new URL(`/watch/${id}/`, location.origin);
-        link.port = "8445";
+        const link = new URL(`/watch/${id}/`, @watchOrigin@);
         viewer.value = link.href;
         password.value = "";
         share.hidden = false;
