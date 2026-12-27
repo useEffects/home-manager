@@ -30,6 +30,8 @@ let
     export GTK3_MODULES="${followGtkTheme}/lib/follow-gtk-theme.so''${GTK3_MODULES:+:$GTK3_MODULES}"
     exec github-copilot-desktop "$@"
   '';
+  # The app's own icon, by path so that no icon theme replaces it.
+  icon = "${config.home.profileDirectory}/share/pixmaps/github-copilot-desktop.png";
 in
 {
   programs.github-copilot-cli = {
@@ -54,7 +56,7 @@ in
 
   xdg.desktopEntries.github-copilot-desktop = {
     name = "GitHub Copilot";
-    icon = "github-copilot-desktop";
+    inherit icon;
     exec = "${launchDesktop} %u";
     categories = [ "Development" ];
     mimeType = [
@@ -66,6 +68,14 @@ in
       StartupWMClass = "github";
       TryExec = "github-copilot-desktop";
     };
+  };
+
+  # KDE finds a window's icon by its app ID, which is "github" here.
+  xdg.desktopEntries.github = {
+    name = "GitHub Copilot";
+    inherit icon;
+    exec = "${launchDesktop} %u";
+    noDisplay = true;
   };
 
   xdg.mimeApps = {
