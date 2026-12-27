@@ -8,6 +8,11 @@
 let
   cfg = config.homelab.identity;
   dnsName = lib.types.strMatching "[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)+";
+  appHosts = [
+    cfg.pocketIdHost
+    cfg.vaultwardenHost
+  ]
+  ++ lib.optional (cfg.statusHost != null) cfg.statusHost;
   pocketIdUser = config.services.pocket-id.user;
   secretsDir = "/var/lib/homelab-identity/secrets";
 
@@ -41,6 +46,8 @@ let
   };
 in
 {
+  imports = [ ./status.nix ];
+
   options.homelab.identity = {
     pocketIdHost = lib.mkOption {
       type = dnsName;
@@ -52,20 +59,23 @@ in
       default = "vaultwarden.homelab-identity.test";
       description = "Stable hostname for the Vaultwarden HTTPS origin.";
     };
+    statusHost = lib.mkOption {
+      type = lib.types.nullOr dnsName;
+      default = null;
+      description = "HTTPS hostname for Gatus. Leave unset to disable the status page.";
+    };
     publicApps = lib.mkEnableOption "public identity HTTPS with ACME certificates after private onboarding";
   };
 
   config = {
     assertions = [
       {
-        assertion = cfg.pocketIdHost != cfg.vaultwardenHost;
-        message = "Pocket ID and Vaultwarden need distinct HTTPS hostnames.";
+        assertion = lib.length (lib.unique appHosts) == lib.length appHosts;
+        message = "Pocket ID, Vaultwarden, and Gatus need distinct HTTPS hostnames.";
       }
       {
-        assertion =
-          cfg.publicApps
-          -> !(lib.hasSuffix ".test" cfg.pocketIdHost || lib.hasSuffix ".test" cfg.vaultwardenHost);
-        message = "Set both identity app hostnames to public DNS names before enabling public HTTPS.";
+        assertion = cfg.publicApps -> lib.all (host: !lib.hasSuffix ".test" host) appHosts;
+        message = "Set every enabled app hostname to a public DNS name before enabling public HTTPS.";
       }
     ];
 
@@ -152,8 +162,11 @@ in
                   "/api/signup/setup*"
                 ] config.services.pocket-id.settings.PORT)
                 (site cfg.vaultwardenHost [ "/admin*" ] config.services.vaultwarden.config.ROCKET_PORT)
-                { handle = [ notFound ]; }
-              ];
+              ]
+              ++ lib.optional (cfg.statusHost != null) (
+                site cfg.statusHost [ "/api/v1/endpoints/*/external" ] config.services.gatus.settings.web.port
+              )
+              ++ [ { handle = [ notFound ]; } ];
             };
           };
         };
