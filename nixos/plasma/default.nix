@@ -40,9 +40,6 @@ in
   programs.kde-pim.enable = false;
 
   environment.systemPackages = [
-    pkgs.kdePackages.aurorae
-    pkgs.kdePackages.qtstyleplugin-kvantum
-    (lib.lowPrio pkgs.libsForQt5.qtstyleplugin-kvantum)
     # The patch only removes outlines and shadows. This lives here because KDE
     # plugins must match KDE's Qt.
     (pkgs.klassy.overrideAttrs (old: {

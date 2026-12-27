@@ -6,34 +6,40 @@ for (const desktop of desktops()) {
 
 const panel = new Panel;
 panel.location = "top";
-panel.height = 38;
+panel.height = @height@;
 panel.lengthMode = "fill";
 panel.floating = false;
-panel.floatingApplets = false;
+// Popups detach from the bar instead of growing out of it.
+panel.floatingApplets = true;
 panel.opacity = "opaque";
 panel.hiding = "none";
 
-function add(id, options = {}) {
+function add(id, group, options = {}) {
     const widget = panel.addWidget(id);
-    widget.currentConfigGroup = ["Configuration", "General"];
-    for (const key of Object.keys(options))
-        widget.writeConfig(key, options[key]);
+    widget.currentConfigGroup = group;
+    for (const [key, value] of Object.entries(options))
+        widget.writeConfig(key, value);
     widget.reloadConfig();
     return widget;
 }
+const status = section => add("org.useeffects.catppuccin.status", ["Configuration", "General"], {section});
+const spacer = () => add("org.kde.plasma.panelspacer", ["Configuration", "General"], {expanding: true});
 
-const status = "org.useeffects.catppuccin.status";
-add(status, {section: "workspace"});
-add(status, {section: "vitals"});
-add(status, {section: "clock"});
-add(status, {section: "media"});
-const tray = add("org.kde.plasma.systemtray", {scaleIconsToFit: false, iconSpacing: 1});
-tray.currentConfigGroup = ["General"];
-// Applications appear through Plasma's native StatusNotifier model. Only hide
-// the built-in controls that already have equivalents in the status strip.
-tray.writeConfig("hiddenItems", [
-    "org.kde.plasma.volume", "org.kde.plasma.networkmanagement", "org.kde.plasma.bluetooth",
-    "org.kde.plasma.battery", "org.kde.plasma.brightness",
-].join(","));
+status("workspace");
+status("vitals");
+spacer();
+status("clock");
+spacer();
+status("media");
+// Apps appear through Plasma's own tray. Quick Settings and the clock already
+// cover these built-in entries.
+const covered = ["battery", "bluetooth", "brightness", "mediacontroller", "networkmanagement", "volume"]
+    .map(name => `org.kde.plasma.${name}`);
+const tray = add("org.kde.plasma.systemtray", ["General"], {
+    scaleIconsToFit: false, iconSpacing: 1, hiddenItems: covered.join(","),
+});
+// The panel shows notifications itself, so leave KDE's popups out.
+tray.writeConfig("extraItems", String(tray.readConfig("extraItems", "")).split(",")
+    .filter(name => name && name !== "org.kde.plasma.notifications").join(","));
 tray.reloadConfig();
-add(status, {section: "controls"}).globalShortcut = "Meta+Shift+Q";
+status("controls").globalShortcut = "Meta+Shift+Q";

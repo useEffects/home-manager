@@ -47,7 +47,7 @@ in
     // {
       "plasma-workspace/env/10-catppuccin-qt.sh".text = ''
         if [ "''${CATPPUCCIN_PLASMA:-}" = 1 ]; then
-          export QT_STYLE_OVERRIDE=kvantum
+          export QT_STYLE_OVERRIDE=Klassy
           export QT_QPA_PLATFORMTHEME=kde
           export QML_IMPORT_PATH=${lib.escapeShellArg quickSettingsQml}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
         fi

@@ -44,7 +44,6 @@ in
         if [[ "$(<"$state")" != "$variant" ]]; then
           "$generation/activate" --driver-version 1
         fi
-        kvantummanager --set "catppuccin-$variant-${config.catppuccin.accent}"
         plasma-apply-lookandfeel --apply "org.useeffects.catppuccin.$variant"
         plasma-apply-wallpaperimage "${wallpapers.desktop}/$variant.png"
         kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image
