@@ -7,6 +7,7 @@ in
     ./azure.nix
     ./bans.nix
     ./dns.nix
+    ./headscale.nix
     ./passwords.nix
     ./proxy.nix
     ./tailnet.nix

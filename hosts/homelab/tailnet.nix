@@ -8,9 +8,7 @@ in
   services.tailscale = {
     enable = true;
     openFirewall = true;
-    # Pi-hole answers the tailnet's DNS from this machine; using it here too
-    # would leave the server without DNS whenever Pi-hole is down.
-    extraSetFlags = [ "--accept-dns=false" ];
+    disableUpstreamLogging = true;
   };
 
   networking.nftables.enable = true;
