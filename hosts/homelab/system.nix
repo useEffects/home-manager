@@ -29,14 +29,10 @@ in
   };
 
   nix = {
-    settings = {
-      experimental-features = [
-        "nix-command"
-        "flakes"
-      ];
-      # nixos-rebuild copies unsigned builds here as the admin user.
-      trusted-users = [ "@wheel" ];
-    };
+    settings.experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
     gc = {
       automatic = true;
       dates = "weekly";
