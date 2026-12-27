@@ -4,6 +4,7 @@ in
 {
   imports = [
     ./azure.nix
+    ./passwords.nix
     ./tailnet.nix
   ];
 
