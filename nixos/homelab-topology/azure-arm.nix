@@ -47,10 +47,7 @@ let
       sku = "Standard_B2als_v2";
       address = azure.juniper;
       rules = [
-        (allow "public-https" 100 "Tcp" "*" [
-          80
-          443
-        ])
+        (allow "public-https" 100 "Tcp" "*" [ 443 ])
         (allow "public-wireguard-admin" 110 "Udp" "*" [
           wireguard.homeAdminPort
           wireguard.edgeAdminPort
@@ -80,10 +77,7 @@ let
       sku = "Standard_B4as_v2";
       address = azure.aprilia;
       rules = [
-        (allow "mayzee-inference-and-lan-fixtures" 100 "Tcp" azure.mayzee [
-          services.immichMl
-          9090
-        ])
+        (allow "mayzee-inference" 100 "Tcp" azure.mayzee [ services.immichMl ])
       ];
     };
   };

@@ -112,7 +112,8 @@ def main():
     output.mkdir(mode=0o700)
 
     definition = json.loads(args.layout.read_text())
-    wireguard = definition["layout"]["wireguard"]
+    layout = definition["layout"]
+    wireguard = layout["wireguard"]
     accounts = definition["accounts"]
     roles = {
         "juniper": (22251, {"wg-app": "juniperApp", "wg-edge-admin": "juniperAdmin"}),
@@ -168,9 +169,14 @@ def main():
     (output / "home.conf").write_text(
         client(
             private["operator"], public["mayzeeAdmin"], wireguard["homeClient"],
-            [f"{wireguard['homeAdmin']}/32", f"{wireguard['desktopAdmin']}/32", definition["layout"]["azure"]["homeCidr"]],
+            [f"{wireguard['homeAdmin']}/32", f"{wireguard['desktopAdmin']}/32", layout["azure"]["homeCidr"]],
             args.public_ipv4, wireguard["homeAdminPort"],
-            [(22252, f"{wireguard['homeAdmin']}:22"), (22253, f"{wireguard['desktopAdmin']}:22")], 1280,
+            [
+                (22252, f"{wireguard['homeAdmin']}:22"),
+                (22253, f"{wireguard['desktopAdmin']}:22"),
+                (19090, f"{layout['azure']['aprilia']}:{layout['services']['immichMl']}"),
+            ],
+            1280,
         )
     )
 
