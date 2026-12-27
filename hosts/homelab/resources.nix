@@ -223,7 +223,7 @@ in
         publicRules = [
           (ingress "tailscale" 100 "Udp" [ 41641 3478 ] "*")
           (ingress "headscale" 110 "Tcp" [ 443 ] "*")
-          # These ports are closed on the VM; the firewall uses probes for bans.
+          # Only unused ports get through to the VM's probe-detecting firewall.
           (ingress "bait" 120 "Tcp" [
             21
             23
@@ -231,10 +231,8 @@ in
             1433
             3306
             3389
-            5432
             5900
             6379
-            8080
             27017
           ] "*")
         ];
