@@ -132,6 +132,10 @@ let
   vmProperties = {
     hardwareProfile.vmSize = "Standard_B4als_v2";
     diagnosticsProfile.bootDiagnostics.enabled = true;
+    networkProfile.networkInterfaces = [ { id = id nic; } ];
+  };
+
+  ubuntuVmProperties = vmProperties // {
     securityProfile = {
       securityType = "TrustedLaunch";
       uefiSettings = {
@@ -139,10 +143,6 @@ let
         vTpmEnabled = true;
       };
     };
-    networkProfile.networkInterfaces = [ { id = id nic; } ];
-  };
-
-  ubuntuVmProperties = vmProperties // {
     storageProfile = {
       diskControllerType = "SCSI";
       imageReference = {
@@ -174,6 +174,7 @@ let
 
   osDiskId = "parameters('osDiskId')";
   attachedVmProperties = vmProperties // {
+    securityProfile.securityType = "Standard";
     storageProfile = {
       diskControllerType = "SCSI";
       osDisk = {
