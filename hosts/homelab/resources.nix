@@ -130,51 +130,71 @@ let
     };
   };
 
+  vmProperties = {
+    hardwareProfile.vmSize = "Standard_B4als_v2";
+    diagnosticsProfile.bootDiagnostics.enabled = true;
+    securityProfile = {
+      securityType = "TrustedLaunch";
+      uefiSettings = {
+        secureBootEnabled = false;
+        vTpmEnabled = true;
+      };
+    };
+    networkProfile.networkInterfaces = [ { id = id nic; } ];
+  };
+
+  ubuntuVmProperties = vmProperties // {
+    storageProfile = {
+      diskControllerType = "SCSI";
+      imageReference = {
+        publisher = "Canonical";
+        offer = "ubuntu-24_04-lts";
+        sku = "server";
+        version = "latest";
+      };
+      osDisk = {
+        name = "${hostName}-disk";
+        createOption = "FromImage";
+        deleteOption = "Detach";
+        diskSizeGB = 128;
+        managedDisk.storageAccountType = "Premium_LRS";
+      };
+    };
+    osProfile = {
+      computerName = hostName;
+      adminUsername = username;
+      linuxConfiguration = {
+        disablePasswordAuthentication = true;
+        ssh.publicKeys = map (keyData: {
+          inherit keyData;
+          path = "${homeDirectory}/.ssh/authorized_keys";
+        }) keys;
+      };
+    };
+  };
+
+  osDiskId = "parameters('osDiskId')";
+  attachedVmProperties = vmProperties // {
+    storageProfile = {
+      diskControllerType = "SCSI";
+      osDisk = {
+        name = "[last(split(${osDiskId}, '/'))]";
+        createOption = "Attach";
+        deleteOption = "Detach";
+        osType = "Linux";
+        managedDisk.id = "[${osDiskId}]";
+      };
+    };
+  };
+
   vm = {
     inherit location;
     type = "Microsoft.Compute/virtualMachines";
     apiVersion = "2024-11-01";
     name = hostName;
     dependsOn = [ (id nic) ];
-    properties = {
-      hardwareProfile.vmSize = "Standard_B4als_v2";
-      storageProfile = {
-        diskControllerType = "SCSI";
-        imageReference = {
-          publisher = "Canonical";
-          offer = "ubuntu-24_04-lts";
-          sku = "server";
-          version = "latest";
-        };
-        osDisk = {
-          name = "${hostName}-disk";
-          createOption = "FromImage";
-          deleteOption = "Detach";
-          diskSizeGB = 128;
-          managedDisk.storageAccountType = "Premium_LRS";
-        };
-      };
-      osProfile = {
-        computerName = hostName;
-        adminUsername = username;
-        linuxConfiguration = {
-          disablePasswordAuthentication = true;
-          ssh.publicKeys = map (keyData: {
-            inherit keyData;
-            path = "${homeDirectory}/.ssh/authorized_keys";
-          }) keys;
-        };
-      };
-      diagnosticsProfile.bootDiagnostics.enabled = true;
-      securityProfile = {
-        securityType = "TrustedLaunch";
-        uefiSettings = {
-          secureBootEnabled = false;
-          vTpmEnabled = true;
-        };
-      };
-      networkProfile.networkInterfaces = [ { id = id nic; } ];
-    };
+    condition = "[parameters('deployVm')]";
+    properties = "[if(empty(${osDiskId}), variables('ubuntuVmProperties'), variables('attachedVmProperties'))]";
   };
 in
 {
@@ -182,13 +202,26 @@ in
     builtins.toJSON {
       "$schema" = "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#";
       contentVersion = "1.0.0.0";
-      parameters.installSshSourceIp = {
-        type = "string";
-        defaultValue = "";
-        maxLength = 15;
-        metadata.description = "Installer's public IPv4 address (no CIDR suffix). Leave empty to remove public SSH.";
+      parameters = {
+        deployVm = {
+          type = "bool";
+          defaultValue = true;
+          metadata.description = "Set false to deploy only the network in Incremental mode.";
+        };
+        osDiskId = {
+          type = "string";
+          defaultValue = "";
+          metadata.description = "Resource ID of an installed Gen2 Linux OS disk. Leave empty to use the Ubuntu image.";
+        };
+        installSshSourceIp = {
+          type = "string";
+          defaultValue = "";
+          maxLength = 15;
+          metadata.description = "Installer's public IPv4 address (no CIDR suffix). Leave empty to remove public SSH.";
+        };
       };
       variables = {
+        inherit ubuntuVmProperties attachedVmProperties;
         publicRules = [
           (ingress "tailscale" 100 "Udp" [ 41641 3478 ] "*")
           (ingress "headscale" 110 "Tcp" [ 443 ] "*")
