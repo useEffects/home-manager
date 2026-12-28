@@ -303,19 +303,16 @@ in
         MainWindow.MenuBar = "Disabled";
         "MainWindow][Toolbar mainToolBar" = {
           ToolButtonStyle = "IconOnly";
-          IconSize = 22;
+          IconSize = geometry.diameter;
         };
         IconsMode = {
-          IconSize = design.icon.folder;
-          PreviewSize = design.icon.folder;
+          IconSize = 32;
+          PreviewSize = 32;
           TextWidthIndex = 2;
         };
-        CompactMode = {
-          IconSize = 22;
-          PreviewSize = 32;
-        };
+        CompactMode.PreviewSize = 22;
         DetailsMode = {
-          inherit (CompactMode) IconSize PreviewSize;
+          inherit (CompactMode) PreviewSize;
           LeftPadding = design.space.lg;
           RightPadding = design.space.lg;
         };
