@@ -264,6 +264,8 @@ in the accent. Tray apps keep their own artwork and menus.
 
 `nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
 Klassy update rejects it, the system build fails before anything is activated.
+Klassy is the default widget style, but System Settings can override it.
+Qt 5 falls back to Breeze with the same palette.
 
 On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 `LockScreen.qml` fails to load, KDE shows an emergency screen that can't unlock

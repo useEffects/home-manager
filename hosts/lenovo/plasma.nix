@@ -40,7 +40,8 @@ in
     // {
       "plasma-workspace/env/10-catppuccin-qt.sh".text = ''
         if [ "''${CATPPUCCIN_PLASMA:-}" = 1 ]; then
-          export QT_STYLE_OVERRIDE=Klassy
+          # Clear GNOME's Fusion override for D-Bus-activated apps too.
+          export QT_STYLE_OVERRIDE=
           export QT_QPA_PLATFORMTHEME=kde
           export QML_IMPORT_PATH=${lib.escapeShellArg quickSettingsQml}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
           # Qt searches this one first, so the panel's overlay wins over KDE's.
