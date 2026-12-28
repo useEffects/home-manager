@@ -221,10 +221,9 @@ On a device with the Tailscale client, enroll with a single-use key and
 On Android, select **Use an alternate server** and enter the same URL.
 Headscale accepts `headscale preauthkeys create --user 1` on the VM; for the
 first device, run it via Azure VM Run Command. After joining, connect with
-`ssh -i ~/.ssh/homelab may@homelab.tailnet.internal`. The Lenovo and desktop
-configurations install the client but do not enroll automatically. Pi-hole
-handles the network's DNS; disconnect the client to restore normal DNS if
-the VM is offline.
+`ssh -i ~/.ssh/homelab may@homelab.tailnet.internal`. Tailscale is not enabled
+by the Lenovo or desktop profiles. Pi-hole handles the legacy network's DNS;
+disconnect the client to restore normal DNS if the VM is offline.
 
 ### Passkeys
 
