@@ -1,8 +1,8 @@
 # Design tokens for the Plasma desktop. The shell theme, window frames, widgets and
 # panel all read these values, so a change here restyles every surface at once.
 #
-# The language is flat and compact: solid fills only, with depth from tone. There
-# are no borders, shadows or translucency anywhere.
+# The language is flat and compact: solid fills and subtle hairlines, with no
+# shadows or translucency.
 rec {
   # Point sizes that land on whole pixels at 96 DPI: 11, 12, 13, 14, 20 and 56 px.
   text = {
@@ -27,9 +27,11 @@ rec {
     bar = 2;
     meter = 4;
     control = 9;
-    window = 14;
+    window = 0;
     tile = popover.radius - popover.padding;
   };
+
+  hairline = 1;
 
   popover = {
     radius = 28;

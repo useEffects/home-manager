@@ -1,8 +1,7 @@
 """Draw the Plasma shell theme from the shared design tokens.
 
-Everything is a solid rounded shape: no borders, shadows or translucency. Shapes
-use KDE colour roles instead of palette values, so one theme follows whichever
-Catppuccin colour scheme is active.
+Surfaces use solid fills and a subtle dialog hairline instead of shadows. Shapes
+use KDE colour roles so one theme follows whichever Catppuccin scheme is active.
 """
 
 import json
@@ -34,7 +33,7 @@ def hints(prefix, margins):
     ]
 
 
-def frame(prefix, radius, fill, inset=(0, 0), margins=None, ring=None):
+def frame(prefix, radius, fill, inset=(0, 0), margins=None, ring=None, edge=None):
     """Nine tiles of a rounded rectangle, optionally inset from the frame's edges."""
     dx, dy = inset
     name = f"{prefix}-" if prefix else ""
@@ -47,12 +46,17 @@ def frame(prefix, radius, fill, inset=(0, 0), margins=None, ring=None):
             shapes = [rect(x[column], y[row], x[column + 1] - x[column], y[row + 1] - y[row], paint())]
             if vertical and horizontal:
                 cx, cy = x[1] if column == 0 else x[2], y[1] if row == 0 else y[2]
-                ox, oy = cx + (-radius if column == 0 else radius), cy + (-radius if row == 0 else radius)
+                sx, sy = 1 if column else -1, 1 if row else -1
                 sweep = 1 if (row == 0) == (column == 0) else 0
-                shapes.append(f'<path d="M{ox:g} {cy:g}A{radius:g} {radius:g} 0 0 {sweep} {cx:g} {oy:g}L{cx:g} {cy:g}Z" {fill}/>')
+                # Filled arcs stay within each tile's bounds; a stroke changes
+                # the rendered tile size and leaves seams at the joins.
+                arcs = [(radius, paint(edge[0])), (radius - edge[1], fill)] if edge else [(radius, fill)]
+                for r, color in arcs:
+                    ox, oy = cx + sx * r, cy + sy * r
+                    shapes.append(f'<path d="M{ox:g} {cy:g}A{r:g} {r:g} 0 0 {sweep} {cx:g} {oy:g}L{cx:g} {cy:g}Z" {color}/>')
                 if ring:
                     inner = radius - ring[1] / 2
-                    ix, iy = cx + (-inner if column == 0 else inner), cy + (-inner if row == 0 else inner)
+                    ix, iy = cx + sx * inner, cy + sy * inner
                     shapes.append(
                         f'<path d="M{ix:g} {cy:g}A{inner:g} {inner:g} 0 0 {sweep} {cx:g} {iy:g}" class="ColorScheme-{ring[0]}" '
                         f'fill="none" stroke="currentColor" stroke-width="{ring[1]:g}"/>'
@@ -62,11 +66,12 @@ def frame(prefix, radius, fill, inset=(0, 0), margins=None, ring=None):
                 top = dy if row == 0 else y[row]
                 width, height = 1 if column == 1 else radius, 1 if row == 1 else radius
                 shapes.append(rect(left, top, width, height, fill))
-                if ring and tile != "center":
-                    thick = ring[1]
+                line = edge or ring
+                if line and tile != "center":
+                    thick = line[1]
                     shapes.append(rect(
                         left + (width - thick if column == 2 else 0), top + (height - thick if row == 2 else 0),
-                        width if column == 1 else thick, height if row == 1 else thick, paint(ring[0]),
+                        width if column == 1 else thick, height if row == 1 else thick, paint(line[0]),
                     ))  # fmt: skip
             result.append(f'<g id="{name}{tile}">{"".join(shapes)}</g>')
     return result + hints(prefix, margins or ())
@@ -98,11 +103,13 @@ def build(tokens, root):
     control, fill, accent = radius["control"], paint("ButtonBackground"), paint("Highlight")
     hover, pressed = paint("Text", tone["hover"]), paint("Text", tone["pressed"])
     ring = ("Highlight", 2)
+    popup_margins = (popover["padding"],) * 4
+    popup_edge = ("ButtonBackground", tokens["hairline"])
 
     # "solid" backs menus and drop-downs; "translucent" replaces the plain files when blur is on.
     for variant in ("", "solid/", "opaque/", "translucent/"):
-        for name in ("dialogs/background", "widgets/background"):
-            write(root, variant + name, frame("", popover["radius"], paint("ViewBackground"), margins=(popover["padding"],) * 4))
+        write(root, variant + "dialogs/background", frame("", popover["radius"], paint("ViewBackground"), margins=popup_margins, edge=popup_edge))
+        write(root, variant + "widgets/background", frame("", popover["radius"], paint("ViewBackground"), margins=popup_margins))
         write(root, variant + "widgets/tooltip", frame("", control, fill, margins=(4, 8, 4, 8)))
         write(root, variant + "widgets/panel-background", blank("center-only"), frame("", 1, paint("HeaderBackground"), margins=(0, 0, 0, 0)))
 

@@ -55,10 +55,11 @@ ExpoCell {
             transformOrigin: Item.Center
 
             Rectangle {
-                anchors { fill: parent; margins: -Design.space.xs }
-                radius: Design.radius.window + Design.space.xs
-                color: Design.accent
-                visible: card.marked && card.progress === 1
+                anchors { fill: parent; margins: -Design.hairline }
+                color: "transparent"
+                border.width: Design.hairline
+                border.color: card.marked ? Design.accent : Design.colors.surface2
+                visible: card.progress === 1
             }
             KWin.WindowThumbnail {
                 anchors.fill: parent

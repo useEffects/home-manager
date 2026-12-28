@@ -12,6 +12,7 @@ QtObject {
 
     readonly property var space: Tokens.design.space
     readonly property var radius: Tokens.design.radius
+    readonly property int hairline: Tokens.design.hairline
     readonly property var size: Tokens.design.size
     // Icons line up in one column across tiles and sliders.
     readonly property real inset: space.lg + 2

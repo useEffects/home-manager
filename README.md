@@ -244,10 +244,13 @@ either in System Settings; later builds leave your choice alone.
 
 ### Design
 
-[`appearance/design.nix`](appearance/design.nix) holds every size: text, spacing,
+[`appearance/design.nix`](appearance/design.nix) holds shared sizes: text, spacing,
 corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
 window frames), and Dolphin all read it, so change values there rather than in a
-component. Surfaces are flat, with no borders, shadows, blur, or translucency.
+component. Surfaces are flat, with no shadows, blur, or translucency. Quick
+Settings, the launcher, and the clock/notification popup get a single outer
+hairline from the shared Plasma dialog frame. Overview previews have square
+hairlines; ordinary Klassy-managed windows are square and stay borderless.
 
 | Directory | What it draws |
 | --- | --- |
