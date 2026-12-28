@@ -64,6 +64,7 @@ in
   # Klassy draws both Qt widgets and window frames. The patch only removes its
   # outlines and shadows; it lives here because KDE plugins must match KDE's Qt.
   environment.systemPackages = [
+    (pkgs.kdePackages.callPackage ./focus-outline { })
     (pkgs.klassy.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [ ./klassy-flat.patch ];
     }))

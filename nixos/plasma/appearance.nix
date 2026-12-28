@@ -226,6 +226,7 @@ in
         };
         Plugins = {
           blurEnabled = false;
+          catppuccin-focus-outlineEnabled = true;
           contrastEnabled = false;
           # Replaced by ./overview.
           overviewEnabled = false;

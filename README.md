@@ -251,12 +251,15 @@ window frames), and Dolphin all read it, so change values there rather than in a
 component. Surfaces are flat, with no shadows, blur, or translucency. Quick
 Settings, the launcher, and the clock/notification popup get a single outer
 hairline from the shared Plasma dialog frame. Overview previews have square
-hairlines; ordinary Klassy-managed windows are square and stay borderless.
+hairlines. KWin draws a square inset hairline on the focused, restored app
+window or dialog, whether the app or Klassy provides its titlebar. Inactive,
+maximized and fullscreen windows have no outline.
 
 | Directory | What it draws |
 | --- | --- |
 | `nixos/plasma/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
 | `nixos/plasma/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
+| `nixos/plasma/focus-outline/` | Focused app window hairline (KWin scene item) |
 | `nixos/plasma/session/` | Lock screen and power menu |
 
 Status and action glyphs are Google's Material Symbols, listed once in
