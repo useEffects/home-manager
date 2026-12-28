@@ -9,7 +9,7 @@
 let
   design = import ../../appearance/design.nix;
   families = import ../../appearance/font-settings.nix;
-  inherit (import ../../appearance/window-controls.nix) variants;
+  inherit (import ../../appearance/window-controls.nix) geometry variants;
   wallpapers = import ../../wallpapers {
     inherit
       lib
@@ -34,6 +34,17 @@ let
   lookAndFeel = variant: "org.useeffects.catppuccin.${variant}";
   ini = lib.generators.toINI { mkSectionName = lib.id; };
   file = name: settings: pkgs.writeText "catppuccin-plasma-${baseNameOf name}" (ini settings);
+  dolphin = pkgs.kdePackages.dolphin.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      (pkgs.replaceVars ./dolphin-places-inset.patch {
+        horizontal = toString design.space.lg;
+        vertical = toString design.space.md;
+      })
+      (pkgs.replaceVars ./dolphin-flat-items.patch {
+        selected = toString design.tone.selected;
+      })
+    ];
+  });
 
   font =
     family: size: weight:
@@ -182,10 +193,11 @@ in
         # One file manager in Plasma: Dolphin answers to "Files", GNOME's stays in GNOME.
         + ''
               applications="$out/share/applications"
-              install -Dm644 ${pkgs.kdePackages.dolphin}/share/applications/org.kde.dolphin.desktop -t "$applications"
+              install -Dm644 ${dolphin}/share/applications/org.kde.dolphin.desktop -t "$applications"
               # KRunner averages a score over every matching keyword, so fewer keywords rank higher.
           desktop-file-edit --set-name=Files --set-generic-name=Dolphin \
             --set-key=Keywords --set-value="Dolphin;Folders;Finder;Explorer;" \
+            --set-key=Exec --set-value="${lib.getExe' dolphin "dolphin"} %u" \
             "$applications/org.kde.dolphin.desktop"
               cp ${
                 pkgs.writeText "org.gnome.Nautilus.desktop" (ini {
@@ -296,19 +308,30 @@ in
       };
       # No tooltips in the bar; every widget there opens on click.
       plasmarc.PlasmaToolTips.Delay = -1;
-      dolphinrc = {
+      dolphinrc = rec {
         General = {
           ShowStatusBar = "Disabled";
+          ShowSelectionToggle = false;
           ShowFullPath = false;
           ShowFullPathInTitlebar = false;
         };
         MainWindow.MenuBar = "Disabled";
-        "MainWindow][Toolbar mainToolBar".ToolButtonStyle = "IconOnly";
-        IconsMode = {
-          IconSize = design.icon.folder;
-          PreviewSize = design.icon.folder;
+        "MainWindow][Toolbar mainToolBar" = {
+          ToolButtonStyle = "IconOnly";
+          IconSize = geometry.diameter;
         };
-        PlacesPanel.IconSize = 22;
+        IconsMode = {
+          IconSize = 32;
+          PreviewSize = 32;
+          TextWidthIndex = 2;
+        };
+        CompactMode.PreviewSize = 22;
+        DetailsMode = {
+          inherit (CompactMode) PreviewSize;
+          LeftPadding = design.space.lg;
+          RightPadding = design.space.lg;
+        };
+        PlacesPanel.IconSize = geometry.diameter;
       };
       # GTK follows the Home Manager theme shared with GNOME; KDE's sync would rewrite
       # its files and dconf. KDE Frameworks 6 still reads this from kded5rc.

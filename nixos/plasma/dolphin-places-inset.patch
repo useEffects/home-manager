@@ -1,0 +1,37 @@
+diff --git a/src/panels/places/placespanel.cpp b/src/panels/places/placespanel.cpp
+--- a/src/panels/places/placespanel.cpp
++++ b/src/panels/places/placespanel.cpp
+@@ -37,6 +37,7 @@ PlacesPanel::PlacesPanel(QWidget *parent)
+     connect(this, &PlacesPanel::urlsDropped, this, &PlacesPanel::slotUrlsDropped);
+
+     setAutoResizeItemsEnabled(false);
++    setViewportMargins(@horizontal@, @vertical@, @horizontal@, @vertical@);
+
+     setTeardownFunction([this](const QModelIndex &index) {
+         slotTearDownRequested(index);
+@@ -112,6 +113,12 @@
+     }
+ }
+
++QSize PlacesPanel::sizeHint() const
++{
++    const QMargins margins = viewportMargins();
++    return KFilePlacesView::sizeHint() + QSize(margins.left() + margins.right(), margins.top() + margins.bottom());
++}
++
+ void PlacesPanel::readSettings()
+ {
+     if (GeneralSettings::autoExpandFolders()) {
+diff --git a/src/panels/places/placespanel.h b/src/panels/places/placespanel.h
+--- a/src/panels/places/placespanel.h
++++ b/src/panels/places/placespanel.h
+@@ -31,8 +31,9 @@
+
+ public:
+     explicit PlacesPanel(QWidget *parent);
+     ~PlacesPanel() override;
++    QSize sizeHint() const override;
+
+     void setUrl(const QUrl &url); // override
+
+     // for compatibility with Panel, actions that are shown

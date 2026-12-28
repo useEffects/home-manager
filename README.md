@@ -243,6 +243,14 @@ middle-click) to close it without leaving Overview. Swipe down to go back, or
 sideways to change desktops.
 **Super+V** shows clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
 
+The Plasma Files launcher gives Dolphin's Places sidebar a GNOME Files-style
+inset. Hover uses a quiet neutral fill, while selected files keep a muted
+accent. The defaults use small icons, compact preview rows, and no floating
+selection badges; Ctrl/Shift selection still works. Existing profiles keep
+saved `dolphinrc` values, Places, tabs, and per-folder views. Quit Dolphin and
+reopen it from Files to pick up the styling and any defaults you haven't
+overridden.
+
 The lock screen accepts typing as soon as it appears. If it ever refuses the right
 password, press **Ctrl+Alt+F3**, log in, run `sudo loginctl unlock-sessions`, and
 press **Ctrl+Alt+F2** to go back.
