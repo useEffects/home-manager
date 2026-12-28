@@ -114,7 +114,6 @@ PlasmoidItem {
     Component {
         id: launcherIcon
         PanelIcon {
-            extent: Design.icon.status
             source: "view-app-grid-symbolic"
             color: Design.accent
         }

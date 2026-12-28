@@ -50,13 +50,10 @@ rec {
     gap = 8;
   };
 
-  # Glyphs are drawn inside a margin, unlike app icons, so `status` and `tray` look
-  # the same size next to each other.
   icon = {
-    status = 16;
-    tray = 14;
-    control = 16;
-    toolbar = 16;
+    glyph = (import ./window-controls.nix).geometry.diameter;
+    # Stock app artwork tends to fill more of its box than a Material symbol.
+    trayArtwork = icon.glyph - 2;
     application = 24;
     launcher = 40;
     folder = 48;

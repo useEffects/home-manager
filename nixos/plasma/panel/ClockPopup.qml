@@ -70,7 +70,6 @@ RowLayout {
                 spacing: Design.space.sm
                 PanelIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    extent: 22
                     source: NotificationFocus.silenced ? "notifications-disabled-symbolic" : "preferences-system-notifications-symbolic"
                     color: Design.colors.surface2
                 }

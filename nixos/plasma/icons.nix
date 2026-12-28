@@ -30,5 +30,5 @@ name: variant: ''
     ${pkgs.whitesur-icon-theme}/share/icons/WhiteSur-${
       if variant == "latte" then "light" else "dark"
     } \
-    ${./icons.json} ${colors variant} ${accent} ${toString icon.toolbar}
+    ${./icons.json} ${colors variant} ${accent} ${toString icon.glyph}
 ''

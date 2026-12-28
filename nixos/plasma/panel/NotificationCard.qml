@@ -79,7 +79,6 @@ Rectangle {
                         anchors { right: parent.right; verticalCenter: parent.verticalCenter; rightMargin: -4 }
                         visible: card.closable && (hover.hovered || visualFocus)
                         extent: 20
-                        icon.width: 12
                         text: qsTr("Dismiss")
                         icon.name: "window-close-symbolic"
                         fill: "transparent"

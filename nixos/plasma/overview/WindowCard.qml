@@ -102,7 +102,7 @@ ExpoCell {
 
             Kirigami.Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Design.icon.tray
+                width: Design.icon.trayArtwork
                 height: width
                 source: card.window.icon
             }

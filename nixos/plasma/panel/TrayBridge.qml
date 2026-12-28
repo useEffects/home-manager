@@ -30,12 +30,13 @@ Item {
                 sibling.visible = false;
         }
         // KDE only offers fixed steps, which are wider than the rest of the bar.
-        grid.cellWidth = Design.icon.status + Design.panel.gap;
-        const inset = Math.max(0, (grid.itemSize - Design.icon.tray) / 2);
+        grid.cellWidth = Design.icon.glyph + Design.panel.gap;
         let waiting = false;
         for (const cell of grid.contentItem.children) {
             if (cell.item === undefined)
                 continue;
+            const extent = cell.model?.itemType === "Plasmoid" ? Design.icon.glyph : Design.icon.trayArtwork;
+            const inset = Math.max(0, (grid.itemSize - extent) / 2);
             const icons = cell.item?.iconContainer?.children ?? [];
             waiting = waiting || icons.length === 0;
             for (const icon of icons) {

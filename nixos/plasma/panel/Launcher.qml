@@ -50,7 +50,7 @@ ColumnLayout {
         id: field
         Layout.fillWidth: true
         implicitHeight: Design.size.level
-        leftPadding: 2 * Design.space.lg + Design.icon.control
+        leftPadding: 2 * Design.space.lg + Design.icon.glyph
         rightPadding: Design.space.lg
         verticalAlignment: TextInput.AlignVCenter
         color: Design.colors.text
