@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Broadcast Camera · Homelab Rewind</title>
+    <link rel="stylesheet" href="/player.css">
+    <script src="/camera.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Broadcast camera</h1>
+      <p>Start a livestream from this device. People with the unlisted viewer link can watch and rewind, but they cannot join your camera or microphone.</p>
+      <noscript>Enable JavaScript to broadcast from your camera.</noscript>
+      <form id="publisher">
+        <label for="password">Publisher password</label>
+        <input id="password" type="password" required autocomplete="off" pattern="[A-Za-z0-9_\-]{32,128}">
+        <div class="row">
+          <label for="facing">Camera</label>
+          <select id="facing">
+            <option value="environment">Back</option>
+            <option value="user">Front</option>
+          </select>
+          <label><input id="mic" type="checkbox"> Include microphone</label>
+        </div>
+        <button id="start" type="submit">Start stream</button>
+        <button id="stop" type="button" hidden>Stop stream</button>
+      </form>
+      <p id="status" role="status">Camera is off.</p>
+      <div id="share" hidden>
+        <label for="viewer-url">Unlisted viewer link</label>
+        <div class="row">
+          <input id="viewer-url" type="text" readonly spellcheck="false">
+          <button id="copy" type="button">Copy link</button>
+        </div>
+        <p id="copy-status" role="status"></p>
+      </div>
+      <video id="preview" aria-label="Camera preview" playsinline muted autoplay hidden></video>
+    </main>
+  </body>
+</html>

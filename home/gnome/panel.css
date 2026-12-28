@@ -79,6 +79,31 @@
   box-shadow: none !important;
 }
 
+/* AppIndicator sets its icon padding inline, so pad the icon's box instead. */
+#panelBox #panel .catppuccin-quick-settings-indicators .system-status-icon,
+#panelBox #panel .catppuccin-app-tray .appindicator-box,
+#panelBox #panel .catppuccin-app-tray .appindicator-trayicons-box {
+  padding-left: 6px;
+  padding-right: 6px;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+#panelBox #panel .catppuccin-app-tray .panel-button .appindicator-icon {
+  margin: 0;
+}
+
+#panelBox #panel .catppuccin-app-tray .panel-button {
+  -natural-hpadding: 0 !important;
+  -minimum-hpadding: 0 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+#panelBox #panel .catppuccin-app-tray .panel-button:focus {
+  box-shadow: inset 0 -2px 0 @accent@ !important;
+}
+
 #panelBox #panel .panel-button.screen-recording-indicator {
   background-color: @red@ !important;
   box-shadow: none !important;
@@ -144,9 +169,15 @@
 }
 
 #panelBox #panel .catppuccin-music-wave {
-  color: @mauve@;
-  width: 28px;
-  height: 14px;
+  -wave-red: @red@;
+  -wave-peach: @peach@;
+  -wave-yellow: @yellow@;
+  -wave-green: @green@;
+  -wave-teal: @teal@;
+  -wave-sapphire: @sapphire@;
+  -wave-mauve: @mauve@;
+  width: 30px;
+  height: 18px;
 }
 
 #panelBox #panel .download-meter-content {

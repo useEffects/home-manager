@@ -1,0 +1,7 @@
+keys:
+  - &may age1slkdwvdhdywjx06qar69kh4x7t2wuln43zlshwd6ckmgssd7yg4s2draze
+  - &homelab age1v43e7eaeyxs4s536wm0r7xx50try75eq50dn3xtkp2mlypdv735s5k7nul
+creation_rules:
+  - path_regex: ^hosts/homelab/secrets\.yaml$
+    key_groups:
+      - age: [*may, *homelab]

@@ -5,14 +5,19 @@ NixOS settings:
 
 | Profile | User | Machine |
 |---|---|---|
-| `lenovo` | `aprilia` | Lenovo laptop |
+| `lenovo` | `april` | Lenovo laptop |
 | `desktop` | `aprilia` | Desktop |
+| [`juniper`](hosts/juniper/) | `june` | Homelab edge |
+| [`mayzee`](hosts/mayzee/) | `may` | Private home server |
+| [`aprilia`](hosts/desktop/) | `aprilia` | Azure stand-in for the desktop worker |
+| `homelab` | `may` | Azure VM |
+| [`homelab-identity`](hosts/homelab-identity/) | `may` | Separate Azure identity and password vault VM |
 
 `home/` owns the shared applications, desktop, GNOME metrics, and Copilot
-configuration. `nixos/common/` supplies the same GNOME, GDM, and system browser
-settings to both hosts. `appearance/` shares Catppuccin and fonts (Inter and
-CaskaydiaCove Nerd Font Mono). `users/aprilia/` defines the account name and home.
-`hosts/` keeps only machine-specific hardware, boot settings and migration data.
+configuration. `nixos/common/` supplies the shared GNOME and system browser
+settings; Lenovo uses SDDM instead of GDM. `appearance/` shares Catppuccin and
+fonts (Inter and CaskaydiaCove Nerd Font Mono). Each host defines its account
+in its own `hosts/<name>/account.nix`, next to its machine-specific settings.
 
 NixOS installs the upstream Catppuccin GTK 3 and GTK 4 stylesheets in the
 system theme path and defaults to Mocha without locking the user's theme.
@@ -37,23 +42,23 @@ nix build --no-link --max-jobs 1 --cores 1 .#homeConfigurations.lenovo.activatio
 home-manager switch --flake .#lenovo --max-jobs 1 --cores 1
 ```
 
-Use `desktop` in both commands on the desktop. On Lenovo, don't run the
-`lenovo` Home Manager profile while signed in as `april`; see the migration
-below. Before switching an existing
+Use `desktop` in both commands on the desktop. On Lenovo, switch
+the `lenovo` Home Manager profile as `april`. Before switching an existing
 desktop with unmanaged Firefox profiles, set `profiles.default.path` to the
 existing profile directory in the host module. Fully quit
 and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
 package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. Home Manager preloads the [official Catppuccin userstyles
-catalog](https://userstyles.catppuccin.com/) into Stylus for new Firefox profiles
-with the configured accent and both desktop palettes. Existing profiles can load
-the whole catalog once through **Stylus → Manage → Import** using
+not replaced. For new Firefox profiles, Home Manager preloads the
+[Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with
+both desktop palettes. Gmail and LeetCode are excluded. Existing profiles
+can install or refresh the bundle through
+**Stylus → Manage → Import** using
 `${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/stylus-import.json`. The bundle
 does not include Stylus preferences, but importing it can update installed
-Catppuccin styles with matching names. Only sites with official ports are
-covered; manage or disable individual styles in Stylus.
+Catppuccin styles with matching names. Reimporting alone does not remove
+previously installed styles; delete unwanted copies in **Stylus → Manage**.
 
 Log out and back in for newly installed GNOME Shell extensions. Home Manager
 keeps Copilot CLI settings writable, silences its beeps, and lets it use the
@@ -96,17 +101,24 @@ Firefox, and Kitty's Wayland titlebar use the same compact group: 16 px circles
 with 8 px gaps and no glyphs, ordered minimize (yellow), maximize (green), and
 close (red) on the right. Window titles use the active palette's foreground. VS Code uses native
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
-come from the pinned package. Restart open Kitty and GTK 3 apps after
-installing the new window styles. Copilot Desktop's launcher supplies the same
-GTK 3 frame CSS to its bundled toolkit; web content uses the app's own theme
-setting. Files, Console, and GNOME Settings use GTK 4. Firefox and the Copilot
-AppImage ship GTK 3 integrations, which cannot be replaced by a theme setting.
+come from the pinned package. Kitty uses GNOME's appearance for both its
+terminal palette and Wayland frame. Copilot Desktop's launcher loads both GTK 3
+palettes and follows GNOME for its native window chrome; its web content uses
+the app's own theme setting. Reload Kitty's config and restart Copilot Desktop
+once after installing the integration. Files, Console, and GNOME Settings use
+GTK 4. Other GTK 3 apps may still need a restart after switching palettes.
 
 `neofetch` opens the shared Fastfetch summary with an aligned layout and a
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
 Catppuccin theme and previews images, PDF covers and video frames inline in
 Kitty. Other terminals get character-based image previews. Archives, audio
-metadata, text and supported office documents have text previews.
+metadata, text and supported office documents have text previews. `htop` is
+installed and uses the terminal's Catppuccin colors with a preset for each palette.
+`vi` and `vim` open Vim; `nvim` opens AstroNvim in the active Catppuccin palette.
+One [Vim bindings file](home/dots/vim/bindings.nix) configures all three editors,
+including VS Code via VSCodeVim. AstroNvim comes with syntax highlighting and
+language servers for Python, JavaScript/TypeScript, and Bash; Nix supplies its
+plugins and tooling without first-launch downloads.
 In Copilot CLI, press **Alt+V** to attach an image from the clipboard;
 Kitty's **Ctrl+Shift+V** remains text paste.
 On GNOME Wayland, new Kitty windows request 75% of the
@@ -114,6 +126,10 @@ primary display's logical width and height; other compositors use the
 configured fallback size. Zsh sources a prebuilt Starship initialization
 script and skips NixOS's fallback prompt and duplicate completion setup.
 The usual completion security audit still runs on first use.
+
+On Lenovo, launch **Albion Online** from the app grid. Home Manager supplies
+the native Linux launcher; the game files and updates live in `~/albiononline`
+and download through the launcher on first use.
 
 The full-width panel uses edge-to-edge Catppuccin hover and focus colors.
 It shows CPU, RAM, and root disk usage on the left, a 12-hour
@@ -124,10 +140,14 @@ The battery icon is red at 20% or less, yellow through 50%, and green above
 Vitals readings have a six-pixel gap. On Lenovo, the CPU package temperature
 is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
 gives controls their own Catppuccin accents and uses contrasting knobs on
-the audio and brightness sliders. The top bar's mauve equalizer shows five
-frequency bands from the default audio output while a media player is
-playing. It uses no microphone or saved audio, settles to dots in silence
-or when muted, and is hidden on the lock screen.
+the audio and brightness sliders. The clock menu lists notifications as
+separate cards, including multiple notifications from the same app.
+The top bar groups app tray icons in one full-height hover area with the same
+padding and spacing as Quick Settings. Each app keeps its own menu.
+The equalizer gives each of its seven frequency bands a Catppuccin color and
+highlights beats from the default audio output while a media player is playing.
+It uses no microphone or saved audio, settles to dots in silence or when muted,
+and is hidden on the lock screen.
 Overview and the lock screen keep the panel palette. Sign out and back in
 once if the panel extension was installed or updated after GNOME started.
 **Alt+Tab** switches individual windows across workspaces; **Super+Tab**
@@ -144,11 +164,10 @@ in the active palette and leaves GNOME's password prompt background alone.
 The artwork uses symbols from the public-domain
 [flag of Nepal](https://commons.wikimedia.org/wiki/File:Flag_of_Nepal.svg).
 
-**Super+Shift+S** opens Flameshot with the active Catppuccin palette.
-GNOME Wayland may ask for permission to share the screen; the shortcut uses
-the normal screenshot portal. **Print** still opens GNOME's screenshot tool.
+**Super+Shift+S**, **Print**, the dedicated screenshot hotkey, and
+**Super+Print** open GNOME's screenshot tool. Plasma uses Spectacle.
 
-## Lenovo NixOS and account migration
+## Lenovo NixOS
 
 The installed Lenovo hardware scan and boot settings are in `hosts/lenovo/`.
 No files are imported from `/etc/nixos` when building this flake. From a normal
@@ -165,6 +184,12 @@ zswap to avoid double compression. Allow 32 GiB of disk space before
 activating this generation. Use `swapon --show` to check the devices and
 priorities. Rolling back does not remove the disk swapfile.
 
+Closing Lenovo's lid on AC power turns off the built-in display and keeps
+GNOME and background processes running without automatically locking or
+sleeping. External monitors stay usable. Opening the lid or unplugging
+restores normal power and idle rules. Manual locking and sleep still work.
+Keep the running laptop ventilated; don't put it in a bag with the lid shut.
+
 On the IdeaPad Slim 3 15IWC11 (83RR), NixOS applies Lenovo's Efficient Thermal
 Dissipation preset (mode 4) at boot. Lenovo firmware still controls fan speed.
 Run `lenovo-cooling-status` without `sudo` to read the selected preset and CPU
@@ -172,26 +197,84 @@ package temperature. It cannot verify fan rotation because Linux has no
 working RPM reading. `sudo systemctl stop lenovo-cooling.service` restores the
 prior preset until the service is started again or the machine reboots.
 
-This keeps `april` and `/home/april` intact and creates a separate `/home/aprilia`.
-While signed in as `april`, set the new user's password with
-`sudo passwd aprilia`. Sign in as `aprilia` and verify the login before changing
-the fallback account. No existing home directory is moved or copied.
+Lenovo keeps `april` and `/home/april`, including the existing Firefox profile
+and registry. The `lenovo-april-migration` package remains an alias for the
+standard Lenovo Home Manager activation. The `aprilia` account and runner
+workloads belong to the desktop, not the laptop.
 
-The original checkout may be private to `april`. To apply Home Manager from
-the new login, first build and retain the new user's activation package from
-the checkout as `april`:
+## Lenovo Plasma
+
+Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Catppuccin
+Plasma (Wayland)** by default. GNOME stays selectable in SDDM's session menu; the
+desktop host still uses GNOME and GDM. GNOME can't lock its own screen without
+GDM running, so use Plasma when the laptop needs to lock.
+
+NixOS supplies KDE, SDDM, and the widget style, while Home Manager supplies the
+panel, icons, fonts, and palette. As `april`, activate the Lenovo Home Manager
+profile first:
 
 ```sh
-nix build --max-jobs 1 --cores 1 --print-out-paths \
-  --out-link "$HOME/.local/state/home-manager/aprilia-migration" \
-  .#homeConfigurations.lenovo.activationPackage
+home-manager switch --flake .#lenovo
 ```
 
-In the `aprilia` login, run `/nix/store/…-home-manager-generation/activate`
-using the store path printed above. During migration, the
-`lenovo-april-migration` package is a temporary Home Manager activation for
-the original account and preserves its Firefox profile. Neither activation
-changes the login credentials.
+Then stage the system for the next boot without switching the running session:
+
+```sh
+sudo nixos-rebuild boot --flake .#lenovo
+```
+
+The first Plasma login seeds the layout; later builds don't reset it. The Crust
+panel has workspace pills, vitals, a centered clock, download speed, and a
+spectrum for the default output. The clock opens notifications and the calendar;
+the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
+and status messages use the same thick slider at the bottom of the screen.
+
+**Super** opens the app launcher; type to search apps and settings. A short swipe up
+with three or four fingers, **Super+W**, or the top-left corner shows open windows;
+swipe down to go back, and middle-click a window to close it. Swiping sideways
+changes desktop. **Super+V** shows clipboard history. Dolphin is "Files" in Plasma;
+GNOME keeps its own.
+
+The lock screen accepts typing as soon as it appears. If it ever refuses the right
+password, press **Ctrl+Alt+F3**, log in, run `sudo loginctl unlock-sessions`, and
+press **Ctrl+Alt+F2** to go back.
+
+The first login sets 110% display scale and natural touchpad scrolling. Change
+either in System Settings; later builds leave your choice alone.
+
+### Design
+
+[`appearance/design.nix`](appearance/design.nix) holds every size: text, spacing,
+corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
+window frames), and Dolphin all read it, so change values there rather than in a
+component. Surfaces are flat, with no borders, shadows, blur, or translucency.
+
+| Directory | What it draws |
+| --- | --- |
+| `nixos/plasma/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
+| `nixos/plasma/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
+| `nixos/plasma/session/` | Lock screen and power menu |
+
+Status and action glyphs are Google's Material Symbols, listed once in
+[`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
+names that apps ask for. Everything else comes from WhiteSur, with folders tinted
+in the accent. Tray apps keep their own artwork and menus.
+
+`nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
+Klassy update rejects it, the system build fails before anything is activated.
+
+On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
+`LockScreen.qml` fails to load, KDE shows an emergency screen that can't unlock
+(seen in Plasma 6.8.4). KWin reads the lock screen and Overview at login, so changes
+to either need a new login.
+
+Run `plasma-catppuccin mocha` or `plasma-catppuccin latte`, or use Dark Style in
+Quick Settings, to change palettes without resetting the layout. Apps that cache
+their palette may need restarting.
+
+Plasma's AC profile turns off the display on lid close without suspending;
+this policy still needs a check on the physical laptop before relying on it
+for unattended work.
 
 ## Desktop NixOS
 
@@ -207,13 +290,139 @@ sudo nixos-generate-config --show-hardware-config > hosts/desktop/hardware-confi
 Once both files are tracked, the flake exposes `nixosConfigurations.desktop`.
 Don't reuse Lenovo's disk UUIDs or commit secrets from the desktop installer.
 
+## Azure homelab
+
+For the three-host WireGuard topology, see the [Juniper, Mayzee, and Aprilia
+rehearsal](nixos/homelab-topology/README.md). The single-host Headscale setup
+below is the legacy lab.
+
+The `homelab` NixOS configuration runs on an Azure VM with four vCPUs, 8 GiB
+of RAM and an ext4 disk. The admin is `may`. The web apps are public over
+HTTPS and use their own login settings. SSH and Pi-hole DNS are accessible
+only from the Headscale network.
+
+| App | HTTPS address |
+|---|---|
+| Immich | <https://homelab-may.trafficmanager.net:2283> |
+| Gitea | <https://homelab-may.trafficmanager.net:3000> |
+| Uptime Kuma | [Public status](https://homelab-may.trafficmanager.net:3001/status/homelab) · [Admin dashboard](https://homelab-may.trafficmanager.net:3001/dashboard) |
+| Navidrome | <https://homelab-may.trafficmanager.net:4533> |
+| Pi-hole | <https://homelab-may.trafficmanager.net:8081/admin/> |
+| Vaultwarden | <https://homelab-may.trafficmanager.net:8222> |
+| Jellyfin | <https://homelab-may.trafficmanager.net:8920> |
+
+On a device with the Tailscale client, enroll with a single-use key and
+`sudo tailscale up --login-server=https://homelab-may.centralindia.cloudapp.azure.com --auth-key=<key>`.
+On Android, select **Use an alternate server** and enter the same URL.
+Headscale accepts `headscale preauthkeys create --user 1` on the VM; for the
+first device, run it via Azure VM Run Command. After joining, connect with
+`ssh -i ~/.ssh/homelab may@homelab.tailnet.internal`. Tailscale is not enabled
+by the Lenovo or desktop profiles. Pi-hole handles the legacy network's DNS;
+disconnect the client to restore normal DNS if the VM is offline.
+
+### Passkeys
+
+[Pocket ID](https://github.com/pocket-id/pocket-id) is open source and runs on
+the VM without a hosted identity provider. First-admin setup is reachable only
+from the Headscale network:
+<https://homelab-may-id.trafficmanager.net:8443/setup>. On your enrolled device,
+create the `may` account using the same email as your existing app accounts.
+Register a passkey and a backup passkey. The existing app logins remain in
+place until the accounts are linked and sign-in is verified.
+Keep a backup of the sops age key and the Pocket ID database so that you can
+recover your passkey sign-in if the VM is lost.
+
+### App credentials
+
+Read an initial login with
+`sops decrypt --extract '["logins"]["immich"]' hosts/homelab/secrets.yaml`.
+Keep a safe backup of the age key. The admin account and Pi-hole and
+Vaultwarden admin secrets are managed by sops-nix; the other apps manage
+their own accounts after first setup. Immich and Vaultwarden use email
+addresses, and Vaultwarden users choose their own master passwords. Put
+movies, shows and music under `/srv/media/{movies,shows,music}`.
+
+Immich, Gitea, Vaultwarden and Headscale use local PostgreSQL. Jellyfin,
+Navidrome, Pi-hole and Uptime Kuma use their built-in SQLite databases.
+Official Catppuccin themes are enabled for Gitea, Navidrome and Jellyfin. For
+Jellyfin v12, select a Legacy or TV layout in each browser to see the theme.
+There is no off-VM backup of app data by default.
+
+### Live camera and rewind
+
+Open <https://homelab-may.trafficmanager.net:8446> on the phone and enter the
+publisher password. Read it with
+`sops decrypt --extract '["logins"]["rewind-publisher"]' hosts/homelab/secrets.yaml`.
+Allow camera access, start the stream, and share the generated watch link.
+Viewers can pause, skip back 5 or 10 seconds, scrub the shared history from
+before they joined, or select **Go Live**. The VM caches at least an hour of
+history once the window fills. Viewers need neither Tailscale nor a camera.
+Anyone with the link can watch while the stream is live; there is no replay
+after it stops.
+
+Publishing requires a browser with H.264 and a network that can reach the VM
+on UDP port 8189. The phone targets 1080p at up to 8 Mb/s when the camera and
+connection can keep up. Browser encoding is lossy, but the VM does not
+re-encode the video. Azure bills outbound traffic per viewer; high-bitrate
+streams use more data.
+
+### Azure deployment
+
+Render the ARM template from `nixosConfigurations.homelab.config.system.build.azureTemplate`.
+For a fresh host, deploy with `deployVm=false` first to reserve the public
+address and DNS names. Record the `publicIpv4` output in
+`hosts/homelab/address.nix` so enrolled devices can reach the relay.
+
+Build and install NixOS **on Azure**, onto an empty 128 GiB Gen2 OS disk
+attached to an installer VM. Point disko's `disko.devices.disk.os.device` at
+the verified staging disk, never the installer's own boot disk. The regular
+configuration uses the GPT labels at boot. Generate the final Ed25519 host
+key on the installer, add its public age recipient to `.sops.yaml`, run
+`sops updatekeys hosts/homelab/secrets.yaml`, and place the key in the new
+disk's `/etc/ssh` before installation. Detach the installed disk and deploy
+with `osDiskId` set to its resource ID. None of these deployments opens SSH.
+
+Leave `publicApps=false` during onboarding. Create and verify the application
+admins over Headscale before redeploying the same disk with `publicApps=true`.
+Keep `osDiskId` set on later ARM redeployments. Build routine NixOS updates
+on the VM with `sudo nixos-rebuild switch --flake /path/to/checkout#homelab`.
+
+### Identity and vault recovery
+
+Keep Pocket ID and Vaultwarden on a separate VM with its own PostgreSQL
+instance, disk, and HTTPS names. Prefer a different Azure region when the
+subscription allows it. Use Headscale for management and backup traffic, not
+as a dependency for serving production sign-ins. Do not expose Pocket ID's
+first-admin setup to the public internet.
+
+Send encrypted, versioned PostgreSQL backups and Vaultwarden's files to the
+homelab using the [backup and restore runbook](nixos/homelab-recovery/README.md).
+Restore into separate databases to verify a backup; do not replicate over
+the running applications' databases. A second VM in the same subscription
+does not protect against a subscription-wide outage or deletion. Keep an
+encrypted copy outside the subscription, along with the keys and instructions
+needed to recover without first logging into Pocket ID or Vaultwarden.
+
+For a drill, use synthetic data and a dedicated Azure resource group. Check
+month-to-date spend and projected charges before provisioning. Delete the
+drill group when finished: deallocating a VM alone does not stop disk and public
+IP charges. Do not move production DNS or delete the live homelab during a
+drill.
+
 ## Lenovo Wi-Fi
 
-The MediaTek MT7920 uses the NixOS kernel driver `mt7921e`; it is not managed by
-Home Manager. If the driver reports `D3cold to D0, device inaccessible` and
-NetworkManager has no Wi-Fi device, fully shut down (not Restart), unplug the
-charger and USB devices, and use [Lenovo's power-drain procedure](https://support.lenovo.com/us/en/solutions/ht509520)
+The MediaTek MT7920 uses the NixOS kernel driver `mt7921e`, the only Linux
+driver for this card; it is not managed by Home Manager. The card can get stuck
+powered off (`D3cold to D0, device inaccessible`), so `hosts/lenovo/wifi.nix`
+disables the driver's ASPM, keeps the card and its root port out of D3cold, and
+runs `lenovo-wifi-recover.service` at boot and after resume. That service resets
+the PCIe slot and rescans when `mt7921e` is not bound; check it with
+`journalctl -u lenovo-wifi-recover`, or rerun it with
+`sudo systemctl start lenovo-wifi-recover`.
+
+If NetworkManager still has no Wi-Fi device, fully shut down (not Restart),
+unplug the charger and USB devices, and use [Lenovo's power-drain procedure](https://support.lenovo.com/us/en/solutions/ht509520)
 before booting again. Check `lspci -nnk -s 01:00.0` for
 `Kernel driver in use: mt7921e` and `nmcli device status` for a Wi-Fi interface.
-If the same error returns, troubleshoot it from the NixOS system configuration,
-not by changing this flake or disabling Ethernet.
+If the same error keeps returning, try `pcie_port_pm=off` in Lenovo's
+`boot.kernelParams` (costs some battery) rather than disabling Ethernet.

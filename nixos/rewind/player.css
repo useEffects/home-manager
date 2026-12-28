@@ -1,0 +1,115 @@
+:root {
+  color-scheme: light dark;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: Canvas;
+  color: CanvasText;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 52rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0 0 0.8rem;
+}
+
+p {
+  max-width: 55ch;
+  margin: 0.75rem 0;
+}
+
+#status, #copy-status {
+  font-size: 0.875rem;
+}
+
+.row, .timeline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.row {
+  flex-wrap: wrap;
+}
+
+form, #share {
+  margin-block: 1rem;
+}
+
+form > label, #share > label {
+  display: block;
+  margin-block-end: 0.25rem;
+  font-size: 0.875rem;
+}
+
+form .row, #preview {
+  margin-block: 0.75rem;
+}
+
+button, select, input[type="text"], input[type="password"] {
+  border: 0;
+  border-radius: 0.35rem;
+  background: ButtonFace;
+  color: ButtonText;
+  font: inherit;
+  font-size: 0.875rem;
+  min-height: 2rem;
+  box-sizing: border-box;
+  padding: 0.25rem 0.65rem;
+}
+
+input[type="text"] {
+  width: min(100%, 37rem);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  color: GrayText;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: black;
+  object-fit: contain;
+}
+
+.timeline {
+  margin-block: 0.65rem;
+  font-size: 0.875rem;
+}
+
+input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+output {
+  min-width: 3.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#go-live:not(:disabled), #start:not(:disabled) {
+  background: Highlight;
+  color: HighlightText;
+}

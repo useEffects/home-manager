@@ -31,9 +31,8 @@ let
     ${lib.getExe' pkgs.coreutils "install"} -Dm600 -- ${stylusCatalog}/storage.json "$storage"
   '';
   windowControls = import ../../../appearance/window-controls.nix;
-  windowStyle = windowControls.forVariant (
-    lib.importJSON "${config.catppuccin.sources.palette}/palette.json"
-  );
+  palette = lib.importJSON "${config.catppuccin.sources.palette}/palette.json";
+  windowStyle = windowControls.forVariant palette;
   titlebarClasses = {
     close = ".titlebar-close";
     minimize = ".titlebar-min";
@@ -91,6 +90,11 @@ in
     profiles.default = {
       settings."toolkit.legacyUserProfileCustomizations.stylesheets" = true;
       userChrome = lib.concatStrings (lib.mapAttrsToList titlebarButtons windowControls.variants);
+      userContent = import ./pages.nix {
+        inherit lib palette;
+        inherit (config.catppuccin) accent;
+        inherit (windowControls) variants;
+      };
     };
     inherit policies;
     package = pkgs.firefox.overrideAttrs (old: {

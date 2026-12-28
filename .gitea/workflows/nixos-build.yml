@@ -1,0 +1,63 @@
+name: NixOS closures
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected }}
+    runs-on: aprilia-nix
+    timeout-minutes: 120
+    env:
+      NIX_REMOTE: daemon
+    steps:
+      - name: Check out the exact Gitea commit
+        env:
+          GITEA_JOB_TOKEN: ${{ github.token }}
+        run: |
+          auth="$(printf 'x-access-token:%s' "$GITEA_JOB_TOKEN" | base64 -w0)"
+          git init --quiet --template=
+          GIT_CONFIG_COUNT=2 \
+            GIT_CONFIG_KEY_0=http.extraHeader \
+            GIT_CONFIG_VALUE_0="Authorization: Basic $auth" \
+            GIT_CONFIG_KEY_1=http.followRedirects \
+            GIT_CONFIG_VALUE_1=false \
+            GIT_TERMINAL_PROMPT=0 \
+            git fetch --quiet --depth=1 --no-tags \
+              "${APRILIA_GITEA_URL%/}/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Prove reuse of the host Nix store
+        run: |
+          APRILIA_STORE_PROBE_NONCE="$(cat /proc/sys/kernel/random/uuid)"
+          export APRILIA_STORE_PROBE_NONCE
+          probe='
+            let
+              flake = builtins.getFlake (toString ./.);
+              pkgs = builtins.getAttr builtins.currentSystem flake.inputs.nixpkgs-system.legacyPackages;
+            in pkgs.writeText "aprilia-store-probe" (builtins.getEnv "APRILIA_STORE_PROBE_NONCE")
+          '
+          built="$(nix build --impure --no-link --print-out-paths --expr "$probe")"
+          nix path-info --offline "$built"
+          [[ "$built" == /nix/store/* ]]
+          test "$(cat "$built")" = "$APRILIA_STORE_PROBE_NONCE"
+          reused="$(nix build --offline --max-jobs 0 --impure \
+            --no-link --print-out-paths --expr "$probe")"
+          test "$reused" = "$built"
+
+      - name: Build Juniper, Mayzee, and Aprilia without activation
+        run: |
+          nix build --no-update-lock-file --no-link --print-out-paths \
+            .#nixosConfigurations.juniper.config.system.build.toplevel \
+            .#nixosConfigurations.mayzee.config.system.build.toplevel \
+            .#nixosConfigurations.aprilia.config.system.build.toplevel
