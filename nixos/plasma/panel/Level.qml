@@ -11,9 +11,11 @@ T.Slider {
     property int percent: Math.round(position * 100)
     property var tap: null
     property bool animated: true
+    property bool split: false
 
     readonly property real extent: leftPadding + visualPosition * availableWidth
     readonly property color solid: muted || !enabled ? Design.colors.surface2 : accent
+    readonly property real rightRadius: split ? Design.radius.bar : Design.radius.tile
     implicitWidth: 260
     implicitHeight: Design.size.level
     // Even at zero the block still surrounds its icon.
@@ -27,6 +29,8 @@ T.Slider {
 
     background: Rectangle {
         radius: Design.radius.tile
+        topRightRadius: level.rightRadius
+        bottomRightRadius: topRightRadius
         color: level.hovered ? Design.shade(Design.fill, Design.colors.text, Design.tone.hover / 2) : Design.fill
 
         Rectangle {
@@ -34,6 +38,8 @@ T.Slider {
             width: level.extent
             height: parent.height
             radius: parent.radius
+            topRightRadius: width >= level.width - level.rightRadius ? level.rightRadius : radius
+            bottomRightRadius: topRightRadius
             color: level.solid
             Behavior on width {
                 enabled: level.animated && level.visible && !level.pressed
@@ -59,6 +65,8 @@ T.Slider {
             anchors.fill: parent
             visible: level.visualFocus
             radius: parent.radius
+            topRightRadius: level.rightRadius
+            bottomRightRadius: topRightRadius
             color: "transparent"
             border.width: 2
             border.color: Design.colors.text
@@ -68,9 +76,26 @@ T.Slider {
 
     // The icon is a button of its own, so pressing it never moves the value.
     MouseArea {
+        id: muteButton
         width: level.leftPadding
         height: parent.height
         enabled: !!level.tap
+        activeFocusOnTab: enabled
+        Accessible.ignored: !enabled
+        Accessible.role: Accessible.Button
+        Accessible.name: level.muted ? qsTr("Unmute %1").arg(level.label) : qsTr("Mute %1").arg(level.label)
+        Accessible.onPressAction: level.tap?.()
+        Keys.onReturnPressed: level.tap()
+        Keys.onSpacePressed: level.tap()
         onClicked: level.tap()
+
+        Rectangle {
+            anchors.fill: parent
+            visible: muteButton.activeFocus
+            radius: Design.radius.tile
+            color: "transparent"
+            border.width: 2
+            border.color: Design.ink(level.solid)
+        }
     }
 }

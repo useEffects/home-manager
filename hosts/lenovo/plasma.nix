@@ -24,7 +24,10 @@ let
   };
   k = plasmaPkgs.kdePackages;
   quickSettingsQml = lib.makeSearchPath "lib/qt-6/qml" [
+    k.bluedevil
     k.bluez-qt
+    k.kcmutils
+    k.kitemmodels
     k.plasma-nm
     k.plasma-pa
     k.powerdevil
