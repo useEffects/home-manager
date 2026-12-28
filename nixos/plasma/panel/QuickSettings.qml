@@ -10,7 +10,72 @@ ColumnLayout {
     property var toggles: []
     property var levels: []
     property var player: null
+    property bool opened: visible
+    property string openPicker: ""
+    property Item pickerTrigger: null
     spacing: Design.space.md
+
+    function closePicker(restoreFocus) {
+        if (restoreFocus)
+            pickerTrigger?.forceActiveFocus(Qt.TabFocusReason);
+        openPicker = "";
+        pickerTrigger = null;
+    }
+
+    onOpenedChanged: {
+        if (!opened)
+            closePicker(false);
+    }
+    Keys.onEscapePressed: event => {
+        event.accepted = !!openPicker;
+        if (event.accepted)
+            closePicker(true);
+    }
+
+    component PickerButton: RoundButton {
+        id: chevron
+        required property var chooser
+        readonly property bool expanded: !!chooser && view.openPicker === chooser.key
+        visible: !!chooser
+        text: chooser?.title ?? ""
+        icon.name: expanded ? "go-up-symbolic" : "go-down-symbolic"
+        radius: Design.radius.tile
+        leftRadius: Design.radius.bar
+        focusPolicy: Qt.StrongFocus
+        Accessible.description: expanded ? qsTr("Hide choices") : qsTr("Show choices")
+        Keys.onReturnPressed: clicked()
+        onClicked: {
+            if (expanded) {
+                view.closePicker(false);
+            } else {
+                view.pickerTrigger = chevron;
+                view.openPicker = chooser.key;
+            }
+        }
+    }
+
+    component PickerLoader: Loader {
+        id: loader
+        required property var chooser
+        required property color accent
+        readonly property string key: chooser?.key ?? ""
+        active: !!key && view.openPicker === key
+        visible: active
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: 0
+
+        function focusRows() {
+            if (active && view.pickerTrigger?.visualFocus)
+                item?.focusFirst();
+        }
+        onLoaded: Qt.callLater(focusRows)
+        onKeyChanged: Qt.callLater(focusRows)
+        sourceComponent: DevicePicker {
+            chooser: loader.chooser
+            accent: loader.accent
+        }
+    }
 
     RowLayout {
         Layout.leftMargin: Design.space.xs
@@ -48,18 +113,48 @@ ColumnLayout {
         Repeater {
             // Bind through the index so a state change updates a tile in place.
             model: view.toggles.length
-            delegate: Tile {
+            delegate: RowLayout {
+                id: cell
                 required property int index
                 readonly property var control: view.toggles[index]
+                Layout.row: 2 * Math.floor(index / 2)
+                Layout.column: index % 2
                 Layout.fillWidth: true
-                text: control.name
-                detail: control.detail
-                icon.name: control.icon
-                accent: Design.colors[control.color]
-                enabled: control.available ?? true
-                checked: control.active
-                onClicked: control.toggle(!checked)
+                spacing: Design.radius.bar
+
+                Tile {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: cell.control.name
+                    detail: cell.control.detail
+                    icon.name: cell.control.icon
+                    accent: Design.colors[cell.control.color]
+                    split: !!cell.control.picker
+                    enabled: cell.control.available ?? true
+                    checked: cell.control.active
+                    focusPolicy: Qt.StrongFocus
+                    Accessible.checkable: true
+                    Accessible.checked: checked
+                    Keys.onReturnPressed: clicked()
+                    onClicked: cell.control.toggle(!checked)
+                }
+                PickerButton {
+                    chooser: cell.control.picker ?? null
+                    Layout.fillHeight: true
+                    accent: Design.colors[cell.control.color]
+                    checked: expanded || cell.control.active
+                }
             }
+        }
+
+        PickerLoader {
+            readonly property int controlIndex: view.toggles.findIndex(control => control.picker?.key === view.openPicker)
+            readonly property var control: view.toggles[controlIndex]
+            Layout.row: controlIndex < 0 ? 1 : 2 * Math.floor(controlIndex / 2) + 1
+            Layout.column: 0
+            Layout.columnSpan: 2
+            chooser: control?.picker ?? null
+            accent: control ? Design.colors[control.color] : Design.accent
         }
     }
 
@@ -69,20 +164,43 @@ ColumnLayout {
 
         Repeater {
             model: view.levels.length
-            delegate: Level {
+            delegate: ColumnLayout {
+                id: levelRow
                 required property int index
                 readonly property var control: view.levels[index]
                 Layout.fillWidth: true
-                label: control.name
-                iconName: control.icon
-                accent: Design.colors[control.color]
-                muted: control.muted ?? false
-                enabled: control.available ?? true
-                from: control.from ?? 0
-                to: control.to
-                value: control.value
-                onMoved: control.set(value)
-                tap: control.tap ?? null
+                spacing: Design.space.xs
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Design.radius.bar
+
+                    Level {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        label: levelRow.control.name
+                        iconName: levelRow.control.icon
+                        accent: Design.colors[levelRow.control.color]
+                        muted: levelRow.control.muted ?? false
+                        split: !!levelRow.control.picker
+                        enabled: levelRow.control.available ?? true
+                        from: levelRow.control.from ?? 0
+                        to: levelRow.control.to
+                        value: levelRow.control.value
+                        onMoved: levelRow.control.set(value)
+                        tap: levelRow.control.tap ?? null
+                    }
+                    PickerButton {
+                        chooser: levelRow.control.picker ?? null
+                        Layout.fillHeight: true
+                        accent: Design.colors[levelRow.control.color]
+                        checked: expanded
+                    }
+                }
+                PickerLoader {
+                    chooser: levelRow.control.picker ?? null
+                    accent: Design.colors[levelRow.control.color]
+                }
             }
         }
     }

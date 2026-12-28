@@ -206,6 +206,7 @@ PlasmoidItem {
         id: controlCenter
         ControlCenter {
             readings: stream.readings
+            opened: root.expanded
             onCommandRequested: action => {
                 root.expanded = false;
                 stream.sessionAction(action);
