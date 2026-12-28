@@ -286,7 +286,7 @@ in
           // buttonColors "Inactive";
         TitleBarSpacing = {
           TitleBarTopMargin = design.space.sm;
-          TitleBarBottomMargin = design.space.xs;
+          TitleBarBottomMargin = design.space.sm;
           LockTitleBarTopBottomMargins = false;
           TitleBarLeftMargin = design.space.md;
           TitleBarRightMargin = design.space.md;
