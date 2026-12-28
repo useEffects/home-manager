@@ -309,6 +309,7 @@ in
       dolphinrc = rec {
         General = {
           ShowStatusBar = "Disabled";
+          ShowSelectionToggle = false;
           ShowFullPath = false;
           ShowFullPathInTitlebar = false;
         };
