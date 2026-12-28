@@ -38,11 +38,16 @@ in
       name: source: lib.nameValuePair "catppuccin-plasma/defaults/${name}" { inherit source; }
     ) appearance.defaults
     // {
+      "catppuccin-plasma/gtk/gtk-4.0/settings.ini".text = lib.generators.toINI { } {
+        Settings.gtk-interface-color-scheme = if flavor == "latte" then "light" else "dark";
+      };
       "plasma-workspace/env/10-catppuccin-qt.sh".text = ''
         if [ "''${CATPPUCCIN_PLASMA:-}" = 1 ]; then
           # Clear GNOME's Fusion override for D-Bus-activated apps too.
           export QT_STYLE_OVERRIDE=
           export QT_QPA_PLATFORMTHEME=kde
+          # GTK reads later config directories last, then applies user settings.
+          export XDG_CONFIG_DIRS="''${XDG_CONFIG_DIRS:-/etc/xdg}:''${XDG_CONFIG_HOME:-$HOME/.config}/catppuccin-plasma/gtk"
           export QML_IMPORT_PATH=${lib.escapeShellArg quickSettingsQml}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
           # Qt searches this one first, so the panel's overlay wins over KDE's.
           export QML2_IMPORT_PATH=${panel}/lib/qml''${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}

@@ -273,8 +273,9 @@ On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 to either need a new login.
 
 Run `plasma-catppuccin mocha` or `plasma-catppuccin latte`, or use Dark Style in
-Quick Settings, to change palettes without resetting the layout. Apps that cache
-their palette may need restarting.
+Quick Settings, to change palettes without resetting the layout. Plain GTK 4 apps
+use the active palette by default unless they set their own appearance. Apps
+that cache their palette may need restarting.
 
 Plasma's AC profile turns off the display on lid close without suspending;
 this policy still needs a check on the physical laptop before relying on it
