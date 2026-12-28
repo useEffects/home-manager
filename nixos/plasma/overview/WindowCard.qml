@@ -3,7 +3,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kwin as KWin
 import org.kde.kwin.private.effects
 
-// One window: click to open, drag onto a desktop to move it, middle click to close.
+// One window: click to open, drag onto a desktop to move it, or close it here.
 ExpoCell {
     id: card
     required property var window
@@ -64,6 +64,12 @@ ExpoCell {
                 anchors.fill: parent
                 wId: card.window.internalId
             }
+            TapHandler {
+                onTapped: {
+                    KWin.Workspace.activeWindow = card.window;
+                    card.windowHeap.activated();
+                }
+            }
             DragHandler {
                 id: grip
                 target: body
@@ -75,6 +81,17 @@ ExpoCell {
                     body.y = 0;
                 }
             }
+        }
+
+        RoundButton {
+            anchors { top: body.top; right: body.right; margins: Design.space.sm }
+            visible: card.progress === 1 && card.window.closeable && !grip.active
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Close window")
+            icon.name: "window-close-symbolic"
+            fill: Design.colors.crust
+            accent: Design.colors.red
+            onClicked: card.window.closeWindow()
         }
 
         Row {
@@ -102,12 +119,7 @@ ExpoCell {
 
         HoverHandler { id: hover }
         TapHandler {
-            onTapped: {
-                KWin.Workspace.activeWindow = card.window;
-                card.windowHeap.activated();
-            }
-        }
-        TapHandler {
+            enabled: card.window.closeable
             acceptedButtons: Qt.MiddleButton
             onTapped: card.window.closeWindow()
         }

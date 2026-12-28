@@ -66,7 +66,7 @@ pkgs.stdenv.mkDerivation {
     overview="$out/share/kwin/effects/catppuccin-overview"
     mkdir -p "$overview/contents/ui"
     cp ${../overview}/metadata.json "$overview/"
-    cp ${../overview}/*.qml "$src/Design.qml" "$overview/contents/ui/"
+    cp ${../overview}/*.qml "$src/"{Design,FlatButton,PanelIcon,RoundButton}.qml "$overview/contents/ui/"
     cp ${tokens} "$overview/contents/ui/tokens.js"
     printf 'singleton Design 1.0 Design.qml\n' > "$overview/contents/ui/qmldir"
 

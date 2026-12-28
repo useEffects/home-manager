@@ -231,9 +231,9 @@ and status messages use the same thick slider at the bottom of the screen.
 
 **Super** opens the app launcher; type to search apps and settings. A short swipe up
 with three or four fingers, **Super+W**, or the top-left corner shows open windows;
-swipe down to go back, and middle-click a window to close it. Swiping sideways
-changes desktop. **Super+V** shows clipboard history. Dolphin is "Files" in Plasma;
-GNOME keeps its own.
+click a preview to switch to it, or use its **×** button (or middle-click) to close
+it without leaving Overview. Swipe down to go back, or sideways to change desktops.
+**Super+V** shows clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
 
 The lock screen accepts typing as soon as it appears. If it ever refuses the right
 password, press **Ctrl+Alt+F3**, log in, run `sudo loginctl unlock-sessions`, and
