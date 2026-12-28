@@ -250,10 +250,11 @@ corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
 window frames), and Dolphin all read it, so change values there rather than in a
 component. Surfaces are flat, with no shadows, blur, or translucency. Quick
 Settings, the launcher, and the clock/notification popup get a single outer
-hairline from the shared Plasma dialog frame. Overview previews have square
-hairlines. KWin draws a square inset hairline on the focused, restored app
-window or dialog, whether the app or Klassy provides its titlebar. Inactive,
-maximized and fullscreen windows have no outline.
+hairline from the shared Plasma dialog frame. Transient notification toasts use
+the same edge; cards inside the notification list stay borderless. Overview
+previews have square hairlines. KWin draws a square inset hairline on the
+focused, restored app window or dialog, whether the app or Klassy provides its
+titlebar. Inactive, maximized and fullscreen windows have no outline.
 
 | Directory | What it draws |
 | --- | --- |
