@@ -86,8 +86,8 @@ activating the NixOS configuration, use
 Home Manager and NixOS build Latte as a native specialisation of the default
 Mocha configuration. GNOME's **Dark Style** button activates both prebuilt
 variants without rebuilding, rebooting, or adding a history entry. Only `wheel`
-members can start the two fixed system theme services. Boot the matching NixOS
-generation before using the switcher.
+members can start the two fixed system theme services. Activate or boot the
+matching NixOS generation before using the switcher.
 
 Lenovo boots Mocha, including the SDDM login screen. Staging Lenovo with
 `nixos-rebuild boot` hides generated Latte entries for both the new and retained
@@ -306,9 +306,13 @@ On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 to either need a new login.
 
 Run `plasma-catppuccin mocha` or `plasma-catppuccin latte`, or use Dark Style in
-Quick Settings, to change palettes without resetting the layout. Plain GTK 4 apps
-use the active palette by default unless they set their own appearance. Apps
-that cache their palette may need restarting.
+Quick Settings, to switch NixOS and Home Manager together without resetting the
+layout. The switcher uses the same fixed system services as GNOME. If the
+system switch fails, Home Manager is left alone; if Home Manager fails, the
+switcher restores the previous system palette. On Plasma login, the system
+palette follows the saved Home Manager palette without changing the layout or
+writing boot entries. Plain GTK 4 apps use the active palette by default unless
+they set their own appearance. Apps that cache their palette may need restarting.
 
 Plasma's AC profile turns off the display on lid close without suspending;
 this policy still needs a check on the physical laptop before relying on it
