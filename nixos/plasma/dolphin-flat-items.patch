@@ -1,0 +1,85 @@
+diff --git a/src/kitemviews/kitemlistwidget.cpp b/src/kitemviews/kitemlistwidget.cpp
+--- a/src/kitemviews/kitemlistwidget.cpp
++++ b/src/kitemviews/kitemlistwidget.cpp
+@@ -11,6 +11,7 @@
+ #include "kitemlistview.h"
+ #include "private/kitemlistselectiontoggle.h"
+
++#include <KColorUtils>
+ #include <KConfigGroup>
+ #include <KSharedConfig>
+
+@@ -104,7 +105,8 @@ void KItemListWidget::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
+ {
+     Q_UNUSED(option)
+
+-    if (m_alternateBackground) {
++    const bool flatItems = usesFlatItemStyle();
++    if (m_alternateBackground && !flatItems) {
+         QColor backgroundColor = m_styleOption.palette.color(QPalette::AlternateBase);
+         if (!widget->hasFocus()) {
+             QColor baseColor = m_styleOption.palette.color(QPalette::Base);
+@@ -130,7 +132,7 @@ void KItemListWidget::paint(QPainter *painter, const QStyleOptionGraphicsItem *op
+         drawItemStyleOption(painter, widget, activeState | selectedState | QStyle::State_Enabled | QStyle::State_Item);
+     }
+
+-    if (m_hoverOpacity > 0.0) {
++    if (m_hoverOpacity > 0.0 && !(flatItems && m_selected)) {
+         if (!m_hoverCache) {
+             // Initialize the m_hoverCache pixmap to improve the drawing performance
+             // when fading the hover background
+@@ -626,6 +628,11 @@ void KItemListWidget::setPressed(bool enabled)
+     }
+ }
+
++bool KItemListWidget::usesFlatItemStyle() const
++{
++    return style()->name().compare(QLatin1String("Klassy"), Qt::CaseInsensitive) == 0;
++}
++
+ void KItemListWidget::drawItemStyleOption(QPainter *painter, QWidget *widget, QStyle::State styleState)
+ {
+     painter->save();
+@@ -673,6 +680,17 @@ void KItemListWidget::drawItemStyleOption(QPainter *painter, QWidget *widget, QSt
+             painter->strokePath(path, pen);
+         }
+     } else {
++        if (usesFlatItemStyle()) {
++            viewItemOption.state.setFlag(QStyle::State_Enabled, widget->isEnabled());
++            // Tint only the selection fill; the focus primitive keeps the original accent.
++            if (m_selected) {
++                auto &palette = viewItemOption.palette;
++                for (auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
++                    const auto fill = KColorUtils::mix(palette.color(group, QPalette::Base), palette.color(group, QPalette::Highlight), @selected@);
++                    palette.setColor(group, QPalette::Highlight, fill);
++                }
++            }
++        }
+         style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &viewItemOption, painter, widget);
+
+         // Focus decoration
+diff --git a/src/kitemviews/kitemlistwidget.h b/src/kitemviews/kitemlistwidget.h
+--- a/src/kitemviews/kitemlistwidget.h
++++ b/src/kitemviews/kitemlistwidget.h
+@@ -206,6 +206,8 @@ Q_SIGNALS:
+     void roleEditingFinished(int index, const QByteArray &role, const QVariant &value);
+
+ protected:
++    bool usesFlatItemStyle() const;
++
+     virtual void dataChanged(const QHash<QByteArray, QVariant> &current, const QSet<QByteArray> &roles = QSet<QByteArray>());
+     virtual void visibleRolesChanged(const QList<QByteArray> &current, const QList<QByteArray> &previous);
+     virtual void columnWidthChanged(const QByteArray &role, qreal current, qreal previous);
+diff --git a/src/kitemviews/kstandarditemlistwidget.cpp b/src/kitemviews/kstandarditemlistwidget.cpp
+--- a/src/kitemviews/kstandarditemlistwidget.cpp
++++ b/src/kitemviews/kstandarditemlistwidget.cpp
+@@ -699,6 +699,9 @@ bool KStandardItemListWidget::usesTranslucentSelection() const
+
+ QPalette::ColorRole KStandardItemListWidget::normalTextColorRole() const
+ {
++    if (usesFlatItemStyle()) {
++        return QPalette::Text;
++    }
+     if (isPressed() || (isSelected() && !usesTranslucentSelection())) {
+         return QPalette::HighlightedText;
+     } else {
