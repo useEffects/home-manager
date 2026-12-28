@@ -1,6 +1,20 @@
-{ pkgs, ... }:
-
 {
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+
+let
+  bootMountPoint =
+    if config.boot.loader.systemd-boot.xbootldrMountPoint != null then
+      config.boot.loader.systemd-boot.xbootldrMountPoint
+    else
+      config.boot.loader.efi.efiSysMountPoint;
+in
+{
+  disabledModules = [ ../../nixos/common/theme-switcher.nix ];
+
   imports = [
     ../../nixos/plasma
     ./cooling.nix
@@ -10,7 +24,26 @@
   ];
 
   boot.loader = {
-    systemd-boot.enable = true;
+    systemd-boot = {
+      enable = true;
+      # Retained generations still publish their old specialisations at bootloader install time.
+      extraInstallCommands = ''
+        for entry in ${lib.escapeShellArg "${bootMountPoint}/loader/entries"}/nixos-*.conf; do
+          name="''${entry##*/}"
+          [[ -f "$entry" && ! -L "$entry" ]] || continue
+          [[ ! -e ${lib.escapeShellArg "${bootMountPoint}/EFI/nixos/.extra-files/loader/entries"}/"$name" ]] || continue
+          [[ "$name" =~ ^nixos-([0-9a-f]{64})(\+[0-9]+(-[0-9]+)?)?\.conf$ ]] || continue
+          entry_hash="''${BASH_REMATCH[1]}"
+          if IFS= read -r title < "$entry" &&
+            [[ "$title" == ${lib.escapeShellArg "title ${config.system.nixos.distroName} (latte)"} ]]; then
+            checksum=$(${lib.getExe' pkgs.coreutils "sha256sum"} < "$entry")
+            if [[ "''${checksum%% *}" == "$entry_hash" ]]; then
+              ${lib.getExe' pkgs.coreutils "rm"} -- "$entry"
+            fi
+          fi
+        done
+      '';
+    };
     efi.canTouchEfiVariables = true;
   };
   boot.kernelPackages = pkgs.linuxPackages_latest;
