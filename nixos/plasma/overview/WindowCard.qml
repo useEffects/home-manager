@@ -15,6 +15,12 @@ ExpoCell {
     property bool animationEnabled: false
     readonly property bool activeHidden: window.skipSwitcher
     readonly property bool marked: hover.hovered || windowHeap.selectedIndex === index
+
+    function activateWindow() {
+        KWin.Workspace.activeWindow = window;
+        windowHeap.activated();
+    }
+
     // WindowHeap restores a drag after a window changes desktop; ours settles by itself.
     function restoreDND(origin) {}
 
@@ -65,12 +71,7 @@ ExpoCell {
                 anchors.fill: parent
                 wId: card.window.internalId
             }
-            TapHandler {
-                onTapped: {
-                    KWin.Workspace.activeWindow = card.window;
-                    card.windowHeap.activated();
-                }
-            }
+            TapHandler { onTapped: card.activateWindow() }
             DragHandler {
                 id: grip
                 target: body
@@ -101,6 +102,10 @@ ExpoCell {
             spacing: Design.space.sm
             opacity: grip.active ? 0 : card.progress
 
+            TapHandler {
+                enabled: caption.opacity > 0
+                onTapped: card.activateWindow()
+            }
             Kirigami.Icon {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Design.icon.trayArtwork
