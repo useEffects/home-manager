@@ -3,7 +3,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kwin as KWin
 import org.kde.kwin.private.effects
 
-// One window: click to open, drag onto a desktop to move it, middle click to close.
+// One window: click to open, drag onto a desktop to move it, or close it here.
 ExpoCell {
     id: card
     required property var window
@@ -15,6 +15,12 @@ ExpoCell {
     property bool animationEnabled: false
     readonly property bool activeHidden: window.skipSwitcher
     readonly property bool marked: hover.hovered || windowHeap.selectedIndex === index
+
+    function activateWindow() {
+        KWin.Workspace.activeWindow = window;
+        windowHeap.activated();
+    }
+
     // WindowHeap restores a drag after a window changes desktop; ours settles by itself.
     function restoreDND(origin) {}
 
@@ -55,15 +61,17 @@ ExpoCell {
             transformOrigin: Item.Center
 
             Rectangle {
-                anchors { fill: parent; margins: -Design.space.xs }
-                radius: Design.radius.window + Design.space.xs
-                color: Design.accent
-                visible: card.marked && card.progress === 1
+                anchors { fill: parent; margins: -Design.hairline }
+                color: "transparent"
+                border.width: Design.hairline
+                border.color: card.marked ? Design.accent : Design.colors.surface2
+                visible: card.progress === 1
             }
             KWin.WindowThumbnail {
                 anchors.fill: parent
                 wId: card.window.internalId
             }
+            TapHandler { onTapped: card.activateWindow() }
             DragHandler {
                 id: grip
                 target: body
@@ -77,15 +85,30 @@ ExpoCell {
             }
         }
 
+        RoundButton {
+            anchors { top: body.top; right: body.right; margins: Design.space.sm }
+            visible: card.progress === 1 && card.window.closeable && !grip.active
+            focusPolicy: Qt.TabFocus
+            text: qsTr("Close window")
+            icon.name: "window-close-symbolic"
+            fill: Design.colors.crust
+            accent: Design.colors.red
+            onClicked: card.window.closeWindow()
+        }
+
         Row {
             id: caption
             anchors { top: body.bottom; topMargin: Design.space.md; horizontalCenter: parent.horizontalCenter }
             spacing: Design.space.sm
             opacity: grip.active ? 0 : card.progress
 
+            TapHandler {
+                enabled: caption.opacity > 0
+                onTapped: card.activateWindow()
+            }
             Kirigami.Icon {
                 anchors.verticalCenter: parent.verticalCenter
-                width: Design.icon.tray
+                width: Design.icon.trayArtwork
                 height: width
                 source: card.window.icon
             }
@@ -102,12 +125,7 @@ ExpoCell {
 
         HoverHandler { id: hover }
         TapHandler {
-            onTapped: {
-                KWin.Workspace.activeWindow = card.window;
-                card.windowHeap.activated();
-            }
-        }
-        TapHandler {
+            enabled: card.window.closeable
             acceptedButtons: Qt.MiddleButton
             onTapped: card.window.closeWindow()
         }

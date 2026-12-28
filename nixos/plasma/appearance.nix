@@ -226,6 +226,7 @@ in
         };
         Plugins = {
           blurEnabled = false;
+          catppuccin-focus-outlineEnabled = true;
           contrastEnabled = false;
           # Replaced by ./overview.
           overviewEnabled = false;
@@ -248,14 +249,15 @@ in
         };
         Windeco = {
           ButtonShape = "ShapeSmallCircle";
-          IconSize = "IconSmall";
+          # The patched compact preset takes its diameter and pitch from the shared tokens.
+          IconSize = "IconSmallMedium";
           WindowCornerRadius = design.radius.window;
           DrawTitleBarSeparator = false;
           ColorizeWindowOutlineWithButton = false;
         };
         ButtonSizing = {
-          ButtonSpacingLeft = design.space.md;
-          ButtonSpacingRight = design.space.md;
+          ButtonSpacingLeft = 0;
+          ButtonSpacingRight = 0;
         };
         ButtonBehaviour = eachState (
           {
@@ -284,7 +286,7 @@ in
           // buttonColors "Inactive";
         TitleBarSpacing = {
           TitleBarTopMargin = design.space.sm;
-          TitleBarBottomMargin = design.space.xs;
+          TitleBarBottomMargin = design.space.sm;
           LockTitleBarTopBottomMargins = false;
           TitleBarLeftMargin = design.space.md;
           TitleBarRightMargin = design.space.md;

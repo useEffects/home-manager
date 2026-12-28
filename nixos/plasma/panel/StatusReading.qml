@@ -9,7 +9,6 @@ Row {
 
     PanelIcon {
         anchors.verticalCenter: parent.verticalCenter
-        extent: Design.icon.status
         source: reading.icon
         color: reading.color
     }

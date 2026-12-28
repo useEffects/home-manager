@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.25)
+project(catppuccin-focus-outline LANGUAGES CXX)
+
+find_package(ECM REQUIRED NO_MODULE)
+list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
+find_package(KWin REQUIRED)
+find_package(KF6ColorScheme REQUIRED)
+include(KDEInstallDirs6)
+
+set(CMAKE_AUTOMOC ON)
+add_library(catppuccin-focus-outline MODULE focusoutline.cpp)
+set_target_properties(catppuccin-focus-outline PROPERTIES PREFIX "")
+target_compile_features(catppuccin-focus-outline PRIVATE cxx_std_23)
+target_compile_definitions(catppuccin-focus-outline PRIVATE HAIRLINE_PIXELS=${HAIRLINE_PIXELS})
+target_link_libraries(catppuccin-focus-outline PRIVATE KWin::kwin KF6::ColorScheme)
+install(TARGETS catppuccin-focus-outline DESTINATION "${KDE_INSTALL_PLUGINDIR}/kwin/effects/plugins")

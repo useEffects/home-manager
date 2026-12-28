@@ -1,6 +1,6 @@
 """Build the icon theme: Material Symbols under standard names, plus tinted macOS folders.
 
-Usage: icons.py OUT GLYPHS BASE NAMES COLORS ACCENT TOOLBAR_SIZE
+Usage: icons.py OUT GLYPHS BASE NAMES COLORS ACCENT GLYPH_SIZE
 """
 
 import json
@@ -10,10 +10,10 @@ from pathlib import Path
 
 out, glyphs, base = map(Path, sys.argv[1:4])
 names, colors = (json.loads(Path(path).read_text()) for path in sys.argv[4:6])
-accent, toolbar = colors[sys.argv[6]], int(sys.argv[7])
+accent, glyph_size = colors[sys.argv[6]], int(sys.argv[7])
 
 
-def draw(path, glyph, color=None, role="Text", size=16, drawn=None):
+def draw(path, glyph, color=None, role="Text", size=glyph_size, drawn=None):
     """Write a filled glyph centred on a square canvas, in a KDE palette role or a fixed colour."""
     source = (glyphs / f"{glyph}-fill.svg").read_text()
     x, y, width, _ = map(float, re.search(r'viewBox="([^"]+)"', source)[1].split())
@@ -49,9 +49,9 @@ for size in (16, 22):
     sidebar = out / "sidebar" / str(size)
     for glyph, targets in names["sidebar"].items():
         for name in targets:
-            draw(sidebar / f"{name}.svg", glyph, role="Highlight", size=size, drawn=toolbar)
+            draw(sidebar / f"{name}.svg", glyph, role="Highlight", size=size, drawn=glyph_size)
     for name, color in names["folders"].items():
-        draw(sidebar / f"folder-{name}.svg", "folder", colors[color], size=size, drawn=toolbar)
+        draw(sidebar / f"folder-{name}.svg", "folder", colors[color], size=size, drawn=glyph_size)
 
 places = out / "places"
 places.mkdir(parents=True)
@@ -65,13 +65,13 @@ for name, color in names["folders"].items():
 # KDE takes the first directory that fits, so exact sizes come before scalable ones.
 sections = {
     **{f"sidebar/{size}": f"Context=Places\nSize={size}\nType=Fixed" for size in (16, 22)},
-    "symbolic": "Context=Actions\nSize=16\nMinSize=8\nMaxSize=512\nType=Scalable",
+    "symbolic": f"Context=Actions\nSize={glyph_size}\nMinSize=8\nMaxSize=512\nType=Scalable",
     "places": "Context=Places\nSize=64\nMinSize=32\nMaxSize=512\nType=Scalable",
 }
 (out / "index.theme").write_text(
     f"[Icon Theme]\nName={out.name}\nComment=Material Symbols with macOS apps and folders\n"
     f"Inherits={base.name},hicolor\nFollowsColorScheme=true\nDirectories={','.join(sections)}\n"
-    f"DesktopDefault=48\nPanelDefault=48\nDialogDefault=32\nSmallDefault=16\n"
-    f"ToolbarDefault={toolbar}\nMainToolbarDefault={toolbar}\n"
+    f"DesktopDefault=48\nPanelDefault=48\nDialogDefault=32\nSmallDefault={glyph_size}\n"
+    f"ToolbarDefault={glyph_size}\nMainToolbarDefault={glyph_size}\n"
     + "".join(f"\n[{path}]\n{options}\n" for path, options in sections.items())
 )

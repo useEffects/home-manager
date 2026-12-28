@@ -63,6 +63,8 @@ Window {
                 width: stack.width
                 fill: Design.colors.base
                 radius: Design.popover.radius - Design.space.md
+                border.width: Design.hairline
+                border.color: Design.colors.surface0
                 Component.onCompleted: fresh.stopTimeout(row())
                 onCreatedChanged: if (life.interval > 0) life.restart()
 

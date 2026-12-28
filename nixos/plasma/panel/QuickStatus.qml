@@ -8,7 +8,6 @@ Row {
     spacing: Design.panel.gap
 
     component Symbol: PanelIcon {
-        extent: Design.icon.status
         anchors.verticalCenter: parent?.verticalCenter
     }
     Symbol {

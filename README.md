@@ -231,9 +231,10 @@ and status messages use the same thick slider at the bottom of the screen.
 
 **Super** opens the app launcher; type to search apps and settings. A short swipe up
 with three or four fingers, **Super+W**, or the top-left corner shows open windows;
-swipe down to go back, and middle-click a window to close it. Swiping sideways
-changes desktop. **Super+V** shows clipboard history. Dolphin is "Files" in Plasma;
-GNOME keeps its own.
+click a preview or its title to switch to it, or use its **×** button (or
+middle-click) to close it without leaving Overview. Swipe down to go back, or
+sideways to change desktops.
+**Super+V** shows clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
 
 The lock screen accepts typing as soon as it appears. If it ever refuses the right
 password, press **Ctrl+Alt+F3**, log in, run `sudo loginctl unlock-sessions`, and
@@ -244,21 +245,34 @@ either in System Settings; later builds leave your choice alone.
 
 ### Design
 
-[`appearance/design.nix`](appearance/design.nix) holds every size: text, spacing,
+[`appearance/design.nix`](appearance/design.nix) holds shared sizes: text, spacing,
 corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
 window frames), and Dolphin all read it, so change values there rather than in a
-component. Surfaces are flat, with no borders, shadows, blur, or translucency.
+component. Surfaces are flat, with no shadows, blur, or translucency. Quick
+Settings, the launcher, and the clock/notification popup get a single outer
+hairline from the shared Plasma dialog frame. Transient notification toasts use
+the same edge; cards inside the notification list stay borderless. Overview
+previews have square hairlines. KWin draws a square inset hairline on the
+focused, restored app window or dialog, whether the app or Klassy provides its
+titlebar. Inactive, maximized and fullscreen windows have no outline.
 
 | Directory | What it draws |
 | --- | --- |
 | `nixos/plasma/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
 | `nixos/plasma/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
+| `nixos/plasma/focus-outline/` | Focused app window hairline (KWin scene item) |
 | `nixos/plasma/session/` | Lock screen and power menu |
 
 Status and action glyphs are Google's Material Symbols, listed once in
 [`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
 names that apps ask for. Everything else comes from WhiteSur, with folders tinted
-in the accent. Tray apps keep their own artwork and menus.
+in the accent. Panel, tray and Overview controls share a 16 px glyph box with the
+traffic-light diameter in Klassy, GTK, Firefox and Kitty. Klassy centers each dot
+in a 24 px button instead of sizing it from the titlebar font. The titlebar uses
+the same compact margin above and below the button row. Tray and Overview app
+artwork stays unmodified in a 14 px box to balance the inset glyphs; notification
+artwork (24 px), launcher thumbnails (40 px), the battery's inset charging bolt
+and the power menu's standalone action icons intentionally use their own sizes.
 
 `nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
 Klassy update rejects it, the system build fails before anything is activated.
