@@ -21,6 +21,8 @@ let
     "${toString threshold} ${channels} sensor:${cpuTemperature}";
 in
 {
+  imports = [ ./legacy-home.nix ];
+
   dconf.settings."org/gnome/shell/extensions/vitals" = {
     hot-sensors = lib.mkBefore [ cpuTemperature ];
     show-temperature = true;

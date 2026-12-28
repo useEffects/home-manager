@@ -5,16 +5,19 @@ NixOS settings:
 
 | Profile | User | Machine |
 |---|---|---|
-| `lenovo` | `aprilia` | Lenovo laptop |
+| `lenovo` | `april` | Lenovo laptop |
 | `desktop` | `aprilia` | Desktop |
+| [`juniper`](hosts/juniper/) | `june` | Homelab edge |
+| [`mayzee`](hosts/mayzee/) | `may` | Private home server |
+| [`aprilia`](hosts/desktop/) | `aprilia` | Azure stand-in for the desktop worker |
 | `homelab` | `may` | Azure VM |
 | [`homelab-identity`](hosts/homelab-identity/) | `may` | Separate Azure identity and password vault VM |
 
 `home/` owns the shared applications, desktop, GNOME metrics, and Copilot
 configuration. `nixos/common/` supplies the same GNOME, GDM, and system browser
 settings to both hosts. `appearance/` shares Catppuccin and fonts (Inter and
-CaskaydiaCove Nerd Font Mono). `users/aprilia/` defines the account name and home.
-`hosts/` keeps only machine-specific hardware, boot settings and migration data.
+CaskaydiaCove Nerd Font Mono). Each host defines its account in its own
+`hosts/<name>/account.nix`, next to its machine-specific settings.
 
 NixOS installs the upstream Catppuccin GTK 3 and GTK 4 stylesheets in the
 system theme path and defaults to Mocha without locking the user's theme.
@@ -39,9 +42,8 @@ nix build --no-link --max-jobs 1 --cores 1 .#homeConfigurations.lenovo.activatio
 home-manager switch --flake .#lenovo --max-jobs 1 --cores 1
 ```
 
-Use `desktop` in both commands on the desktop. On Lenovo, don't run the
-`lenovo` Home Manager profile while signed in as `april`; see the migration
-below. Before switching an existing
+Use `desktop` in both commands on the desktop. On Lenovo, switch
+the `lenovo` Home Manager profile as `april`. Before switching an existing
 desktop with unmanaged Firefox profiles, set `profiles.default.path` to the
 existing profile directory in the host module. Fully quit
 and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
@@ -150,7 +152,7 @@ The artwork uses symbols from the public-domain
 GNOME Wayland may ask for permission to share the screen; the shortcut uses
 the normal screenshot portal. **Print** still opens GNOME's screenshot tool.
 
-## Lenovo NixOS and account migration
+## Lenovo NixOS
 
 The installed Lenovo hardware scan and boot settings are in `hosts/lenovo/`.
 No files are imported from `/etc/nixos` when building this flake. From a normal
@@ -174,26 +176,10 @@ package temperature. It cannot verify fan rotation because Linux has no
 working RPM reading. `sudo systemctl stop lenovo-cooling.service` restores the
 prior preset until the service is started again or the machine reboots.
 
-This keeps `april` and `/home/april` intact and creates a separate `/home/aprilia`.
-While signed in as `april`, set the new user's password with
-`sudo passwd aprilia`. Sign in as `aprilia` and verify the login before changing
-the fallback account. No existing home directory is moved or copied.
-
-The original checkout may be private to `april`. To apply Home Manager from
-the new login, first build and retain the new user's activation package from
-the checkout as `april`:
-
-```sh
-nix build --max-jobs 1 --cores 1 --print-out-paths \
-  --out-link "$HOME/.local/state/home-manager/aprilia-migration" \
-  .#homeConfigurations.lenovo.activationPackage
-```
-
-In the `aprilia` login, run `/nix/store/…-home-manager-generation/activate`
-using the store path printed above. During migration, the
-`lenovo-april-migration` package is a temporary Home Manager activation for
-the original account and preserves its Firefox profile. Neither activation
-changes the login credentials.
+Lenovo keeps `april` and `/home/april`, including the existing Firefox profile
+and registry. The `lenovo-april-migration` package remains an alias for the
+standard Lenovo Home Manager activation. The `aprilia` account and runner
+workloads belong to the desktop, not the laptop.
 
 ## Desktop NixOS
 

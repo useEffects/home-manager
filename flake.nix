@@ -51,7 +51,7 @@
         homelab-recovery = serverModules.homelab ++ [ ./hosts/homelab/recovery.nix ];
       };
       mkHome =
-        host: user: extraModules:
+        host: user:
         home-manager.lib.homeManagerConfiguration {
           pkgs = nixpkgs.legacyPackages.${system};
           extraSpecialArgs.legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
@@ -60,9 +60,9 @@
             ./home
             (host + "/home.nix")
             { home = user; }
-          ]
-          ++ extraModules;
+          ];
         };
+      homeConfigurations = lib.mapAttrs (_: host: mkHome host (localAccount host)) hosts;
       mkSystemModule =
         user:
         { pkgs, ... }:
@@ -166,11 +166,9 @@
       azureLabSettings = lib.importJSON "${azure-lab-settings}/settings.json";
     in
     {
-      homeConfigurations = lib.mapAttrs (_: host: mkHome host (localAccount host) [ ]) hosts;
+      inherit homeConfigurations;
       packages.${system} = {
-        lenovo-april-migration =
-          (mkHome hosts.lenovo (localAccount hosts.lenovo) [ ./hosts/lenovo/legacy-home.nix ])
-          .activationPackage;
+        lenovo-april-migration = homeConfigurations.lenovo.activationPackage;
         azure-homelab-arm = systemPkgs.writeText "azure-homelab.json" (builtins.toJSON azureArm);
         azure-seed-credentials = systemPkgs.writeShellApplication {
           name = "azure-seed-credentials";
