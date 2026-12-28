@@ -1,0 +1,20 @@
+diff --git a/kdecoration/breezedecoration.cpp b/kdecoration/breezedecoration.cpp
+--- a/kdecoration/breezedecoration.cpp
++++ b/kdecoration/breezedecoration.cpp
+@@ -1557,5 +1557,16 @@
+ void Decoration::calculateIconSizes()
+ {
+     qreal scale = window()->scale();
++    // Keep the compact circles independent of KDecoration's font-based grid unit.
++    if (m_internalSettings->buttonShape() == InternalSettings::EnumButtonShape::ShapeSmallCircle
++        && m_internalSettings->buttonIconStyle() != InternalSettings::EnumButtonIconStyle::StyleSystemIconTheme
++        && m_internalSettings->iconSize() == InternalSettings::EnumIconSize::IconSmallMedium
++        && m_internalSettings->scaleBackgroundPercent() == 100) {
++        m_smallButtonPaddedSize = KDecoration3::snapToPixelGrid(@trafficLightPitch@ * m_x11Scale, scale);
++        m_iconSize = KDecoration3::snapToPixelGrid(@trafficLightDiameter@ * m_x11Scale, scale);
++        m_smallButtonBackgroundSize = m_iconSize;
++        return;
++    }
++
+     qreal baseSize = settings()->gridUnit(); // 10 on Wayland
+     qreal basePaddingSize = m_smallSpacing; // 2 on Wayland

@@ -267,9 +267,10 @@ Status and action glyphs are Google's Material Symbols, listed once in
 [`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
 names that apps ask for. Everything else comes from WhiteSur, with folders tinted
 in the accent. Panel, tray and Overview controls share a 16 px glyph box with the
-traffic-light diameter in Klassy, GTK, Firefox and Kitty. A button's hit area can
-be larger than its glyph. Tray and Overview app artwork stays unmodified in a
-14 px box to balance the inset glyphs; notification artwork (24 px), launcher
+traffic-light diameter in Klassy, GTK, Firefox and Kitty. Klassy centers each dot
+in a 24 px button instead of sizing it from the titlebar font. Tray and Overview
+app artwork stays unmodified in a 14 px box to balance the inset glyphs;
+notification artwork (24 px), launcher
 thumbnails (40 px), the battery's inset charging bolt and the power menu's
 standalone action icons intentionally use their own sizes.
 

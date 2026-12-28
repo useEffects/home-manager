@@ -9,7 +9,7 @@
 let
   design = import ../../appearance/design.nix;
   families = import ../../appearance/font-settings.nix;
-  inherit (import ../../appearance/window-controls.nix) geometry variants;
+  inherit (import ../../appearance/window-controls.nix) variants;
   wallpapers = import ../../wallpapers {
     inherit
       lib
@@ -249,17 +249,15 @@ in
         };
         Windeco = {
           ButtonShape = "ShapeSmallCircle";
-          # Klassy's named Wayland preset draws a 16 px circle in an 18 px button.
-          IconSize =
-            assert geometry.diameter == 16;
-            "IconSmallMedium";
+          # The patched compact preset takes its diameter and pitch from the shared tokens.
+          IconSize = "IconSmallMedium";
           WindowCornerRadius = design.radius.window;
           DrawTitleBarSeparator = false;
           ColorizeWindowOutlineWithButton = false;
         };
         ButtonSizing = {
-          ButtonSpacingLeft = geometry.gap - 2;
-          ButtonSpacingRight = geometry.gap - 2;
+          ButtonSpacingLeft = 0;
+          ButtonSpacingRight = 0;
         };
         ButtonBehaviour = eachState (
           {
