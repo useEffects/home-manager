@@ -9,7 +9,7 @@
 let
   design = import ../../appearance/design.nix;
   families = import ../../appearance/font-settings.nix;
-  inherit (import ../../appearance/window-controls.nix) variants;
+  inherit (import ../../appearance/window-controls.nix) geometry variants;
   wallpapers = import ../../wallpapers {
     inherit
       lib
@@ -319,7 +319,7 @@ in
           LeftPadding = design.space.lg;
           RightPadding = design.space.lg;
         };
-        PlacesPanel.IconSize = design.icon.control;
+        PlacesPanel.IconSize = geometry.diameter;
       };
       # GTK follows the Home Manager theme shared with GNOME; KDE's sync would rewrite
       # its files and dconf. KDE Frameworks 6 still reads this from kded5rc.
