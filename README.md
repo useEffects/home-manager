@@ -103,10 +103,12 @@ close (red) on the right. Window titles use the active palette's foreground. VS 
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
 come from the pinned package. Kitty uses GNOME's appearance for both its
 terminal palette and Wayland frame. Copilot Desktop's launcher loads both GTK 3
-palettes and follows GNOME for its native window chrome; its web content uses
-the app's own theme setting. Reload Kitty's config and restart Copilot Desktop
-once after installing the integration. Files, Console, and GNOME Settings use
-GTK 4. Other GTK 3 apps may still need a restart after switching palettes.
+palettes and follows GNOME for its native window chrome. In Catppuccin Plasma,
+Copilot takes the active Home Manager palette when it opens. Its web content
+uses the app's own theme setting. Reload Kitty's config and restart Copilot
+Desktop once after installing the integration. Files, Console, and GNOME
+Settings use GTK 4. Other GTK 3 apps may still need a restart after switching
+palettes.
 
 `neofetch` opens the shared Fastfetch summary with an aligned layout and a
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
@@ -276,6 +278,8 @@ and the power menu's standalone action icons intentionally use their own sizes.
 
 `nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
 Klassy update rejects it, the system build fails before anything is activated.
+Klassy is the default widget style, but System Settings can override it.
+Qt 5 falls back to Breeze with the same palette.
 
 On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 `LockScreen.qml` fails to load, KDE shows an emergency screen that can't unlock
@@ -283,8 +287,9 @@ On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 to either need a new login.
 
 Run `plasma-catppuccin mocha` or `plasma-catppuccin latte`, or use Dark Style in
-Quick Settings, to change palettes without resetting the layout. Apps that cache
-their palette may need restarting.
+Quick Settings, to change palettes without resetting the layout. Plain GTK 4 apps
+use the active palette by default unless they set their own appearance. Apps
+that cache their palette may need restarting.
 
 Plasma's AC profile turns off the display on lid close without suspending;
 this policy still needs a check on the physical laptop before relying on it

@@ -28,7 +28,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: calendar.currentMonth ? Qt.formatDate(calendar.today, "d MMMM") : Qt.formatDate(calendar.month, "MMMM")
                 color: Design.colors.text
-                font: Design.displayFont
+                font: Design.titleFont
             }
         }
         Repeater {
