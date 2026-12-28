@@ -103,10 +103,12 @@ close (red) on the right. Window titles use the active palette's foreground. VS 
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
 come from the pinned package. Kitty uses GNOME's appearance for both its
 terminal palette and Wayland frame. Copilot Desktop's launcher loads both GTK 3
-palettes and follows GNOME for its native window chrome; its web content uses
-the app's own theme setting. Reload Kitty's config and restart Copilot Desktop
-once after installing the integration. Files, Console, and GNOME Settings use
-GTK 4. Other GTK 3 apps may still need a restart after switching palettes.
+palettes and follows GNOME for its native window chrome. In Catppuccin Plasma,
+Copilot takes the active Home Manager palette when it opens. Its web content
+uses the app's own theme setting. Reload Kitty's config and restart Copilot
+Desktop once after installing the integration. Files, Console, and GNOME
+Settings use GTK 4. Other GTK 3 apps may still need a restart after switching
+palettes.
 
 `neofetch` opens the shared Fastfetch summary with an aligned layout and a
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
