@@ -10,7 +10,6 @@ QuickSettings {
     id: center
     required property var readings
     signal commandRequested(string command)
-    readonly property var sink: Audio.Server.defaultSink
     readonly property bool bluetoothOn: !Bluez.Manager.bluetoothBlocked && (Bluez.Manager.usableAdapter?.powered ?? false)
     readonly property var headset: Bluez.Manager.devices.find(device => device.connected) ?? null
     readonly property bool hasBattery: Number.isFinite(readings.charge)
@@ -73,9 +72,31 @@ QuickSettings {
         }
     ]
 
+    readonly property var sink: Audio.Server.defaultSink?.name === "auto_null" ? null : Audio.Server.defaultSink
+    Audio.PulseObjectFilterModel {
+        id: outputs
+        sourceModel: Audio.SinkModel {}
+        filterOutInactiveDevices: true
+    }
+
+    readonly property var outputPicker: ({
+        key: "output", title: qsTr("Sound Output"), model: outputs,
+        empty: qsTr("No audio outputs available."),
+        entry: row => ({
+            name: row.Description, icon: "audio-speakers-symbolic", current: row.PulseObject.default,
+            detail: row.PulseObject.default ? qsTr("Default") : "",
+            action: qsTr("Set as default output"),
+            run: () => {
+                if (!row.PulseObject.default)
+                    row.PulseObject.default = true;
+            }
+        })
+    })
+
     readonly property var sound: ({
         name: qsTr("Volume"), color: "mauve", available: !!sink, muted: sink?.muted ?? true,
         icon: StatusIcons.volume(sink), to: Audio.PulseAudio.NormalVolume, value: sink?.volume ?? 0,
+        picker: outputPicker,
         set: value => {
             sink.muted = false;
             sink.volume = Math.round(value);

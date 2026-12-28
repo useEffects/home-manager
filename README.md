@@ -228,6 +228,7 @@ panel has workspace pills, vitals, a centered clock, download speed, and a
 spectrum for the default output. The clock opens notifications and the calendar;
 the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
 and status messages use the same thick slider at the bottom of the screen.
+Use the volume chevron to choose the default output.
 
 **Super** opens the app launcher; type to search apps and settings. A short swipe up
 with three or four fingers, **Super+W**, or the top-left corner shows open windows;
