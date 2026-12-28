@@ -83,17 +83,17 @@ activating the NixOS configuration, use
 
 ### Dark Style
 
-Home Manager builds Latte as a native specialisation of the default Mocha
-configuration. On the desktop, NixOS also builds Latte, so GNOME's **Dark Style**
-button activates both prebuilt variants without rebuilding, rebooting, or adding
-a history entry. Mocha stays the boot default. Only `wheel` members can start
-the two fixed system theme services. Install the NixOS generation with
-`nixos-rebuild switch` once before using the desktop system toggle.
+Home Manager and NixOS build Latte as a native specialisation of the default
+Mocha configuration. GNOME's **Dark Style** button activates both prebuilt
+variants without rebuilding, rebooting, or adding a history entry. Only `wheel`
+members can start the two fixed system theme services. Boot the matching NixOS
+generation before using the switcher.
 
-On Lenovo, GNOME and Plasma switch palettes through Home Manager only. Staging
-the Lenovo system with `nixos-rebuild boot` hides generated Latte menu entries
-from older generations without removing the generations or changing normal
-rollback retention.
+Lenovo boots Mocha, including the SDDM login screen. Staging Lenovo with
+`nixos-rebuild boot` hides generated Latte entries for both the new and retained
+generations without changing normal rollback entries. The Latte system remains
+available to the desktop at runtime; changing the palette does not restart SDDM
+or restyle its already running greeter.
 
 Both Shell palettes are available before the selection is applied. The Shell
 theme adapts Catppuccin's split menu buttons to the GNOME 51 layout. GTK 4.20

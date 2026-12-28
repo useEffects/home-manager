@@ -13,8 +13,6 @@ let
       config.boot.loader.efi.efiSysMountPoint;
 in
 {
-  disabledModules = [ ../../nixos/common/theme-switcher.nix ];
-
   imports = [
     ../../nixos/plasma
     ./cooling.nix
@@ -26,7 +24,7 @@ in
   boot.loader = {
     systemd-boot = {
       enable = true;
-      # Retained generations still publish their old specialisations at bootloader install time.
+      # The builder publishes Latte for both the new generation and retained rollbacks.
       extraInstallCommands = ''
         for entry in ${lib.escapeShellArg "${bootMountPoint}/loader/entries"}/nixos-*.conf; do
           name="''${entry##*/}"
@@ -46,6 +44,16 @@ in
     };
     efi.canTouchEfiVariables = true;
   };
+  # Returning to the base palette with `test` must not prune system history.
+  system.activationScripts.pruneGenerations.text = lib.mkMerge [
+    (lib.mkBefore ''
+      if [ "''${NIXOS_ACTION:-}" != test ]; then
+    '')
+    (lib.mkAfter ''
+      fi
+    '')
+  ];
+
   boot.kernelPackages = pkgs.linuxPackages_latest;
   boot.kernelParams = [ "zswap.enabled=0" ];
   networking.hostName = "nixos";
