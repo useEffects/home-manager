@@ -294,7 +294,7 @@ in
       };
       # No tooltips in the bar; every widget there opens on click.
       plasmarc.PlasmaToolTips.Delay = -1;
-      dolphinrc = {
+      dolphinrc = rec {
         General = {
           ShowStatusBar = "Disabled";
           ShowFullPath = false;
@@ -308,6 +308,16 @@ in
         IconsMode = {
           IconSize = design.icon.folder;
           PreviewSize = design.icon.folder;
+          TextWidthIndex = 2;
+        };
+        CompactMode = {
+          IconSize = 22;
+          PreviewSize = 32;
+        };
+        DetailsMode = {
+          inherit (CompactMode) IconSize PreviewSize;
+          LeftPadding = design.space.lg;
+          RightPadding = design.space.lg;
         };
         PlacesPanel.IconSize = design.icon.control;
       };
