@@ -9,7 +9,7 @@ let
   inherit (config.catppuccin) flavor accent sources;
   palette = lib.importJSON "${sources.palette}/palette.json";
   colors = variant: lib.mapAttrs (_: color: color.hex) palette.${variant}.colors;
-  families = import ../../appearance/font-settings.nix;
+  typography = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant palette;
   wallpapers = import ../../wallpapers {
@@ -131,6 +131,33 @@ let
         ''
       ) style.buttons
     );
+
+  gtk3Style =
+    variant:
+    let
+      theme = gtkTheme variant;
+      style = windowStyle variant;
+    in
+    ''
+      @import url("file://${theme.package}/share/themes/${theme.name}/gtk-3.0/gtk.css");
+
+      window.background, window.background:backdrop,
+      headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
+      .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
+        background-color: ${style.frame};
+        background-image: none;
+        border-color: transparent;
+        box-shadow: none;
+        color: ${style.foreground};
+      }
+
+      ${
+        # GtkHeaderBar's internal GtkBox supplies 6 px of spacing in GTK 3.
+        trafficLights (
+          control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
+        ) (windowControls.geometry.pitch - 6) style
+      }
+    '';
 
   gtk4Style =
     scheme: variant:
@@ -291,9 +318,9 @@ in
     enable = true;
     colorScheme = if flavor == "latte" then "light" else "dark";
     font = {
-      name = families.sans;
+      name = typography.sans;
       package = pkgs.inter;
-      size = 11;
+      size = typography.pointSizes.interface;
     };
     theme = gtkTheme flavor;
     gtk2 = {
@@ -307,26 +334,7 @@ in
     gtk3 = {
       extraConfig.gtk-decoration-layout = windowControls.layout;
       # Some bundled apps set GTK_THEME themselves; user CSS still takes precedence.
-      extraCss = ''
-        @import url("file://${config.gtk.theme.package}/share/themes/${config.gtk.theme.name}/gtk-3.0/gtk.css");
-
-        window.background, window.background:backdrop,
-        headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
-        .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
-          background-color: ${(windowStyle flavor).frame};
-          background-image: none;
-          border-color: transparent;
-          box-shadow: none;
-          color: ${(windowStyle flavor).foreground};
-        }
-
-        ${
-          # GtkHeaderBar's internal GtkBox supplies 6 px of spacing in GTK 3.
-          trafficLights (
-            control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
-          ) (windowControls.geometry.pitch - 6) (windowStyle flavor)
-        }
-      '';
+      extraCss = gtk3Style flavor;
     };
     gtk4 = {
       theme = null;
@@ -351,15 +359,23 @@ in
     };
   };
   xdg.dataFile = {
+    "${panelThemeDir}/app-tray.js".source = ./panel-theme/app-tray.js;
     "${panelThemeDir}/audio-spectrum.js".source = ./panel-theme/audio-spectrum.js;
     "${panelThemeDir}/extension.js".source = ./panel-theme/extension.js;
     "${panelThemeDir}/lock-wallpaper.js".source = ./panel-theme/lock-wallpaper.js;
     "${panelThemeDir}/metadata.json".source = ./panel-theme/metadata.json;
+    "${panelThemeDir}/notifications.js".source = ./panel-theme/notifications.js;
     "${panelThemeDir}/music-wave.js".source = pkgs.replaceVars ./panel-theme/music-wave.js {
       parec = lib.getExe' pkgs.pulseaudio "parec";
       DEFAULT_MONITOR = null;
     };
   }
+  // lib.mapAttrs' (
+    scheme: variant:
+    lib.nameValuePair "catppuccin/gtk-3.0/${scheme}.css" {
+      source = pkgs.writeText "catppuccin-gtk3-${variant}.css" (gtk3Style variant);
+    }
+  ) windowControls.variants
   // lib.mapAttrs' (
     scheme: variant:
     lib.nameValuePair "${panelThemeDir}/stylesheet-${scheme}.css" {

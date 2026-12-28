@@ -1,0 +1,172 @@
+--- a/plugins/power/gsd-power-manager.c
++++ b/plugins/power/gsd-power-manager.c
+@@ -149,6 +149,8 @@
+
+         /* State */
+         gboolean                 lid_is_closed;
++        gboolean                 ac_lid_blanked;
++        guint                    ac_lid_idle_cookie;
+         gboolean                 session_is_active;
+         gboolean                 screen_blanked;
+         gboolean                 light_claimed;
+@@ -235,6 +237,7 @@
+
+ static void      engine_device_warning_changed_cb (UpDevice *device, GParamSpec *pspec, GsdPowerManager *manager);
+ static void      do_power_action_type (GsdPowerManager *manager, GsdPowerActionType action_type);
++static void      idle_configure (GsdPowerManager *manager);
+ static void      uninhibit_lid_switch (GsdPowerManager *manager);
+ static void      set_temporary_unidle_on_ac (GsdPowerManager *manager, gboolean enable);
+ static void      inhibit_suspend (GsdPowerManager *manager);
+@@ -1418,6 +1421,9 @@
+ static void
+ enable_monitors (GsdPowerManager *manager)
+ {
++        if (manager->ac_lid_blanked)
++                return;
++
+         set_power_saving_mode (manager, GSD_POWER_SAVE_MODE_ON);
+         manager->screen_blanked = FALSE;
+         iio_proxy_maybe_claim_light (manager);
+@@ -1435,6 +1441,51 @@
+         g_debug ("TESTSUITE: Blanked screen");
+ }
+
++static gboolean
++lid_closed_on_ac (GsdPowerManager *manager)
++{
++        /* Mutter resets its idle timer on UPower's lid-open event, which can
++         * arrive after logind's. Wait for both before allowing the idle lock.
++         */
++        return manager->session_is_active &&
++               !g_getenv ("RUNNING_UNDER_GDM") &&
++               !up_client_get_on_battery (manager->up_client) &&
++               (manager->lid_is_closed ||
++                up_client_get_lid_is_closed (manager->up_client));
++}
++
++static void
++sync_ac_lid_policy (GsdPowerManager *manager, gboolean keep_awake)
++{
++        g_autoptr(GError) error = NULL;
++        gboolean blank = keep_awake && !external_monitor_is_connected ();
++
++        if (keep_awake && manager->ac_lid_idle_cookie == 0) {
++                if (!gsd_session_manager_call_inhibit_sync (manager->session,
++                                                            GSD_POWER_DBUS_NAME, 0,
++                                                            "Laptop lid closed on external power",
++                                                            GSM_INHIBITOR_FLAG_IDLE,
++                                                            &manager->ac_lid_idle_cookie,
++                                                            manager->cancellable, &error))
++                        g_warning ("Could not inhibit idle with the lid closed: %s", error->message);
++        } else if (!keep_awake && manager->ac_lid_idle_cookie != 0) {
++                if (gsd_session_manager_call_uninhibit_sync (manager->session,
++                                                              manager->ac_lid_idle_cookie,
++                                                              manager->cancellable, &error))
++                        manager->ac_lid_idle_cookie = 0;
++                else
++                        g_warning ("Could not release the lid idle inhibitor: %s", error->message);
++        }
++
++        if (blank != manager->ac_lid_blanked) {
++                manager->ac_lid_blanked = blank;
++                if (blank)
++                        disable_monitors (manager);
++                else if (manager->session_is_active)
++                        enable_monitors (manager);
++        }
++}
++
+ static void
+ do_power_action_type (GsdPowerManager *manager,
+                       GsdPowerActionType action_type)
+@@ -1672,7 +1723,7 @@
+                          CA_PROP_EVENT_DESCRIPTION, _("Lid has been closed"),
+                          NULL);
+
+-        if (suspend_on_lid_close (manager)) {
++        if (!lid_closed_on_ac (manager) && suspend_on_lid_close (manager)) {
+                 gboolean is_inhibited;
+
+                 idle_is_session_inhibited (manager,
+@@ -1712,6 +1763,8 @@
+                 do_lid_closed_action (manager);
+         else
+                 do_lid_open_action (manager);
++
++        idle_configure (manager);
+ }
+
+ static const gchar *
+@@ -2033,6 +2086,7 @@
+ idle_configure (GsdPowerManager *manager)
+ {
+         gboolean is_idle_inhibited;
++        gboolean keep_awake;
+         GsdPowerActionType action_type;
+         guint timeout_sleep;
+         guint timeout_dim;
+@@ -2045,6 +2099,9 @@
+                 return;
+         }
+
++        keep_awake = lid_closed_on_ac (manager);
++        sync_ac_lid_policy (manager, keep_awake);
++
+         /* set up blank callback only when the screensaver is on,
+          * as it's what will drive the blank */
+         clear_idle_watch (manager->idle_monitor,
+@@ -2062,9 +2119,11 @@
+         }
+
+         /* are we inhibited from going idle */
+-        if (!manager->session_is_active ||
++        if (keep_awake || !manager->session_is_active ||
+             (is_idle_inhibited && !manager->screensaver_active)) {
+-                if (is_idle_inhibited && !manager->screensaver_active)
++                if (keep_awake)
++                        g_debug ("Lid closed on external power, keeping the session awake");
++                else if (is_idle_inhibited && !manager->screensaver_active)
+                         g_debug ("inhibited and screensaver not active, so using normal state");
+                 else
+                         g_debug ("inactive, so using normal state");
+@@ -2333,6 +2392,14 @@
+ }
+
+ static void
++up_client_lid_changed_cb (UpClient *client,
++                         GParamSpec *pspec,
++                         GsdPowerManager *manager)
++{
++        idle_configure (manager);
++}
++
++static void
+ up_client_on_battery_cb (UpClient *client,
+                          GParamSpec *pspec,
+                          GsdPowerManager *manager)
+@@ -2758,6 +2825,7 @@
+                 g_variant_unref (v);
+
+                 sync_lid_inhibitor (manager);
++                idle_configure (manager);
+         }
+
+         v = g_variant_lookup_value (changed, "InhibitedActions", G_VARIANT_TYPE_UINT32);
+@@ -2928,6 +2996,8 @@
+         g_debug ("Screen configuration changed");
+
+         sync_lid_inhibitor (manager);
++        if (manager->lid_is_closed)
++                idle_configure (manager);
+ }
+
+ static void
+@@ -3217,6 +3287,8 @@
+                           G_CALLBACK (engine_device_removed_cb), manager);
+         g_signal_connect (manager->up_client, "notify::on-battery",
+                           G_CALLBACK (up_client_on_battery_cb), manager);
++        g_signal_connect (manager->up_client, "notify::lid-is-closed",
++                          G_CALLBACK (up_client_lid_changed_cb), manager);
+
+         /* connect to power-profiles-daemon */
+         g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,

@@ -8,7 +8,7 @@
 let
   families = import ../../../appearance/font-settings.nix;
   windowControls = import ../../../appearance/window-controls.nix;
-  inherit (config.catppuccin) flavor sources;
+  inherit (config.catppuccin) sources;
   windowStyle = windowControls.forVariant (lib.importJSON "${sources.palette}/palette.json");
 in
 {
@@ -40,7 +40,8 @@ in
       tab_bar_style = "powerline";
       tab_powerline_style = "slanted";
       tab_title_template = "{title}{' :{}:'.format(num_windows) if num_windows > 1 else ''}";
-      wayland_titlebar_color = (windowStyle flavor).frame;
+      # The patched renderer maps both system appearances to the shared frame colors.
+      wayland_titlebar_color = "system";
     };
     extraConfig = "geninclude ${./window-size.py}";
   };

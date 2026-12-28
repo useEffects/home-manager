@@ -16,7 +16,7 @@ function frame(tones, gain = 16000) {
 }
 
 test('equal-volume tones light different bars even with opposite stereo phases', () => {
-    for (const [band, hertz] of [125, 312.5, 875, 2500, 5000].entries()) {
+    for (const [band, hertz] of [125, 218.75, 468.75, 937.5, 1875, 3750, 6562.5].entries()) {
         const spectrum = new AudioSpectrum();
         assert.equal(spectrum.push(frame([hertz])), true);
         for (const [index, level] of spectrum.levels.entries()) {
@@ -32,10 +32,10 @@ test('separate tones stay visible together, and silence clears the bars', () => 
     const spectrum = new AudioSpectrum();
     const silence = frame([]);
     assert.equal(spectrum.push(silence), false);
-    spectrum.push(frame([125, 5000], 3500));
+    spectrum.push(frame([125, 6562.5], 3500));
     const quiet = spectrum.levels.at(0);
     assert.ok(quiet > 0);
-    spectrum.push(frame([125, 5000], 12000));
+    spectrum.push(frame([125, 6562.5], 12000));
     assert.ok(spectrum.levels.at(0) > quiet);
     assert.ok(spectrum.levels.at(-1) > quiet);
     assert.equal(spectrum.levels.at(2), 0);
@@ -44,6 +44,22 @@ test('separate tones stay visible together, and silence clears the bars', () => 
         spectrum.push(silence);
     assert.ok(spectrum.levels.every(level => level === 0));
     assert.equal(spectrum.push(silence), false);
+});
+
+test('quiet beats rise above a sustained mix, then settle instead of staying pegged', () => {
+    const spectrum = new AudioSpectrum();
+    const backing = frame([125, 937.5, 3750], 480);
+    for (let i = 0; i < 48; i++)
+        spectrum.push(backing);
+    const [bass, , , mids] = spectrum.levels;
+    assert.ok(bass > 0 && bass === mids, `Quiet backing: ${spectrum.levels}`);
+
+    spectrum.push(frame([125], 2800));
+    assert.ok(spectrum.levels[0] >= bass + 0.2, `Quiet kick: ${spectrum.levels}`);
+    assert.ok(spectrum.levels[0] >= spectrum.levels[3] + 0.2);
+    for (let i = 0; i < 12; i++)
+        spectrum.push(backing);
+    assert.ok(Math.abs(spectrum.levels[0] - bass) < 0.15, `Settled mix: ${spectrum.levels}`);
 });
 
 test('partial stereo samples yield the same bars as a complete stream frame', () => {

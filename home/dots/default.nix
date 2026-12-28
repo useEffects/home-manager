@@ -10,5 +10,7 @@
     ./starship
     ./kitty
     ./fastfetch
+    ./htop
+    ./vim
   ];
 }

@@ -21,7 +21,11 @@ let
     "${toString threshold} ${channels} sensor:${cpuTemperature}";
 in
 {
-  imports = [ ./legacy-home.nix ];
+  imports = [
+    ./albion-online.nix
+    ./legacy-home.nix
+    ./plasma.nix
+  ];
 
   dconf.settings."org/gnome/shell/extensions/vitals" = {
     hot-sensors = lib.mkBefore [ cpuTemperature ];

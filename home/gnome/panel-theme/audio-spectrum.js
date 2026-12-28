@@ -3,10 +3,11 @@ export const CHANNELS = 2;
 const FRAME_SIZE = 512;
 export const FRAME_BYTES = FRAME_SIZE * CHANNELS * 2;
 
-const FLOOR_DB = -42;
-const RELEASE_DECAY = 0.7;
-const bandEdges = [50, 180, 520, 1500, 3500, SAMPLE_RATE / 2]
+const FLOOR_DB = -60;
+const RELEASE_DECAY = 0.63;
+const bandEdges = [50, 160, 315, 630, 1260, 2520, 5040, SAMPLE_RATE / 2]
     .map(hertz => Math.ceil(hertz * FRAME_SIZE / SAMPLE_RATE));
+const unit = value => Math.max(0, Math.min(1, value));
 const windowWeights = Float32Array.from({length: FRAME_SIZE},
     (_, i) => (1 - Math.cos(2 * Math.PI * i / FRAME_SIZE)) / 2);
 const cosine = Float32Array.from({length: FRAME_SIZE / 2},
@@ -41,6 +42,8 @@ export class AudioSpectrum {
     levels = Array(bandEdges.length - 1).fill(0);
     #real = new Float32Array(FRAME_SIZE);
     #imaginary = new Float32Array(FRAME_SIZE);
+    #decibels = new Float32Array(bandEdges.length - 1);
+    #baseline = new Float32Array(bandEdges.length - 1).fill(FLOOR_DB);
     #peaks = new Float32Array(bandEdges.length - 1);
     #index = 0;
     #channel = 0;
@@ -79,7 +82,7 @@ export class AudioSpectrum {
         const imaginary = this.#imaginary;
         transform(real, imaginary);
 
-        let changed = false;
+        let loudest = FLOOR_DB;
         for (let band = 0; band < this.levels.length; band++) {
             let power = 0;
             for (let bin = bandEdges[band]; bin < bandEdges[band + 1]; bin++) {
@@ -90,8 +93,21 @@ export class AudioSpectrum {
             }
             // Correct for the Hann window's mean squared weight and average the two channels.
             const rms = Math.sqrt(power / (2 * 3 / 8)) / FRAME_SIZE;
-            const intensity = Math.max(0, Math.min(1, (20 * Math.log10(rms) - FLOOR_DB) / -FLOOR_DB));
-            const peak = Math.max(intensity ** 2, this.#peaks[band] * RELEASE_DECAY);
+            const db = Math.max(FLOOR_DB, 20 * Math.log10(rms));
+            this.#decibels[band] = db;
+            loudest = Math.max(loudest, db);
+        }
+
+        let changed = false;
+        for (let band = 0; band < this.levels.length; band++) {
+            const db = this.#decibels[band];
+            const signal = unit((db - FLOOR_DB) / 46);
+            const shape = unit(1 + (db - loudest) / 32);
+            // Leave vertical room for attacks above each band's slower background level.
+            const attack = unit((db - this.#baseline[band]) / 12);
+            this.#baseline[band] += (db - this.#baseline[band]) * 0.14;
+            const target = signal * unit(0.12 + 0.43 * shape + 0.55 * attack);
+            const peak = Math.max(target, this.#peaks[band] * RELEASE_DECAY);
             this.#peaks[band] = peak;
             const level = Math.round(peak * 10) / 10;
             changed ||= this.levels[band] !== level;

@@ -54,7 +54,10 @@
         host: user:
         home-manager.lib.homeManagerConfiguration {
           pkgs = nixpkgs.legacyPackages.${system};
-          extraSpecialArgs.legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
+          extraSpecialArgs = {
+            legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
+            plasmaPkgs = nixpkgs-system.legacyPackages.${system};
+          };
           modules = [
             catppuccin.homeModules.catppuccin
             ./home
