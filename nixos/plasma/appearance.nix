@@ -301,12 +301,15 @@ in
           ShowFullPathInTitlebar = false;
         };
         MainWindow.MenuBar = "Disabled";
-        "MainWindow][Toolbar mainToolBar".ToolButtonStyle = "IconOnly";
+        "MainWindow][Toolbar mainToolBar" = {
+          ToolButtonStyle = "IconOnly";
+          IconSize = 22;
+        };
         IconsMode = {
           IconSize = design.icon.folder;
           PreviewSize = design.icon.folder;
         };
-        PlacesPanel.IconSize = 22;
+        PlacesPanel.IconSize = design.icon.control;
       };
       # GTK follows the Home Manager theme shared with GNOME; KDE's sync would rewrite
       # its files and dconf. KDE Frameworks 6 still reads this from kded5rc.
