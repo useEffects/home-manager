@@ -13,6 +13,13 @@ NixOS settings:
 | `homelab` | `may` | Azure VM |
 | [`homelab-identity`](hosts/homelab-identity/) | `may` | Separate Azure identity and password vault VM |
 
+`flake.nix` pins inputs and assembles the public outputs.
+[`hosts/workstations.nix`](hosts/workstations.nix) composes Home Manager and
+NixOS from the workstation entry points. [`hosts/legacy-homelab.nix`](hosts/legacy-homelab.nix)
+composes the original VM configurations. The [homelab topology](nixos/homelab-topology/default.nix)
+uses one role inventory for the Juniper, Mayzee, and Aprilia modules, Azure
+configurations, and seed images.
+
 `home/` owns the shared applications, desktop, GNOME metrics, and Copilot
 configuration. `nixos/common/` supplies the shared GNOME and system browser
 settings; Lenovo uses SDDM instead of GDM. `appearance/` shares Catppuccin and
