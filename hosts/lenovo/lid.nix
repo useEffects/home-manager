@@ -12,6 +12,16 @@ in
     config.environment.etc."systemd/logind.conf".source
   ];
 
+  environment.etc."xdg/powerdevilrc".text = ''
+    [AC][SuspendAndShutdown]
+    # Turn off the display, not the running session.
+    LidAction=64
+    InhibitLidActionWhenExternalMonitorPresent=true
+    AutoSuspendAction=0
+    [AC][Display]
+    LockBeforeTurnOffDisplay=false
+  '';
+
   systemd.user.services."org.gnome.SettingsDaemon.Power" = {
     overrideStrategy = "asDropin";
     serviceConfig.ExecStart = [

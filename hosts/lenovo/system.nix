@@ -14,7 +14,7 @@ let
 in
 {
   imports = [
-    ../../nixos/plasma
+    ../../desktop/nixos.nix
     ./cooling.nix
     ./hardware-configuration.nix
     ./lid.nix

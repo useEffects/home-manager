@@ -6,9 +6,9 @@
 }:
 
 let
-  inherit (import ../../appearance/window-controls.nix) variants;
+  inherit (import ../appearance/window-controls.nix) variants;
   palette = lib.importJSON "${config.catppuccin.sources.palette}/palette.json";
-  wallpapers = import ../../wallpapers {
+  wallpapers = import ../wallpapers {
     inherit
       lib
       pkgs

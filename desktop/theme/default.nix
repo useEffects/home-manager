@@ -112,7 +112,7 @@ let
       )
     } "$package/metadata.json"
     install -Dm644 ${
-      pkgs.replaceVars ./layout.js {
+      pkgs.replaceVars ../layout.js {
         wallpaper = "${wallpapers.desktop}/${variant}.png";
         height = toString design.panel.height;
       }
@@ -240,7 +240,7 @@ in
           blurEnabled = false;
           catppuccin-focus-outlineEnabled = true;
           contrastEnabled = false;
-          # Replaced by ./overview.
+          # Replaced by the custom Overview effect.
           overviewEnabled = false;
           # The glow that grows while the pointer nears a hot corner.
           screenedgeEnabled = false;

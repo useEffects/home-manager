@@ -264,7 +264,11 @@ press **Ctrl+Alt+F2** to go back.
 The first login sets 110% display scale and natural touchpad scrolling. Change
 either in System Settings; later builds leave your choice alone.
 
-### Design
+### Desktop architecture
+
+`desktop/nixos.nix` and `desktop/home.nix` are the system and user entry points.
+Lenovo's display scaling, lid policy and boot settings remain in `hosts/lenovo/`.
+The shared palettes, fonts and window-control tokens remain under `appearance/`.
 
 [`appearance/design.nix`](appearance/design.nix) holds shared sizes: text, spacing,
 corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
@@ -279,13 +283,14 @@ titlebar. Inactive, maximized and fullscreen windows have no outline.
 
 | Directory | What it draws |
 | --- | --- |
-| `nixos/plasma/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
-| `nixos/plasma/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
-| `nixos/plasma/focus-outline/` | Focused app window hairline (KWin scene item) |
-| `nixos/plasma/session/` | Lock screen and power menu |
+| `desktop/extensions/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
+| `desktop/extensions/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
+| `desktop/extensions/focus-outline/` | Focused app window hairline (KWin scene item) |
+| `desktop/session/` | Lock screen and power menu |
+| `desktop/theme/` | Plasma surfaces, color schemes, icons, and Qt and Dolphin style patches |
 
 Status and action glyphs are Google's Material Symbols, listed once in
-[`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
+[`desktop/theme/icons.json`](desktop/theme/icons.json) against the standard icon
 names that apps ask for. Everything else comes from WhiteSur, with folders tinted
 in the accent. Panel, tray and Overview controls share a 16 px glyph box with the
 traffic-light diameter in Klassy, GTK, Firefox and Kitty. Klassy centers each dot
@@ -295,7 +300,7 @@ artwork stays unmodified in a 14 px box to balance the inset glyphs; notificatio
 artwork (24 px), launcher thumbnails (40 px), the battery's inset charging bolt
 and the power menu's standalone action icons intentionally use their own sizes.
 
-`nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
+`desktop/theme/klassy-flat.patch` removes Klassy's outlines and shadows. If a
 Klassy update rejects it, the system build fails before anything is activated.
 Klassy is the default widget style, but System Settings can override it.
 Qt 5 falls back to Breeze with the same palette.

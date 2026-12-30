@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import {cpuTicks, cpuUsage, memoryUsage} from './panel/metrics.mjs';
+import {cpuTicks, cpuUsage, memoryUsage} from './extensions/panel/metrics.mjs';
 
 test('CPU usage measures busy ticks since the last sample and excludes counted guest time', () => {
     const before = cpuTicks('cpu  100 20 30 400 20 5 5 0 2 3');

@@ -13,8 +13,8 @@ let
     substitute ${./readings.mjs} "$out/lib/readings.mjs" \
       --replace-fail '@pactl@' '${lib.getExe' pulse "pactl"}' \
       --replace-fail '@parec@' '${lib.getExe' pulse "parec"}'
-    cp ${../../..}/home/gnome/panel-theme/audio-spectrum.js "$out/lib/audio-spectrum.js"
-    cp ${../../..}/home/gnome/download-meter/rate.js "$out/lib/download-rate.js"
+    cp ${../../../home/gnome/panel-theme/audio-spectrum.js} "$out/lib/audio-spectrum.js"
+    cp ${../../../home/gnome/download-meter/rate.js} "$out/lib/download-rate.js"
     cp ${./metrics.mjs} "$out/lib/metrics.mjs"
     makeWrapper ${lib.getExe pkgs.gjs} "$out/bin/plasma-status-readings" \
       --add-flags "-m $out/lib/readings.mjs" --set LC_ALL C \
@@ -74,9 +74,9 @@ pkgs.stdenv.mkDerivation {
     # only those two, and Plasma falls back to its own for the rest.
     shell="$out/share/plasma/shells/org.useeffects.catppuccin.desktop"
     mkdir -p "$shell/contents/"{lockscreen,logout}
-    cp ${../session}/shell.json "$shell/metadata.json"
-    cp ${../session}/Logout.qml "$src/"{Design,FlatButton,PanelIcon}.qml "$shell/contents/logout/"
-    cp ${../session}/{LockScreen,LockExtras,Unlock}.qml \
+    cp ${../../session}/shell.json "$shell/metadata.json"
+    cp ${../../session}/Logout.qml "$src/"{Design,FlatButton,PanelIcon}.qml "$shell/contents/logout/"
+    cp ${../../session}/{LockScreen,LockExtras,Unlock}.qml \
       "$src/"{Battery,Design,FlatButton,Level,MediaRow,NowPlaying,OsdItem,PanelIcon,RoundButton,StatusIcons}.qml \
       "$shell/contents/lockscreen/"
     for part in lockscreen logout; do
@@ -88,7 +88,7 @@ pkgs.stdenv.mkDerivation {
     for name in startAuthenticating stopAuthenticating respond promptForSecretChanged \
       loginFailedDelayStarted failed succeeded; do
       strings ${k.kscreenlocker}/libexec/.kscreenlocker_greet-wrapped | grep -qx "$name" ||
-        { echo "KDE's lock screen no longer has $name; update nixos/plasma/session/Unlock.qml"; exit 1; }
+        { echo "KDE's lock screen no longer has $name; update desktop/session/Unlock.qml"; exit 1; }
     done
 
     # Plasma finds its overlay by module name, so a module of that name replaces it.
