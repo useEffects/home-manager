@@ -176,6 +176,9 @@ ColumnLayout {
                     spacing: Design.radius.bar
 
                     Level {
+                        id: slider
+                        readonly property QtObject output: levelRow.control.output ?? null
+                        property bool outputChangedDuringPress: false
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         label: levelRow.control.name
@@ -186,8 +189,18 @@ ColumnLayout {
                         enabled: levelRow.control.available ?? true
                         from: levelRow.control.from ?? 0
                         to: levelRow.control.to
-                        value: levelRow.control.value
-                        onMoved: levelRow.control.set(value)
+                        // Don't snap a grabbed volume slider to a previous server reply.
+                        Binding on value {
+                            when: !slider.pressed || (!slider.output && !slider.outputChangedDuringPress)
+                            value: levelRow.control.value
+                            restoreMode: Binding.RestoreNone
+                        }
+                        onOutputChanged: if (pressed) outputChangedDuringPress = true
+                        onPressedChanged: if (pressed) outputChangedDuringPress = false
+                        onMoved: {
+                            if (!pressed || !outputChangedDuringPress)
+                                levelRow.control.set(value);
+                        }
                         tap: levelRow.control.tap ?? null
                     }
                     PickerButton {

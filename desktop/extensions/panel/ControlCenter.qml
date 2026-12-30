@@ -225,12 +225,15 @@ QuickSettings {
     readonly property var sound: ({
         name: qsTr("Volume"), color: "mauve", available: !!sink, muted: sink?.muted ?? true,
         icon: StatusIcons.volume(sink), to: Audio.PulseAudio.NormalVolume, value: sink?.volume ?? 0,
-        picker: outputPicker,
+        picker: outputPicker, output: sink,
         set: value => {
-            sink.muted = false;
-            sink.volume = Math.round(value);
+            if (sink)
+                Audio.GlobalService.setOutputVolume(sink.name, sink.index, Math.round(value));
         },
-        tap: () => sink.muted = !sink.muted
+        tap: () => {
+            if (sink)
+                sink.muted = !sink.muted;
+        }
     })
     // One bar per display that reports a backlight, then the keyboard's.
     levels: [sound, ...displays.entries, ...(keyboard.isBrightnessAvailable ? [{

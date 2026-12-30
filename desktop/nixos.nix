@@ -44,6 +44,15 @@ let
 in
 {
   services.desktopManager.plasma6.enable = true;
+  nixpkgs.overlays = [
+    (_: prev: {
+      kdePackages = prev.kdePackages.overrideScope (
+        _: kde: {
+          plasma-pa = import ./extensions/audio/plasma-pa.nix { inherit (kde) plasma-pa; };
+        }
+      );
+    })
+  ];
   services.displayManager = {
     gdm.enable = lib.mkForce false;
     sddm = {

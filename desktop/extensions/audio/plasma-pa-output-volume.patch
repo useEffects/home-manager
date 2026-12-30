@@ -1,0 +1,342 @@
+diff --git a/src/kded/audioshortcutsservice.cpp b/src/kded/audioshortcutsservice.cpp
+--- a/src/kded/audioshortcutsservice.cpp
++++ b/src/kded/audioshortcutsservice.cpp
+@@ -7,9 +7,13 @@
+
+ #include "audioicon.h"
+
++#include <cmath>
++#include <utility>
++
+ #include <QAction>
+ #include <QDBusConnection>
+ #include <QDBusMessage>
++#include <QDebug>
+ #include <QGuiApplication>
+ #include <QStringBuilder>
+
+@@ -55,8 +59,14 @@
+
+     connect(PulseAudioQt::Context::instance()->server(), &PulseAudioQt::Server::defaultSinkChanged, this, &AudioShortcutsService::handleDefaultSinkChange);
+     connect(PulseAudioQt::Context::instance(), &PulseAudioQt::Context::stateChanged, this, &AudioShortcutsService::contextConnectedChanged);
++    connect(this, &AudioShortcutsService::contextConnectedChanged, this, [this]() {
++        if (!contextConnected()) {
++            cancelOutputVolume();
++        }
++    });
+     connect(PulseAudioQt::Context::instance(), &PulseAudioQt::Context::autoConnectingChanged, this, &AudioShortcutsService::contextAutoConnectingChanged);
+-    connect(&m_preferredDevice, &PreferredDevice::sinkChanged, this, [this]() {
++    const auto watchPreferredSink = [this]() {
++        cancelOutputVolume();
+         // Only follow the volume of the current preferred sink, not of every sink that was preferred before
+         disconnect(m_preferredSinkVolumeConnection);
+         auto sink = m_preferredDevice.sink();
+@@ -66,7 +76,9 @@
+         m_preferredSinkVolumeConnection = connect(sink, &PulseAudioQt::Sink::volumeChanged, this, [this, sink]() {
+             showVolume(volumePercent(sink->volume()));
+         });
+-    });
++    };
++    connect(&m_preferredDevice, &PreferredDevice::sinkChanged, this, watchPreferredSink);
++    watchPreferredSink();
+
+     // For global mute, we need to track sinks/sources and changes to them
+     connect(m_sinkModel, &PulseAudioQt::SinkModel::rowsInserted, this, &AudioShortcutsService::handleNewSink);
+@@ -82,13 +94,7 @@
+     volumeUpAction->setText(i18n("Increase Volume"));
+     volumeUpAction->setShortcut(Qt::Key_VolumeUp);
+     connect(volumeUpAction, &QAction::triggered, this, [this]() {
+-        auto sink = m_preferredDevice.sink();
+-        if (!sink) {
+-            return;
+-        }
+-        int percent = changeVolumePercent(sink, m_globalConfig->volumeStep());
+-        showVolume(percent);
+-        playFeedback(-1);
++        queueOutputVolume({m_globalConfig->volumeStep(), true});
+     });
+
+     QAction *volumeDownAction = new QAction(this);
+@@ -97,13 +103,7 @@
+     volumeDownAction->setText(i18n("Decrease Volume"));
+     volumeDownAction->setShortcut(Qt::Key_VolumeDown);
+     connect(volumeDownAction, &QAction::triggered, this, [this]() {
+-        auto sink = m_preferredDevice.sink();
+-        if (!sink) {
+-            return;
+-        }
+-        int percent = changeVolumePercent(sink, -m_globalConfig->volumeStep());
+-        showVolume(percent);
+-        playFeedback(-1);
++        queueOutputVolume({-m_globalConfig->volumeStep(), true});
+     });
+
+     QAction *volumeUpSmallAction = new QAction(this);
+@@ -112,13 +112,7 @@
+     volumeUpSmallAction->setText(i18n("Increase Volume by 1%"));
+     volumeUpSmallAction->setShortcut(Qt::ShiftModifier | Qt::Key_VolumeUp);
+     connect(volumeUpSmallAction, &QAction::triggered, this, [this]() {
+-        auto sink = m_preferredDevice.sink();
+-        if (!sink) {
+-            return;
+-        }
+-        int percent = changeVolumePercent(sink, 1);
+-        showVolume(percent);
+-        playFeedback(-1);
++        queueOutputVolume({1, true});
+     });
+
+     QAction *volumeDownSmallAction = new QAction(this);
+@@ -127,13 +121,7 @@
+     volumeDownSmallAction->setText(i18n("Decrease Volume by 1%"));
+     volumeDownSmallAction->setShortcut(Qt::ShiftModifier | Qt::Key_VolumeDown);
+     connect(volumeDownSmallAction, &QAction::triggered, this, [this]() {
+-        auto sink = m_preferredDevice.sink();
+-        if (!sink) {
+-            return;
+-        }
+-        int percent = changeVolumePercent(sink, -1);
+-        showVolume(percent);
+-        playFeedback(-1);
++        queueOutputVolume({-1, true});
+     });
+
+     QAction *volumeUpMicAction = new QAction(this);
+@@ -246,6 +234,130 @@
+     return newPercent;
+ }
+
++void AudioShortcutsService::setOutputVolume(const QString &name, uint index, int volume)
++{
++    const auto *sink = m_preferredDevice.sink();
++    if (sink && sink->index() == index && sink->name() == name) {
++        queueOutputVolume({volume, false});
++    }
++}
++
++void AudioShortcutsService::queueOutputVolume(OutputChange change)
++{
++    const auto *sink = m_preferredDevice.sink();
++    if (!sink || sink->name() == DUMMY_OUTPUT_NAME) {
++        return;
++    }
++    m_outputChanges.append(change);
++    readOutputVolume();
++}
++
++void AudioShortcutsService::cancelOutputVolume()
++{
++    m_outputChanges.clear();
++    m_outputOperation.reset();
++}
++
++void AudioShortcutsService::readOutputVolume()
++{
++    if (m_outputOperation || m_outputChanges.isEmpty()) {
++        return;
++    }
++    auto *context = PulseAudioQt::Context::instance()->context();
++    const auto *sink = m_preferredDevice.sink();
++    if (!sink || !context || pa_context_get_state(context) != PA_CONTEXT_READY) {
++        cancelOutputVolume();
++        return;
++    }
++
++    // Read after the previous write has completed, rather than stepping from the subscription cache.
++    m_outputOperation.reset(pa_context_get_sink_info_by_index(
++        context, sink->index(),
++        [](pa_context *context, const pa_sink_info *info, int, void *data) {
++            auto *self = static_cast<AudioShortcutsService *>(data);
++            self->m_outputOperation.reset();
++            if (!info) {
++                qWarning() << "Could not read the output volume:" << pa_strerror(pa_context_errno(context));
++                self->cancelOutputVolume();
++                return;
++            }
++            self->writeOutputVolume(context, *info);
++        },
++        this));
++    if (!m_outputOperation) {
++        qWarning() << "Could not request the output volume:" << pa_strerror(pa_context_errno(context));
++        cancelOutputVolume();
++    }
++}
++
++void AudioShortcutsService::writeOutputVolume(pa_context *context, const pa_sink_info &info)
++{
++    const auto *sink = m_preferredDevice.sink();
++    if (!sink || sink->index() != info.index) {
++        cancelOutputVolume();
++        return;
++    }
++
++    const qint64 current = pa_cvolume_max(&info.volume);
++    const qint64 normal = PulseAudioQt::normalVolume();
++    const qint64 maximum = m_globalConfig->raiseMaximumVolume() ? normal * 3 / 2 : normal;
++    qint64 target = current;
++    bool feedback = false;
++    for (const auto &change : std::as_const(m_outputChanges)) {
++        if (change.relative) {
++            target = qBound<qint64>(0, std::llround(normal * ((volumePercent(target) + qint64(change.value)) / 100.0)), maximum);
++            feedback = true;
++        } else {
++            target = qBound<qint64>(0, qint64(change.value), normal);
++        }
++    }
++    m_outputChanges.clear();
++
++    const auto complete = [](pa_context *context, int success, void *data) {
++        auto *self = static_cast<AudioShortcutsService *>(data);
++        self->m_outputOperation.reset();
++        if (!success) {
++            qWarning() << "Could not set the output volume:" << pa_strerror(pa_context_errno(context));
++        }
++        self->readOutputVolume();
++    };
++
++    const bool mute = target == 0;
++    if (mute != bool(info.mute)) {
++        const auto muteComplete = [](pa_context *context, int success, void *) {
++            if (!success) {
++                qWarning() << "Could not set the output mute state:" << pa_strerror(pa_context_errno(context));
++            }
++        };
++        auto *operation = pa_context_set_sink_mute_by_index(context,
++                                                            info.index,
++                                                            mute,
++                                                            target == current ? +complete : +muteComplete,
++                                                            target == current ? this : nullptr);
++        if (!operation) {
++            qWarning() << "Could not set the output mute state:" << pa_strerror(pa_context_errno(context));
++        } else if (target == current) {
++            m_outputOperation.reset(operation);
++        } else {
++            // The volume acknowledgement orders the next read after both writes.
++            pa_operation_unref(operation);
++        }
++    }
++    if (target != current) {
++        auto channels = info.volume;
++        pa_cvolume_scale(&channels, target);
++        m_outputOperation.reset(pa_context_set_sink_volume_by_index(context, info.index, &channels, complete, this));
++        if (!m_outputOperation) {
++            qWarning() << "Could not request the new output volume:" << pa_strerror(pa_context_errno(context));
++        }
++    } else if (feedback) {
++        showVolume(volumePercent(current));
++    }
++    if (feedback) {
++        playFeedback(-1);
++    }
++}
++
+ void AudioShortcutsService::handleDefaultSinkChange()
+ {
+     const PulseAudioQt::Sink *defaultSink = PulseAudioQt::Context::instance()->server()->defaultSink();
+@@ -336,7 +448,7 @@
+             disableGlobalSinkMute();
+         }
+         sink->setMuted(false);
+-        showMute(sink->volume());
++        showMute(volumePercent(sink->volume()));
+         playFeedback(-1);
+     }
+ }
+diff --git a/src/kded/audioshortcutsservice.h b/src/kded/audioshortcutsservice.h
+--- a/src/kded/audioshortcutsservice.h
++++ b/src/kded/audioshortcutsservice.h
+@@ -12,6 +12,7 @@
+
+ #include <PulseAudioQt/Context>
+ #include <PulseAudioQt/Models>
++#include <pulse/pulseaudio.h>
+
+ #include "KDBusPropertiesChangedAdaptor.h"
+ #include "globalconfig.h"
+@@ -45,15 +46,25 @@
+     [[nodiscard]] bool contextConnected() const;
+     [[nodiscard]] bool contextAutoConnecting() const;
+     Q_SCRIPTABLE void reconnectContext();
++    Q_SCRIPTABLE void setOutputVolume(const QString &name, uint index, int volume);
+
+ Q_SIGNALS:
+     void contextConnectedChanged();
+     void contextAutoConnectingChanged();
+
+ private:
++    struct OutputChange {
++        int value;
++        bool relative;
++    };
++
+     static qint64 boundVolume(qint64 volume, int maxVolume);
+     static int volumePercent(qint64 volume);
+     int changeVolumePercent(PulseAudioQt::Device *device, int deltaPercent);
++    void queueOutputVolume(OutputChange change);
++    void readOutputVolume();
++    void writeOutputVolume(pa_context *context, const pa_sink_info &info);
++    void cancelOutputVolume();
+     void handleDefaultSinkChange();
+     void muteVolume();
+     void playFeedback(int sinkIdx);
+@@ -84,6 +95,14 @@
+     VolumeFeedback *m_feedback;
+     bool m_hasDefaultSink = false;
+     PreferredDevice m_preferredDevice;
++    QList<OutputChange> m_outputChanges;
++    std::unique_ptr<pa_operation, void (*)(pa_operation *)> m_outputOperation{
++        nullptr,
++        [](pa_operation *operation) {
++            pa_operation_cancel(operation);
++            pa_operation_unref(operation);
++        },
++    };
+     QMetaObject::Connection m_preferredSinkVolumeConnection;
+     std::unique_ptr<MutedMicrophoneReminder> m_mutedMicrophoneReminder;
+     KDBusPropertiesChangedAdaptor m_adaptor = {QStringLiteral("/modules/audioshortcutsservice"), this};
+diff --git a/src/qml/globalservice.cpp b/src/qml/globalservice.cpp
+--- a/src/qml/globalservice.cpp
++++ b/src/qml/globalservice.cpp
+@@ -8,6 +8,8 @@
+
+ #include <QDBusConnection>
+ #include <QDBusMessage>
++#include <QDBusPendingCallWatcher>
++#include <QDebug>
+ #include <QString>
+
+ using namespace Qt::Literals::StringLiterals;
+@@ -45,6 +47,22 @@
+     invokeShortcut(u"decrease_volume_small"_s);
+ }
+
++void GlobalService::setOutputVolume(const QString &name, uint index, int volume)
++{
++    auto message = QDBusMessage::createMethodCall(u"org.kde.kded6"_s,
++                                                 u"/modules/audioshortcutsservice"_s,
++                                                 u"org.kde.plasma.audioshortcuts"_s,
++                                                 u"setOutputVolume"_s);
++    message.setArguments({name, index, volume});
++    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message));
++    connect(watcher, &QDBusPendingCallWatcher::finished, watcher, [](QDBusPendingCallWatcher *call) {
++        if (call->isError()) {
++            qWarning() << "Could not pass the slider output volume to the audio shortcuts service:" << call->error().message();
++        }
++        call->deleteLater();
++    });
++}
++
+ void GlobalService::invokeShortcut(const QString &name)
+ {
+     ensureKDEDModule();
+diff --git a/src/qml/globalservice.h b/src/qml/globalservice.h
+--- a/src/qml/globalservice.h
++++ b/src/qml/globalservice.h
+@@ -24,6 +24,7 @@
+     static void volumeDown();
+     static void volumeUpSmall();
+     static void volumeDownSmall();
++    static void setOutputVolume(const QString &name, uint index, int volume);
+
+ private:
+     static void ensureKDEDModule();

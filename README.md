@@ -161,6 +161,8 @@ is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
 gives controls their own Catppuccin accents and uses contrasting knobs on
 the audio and brightness sliders. The clock menu lists notifications as
 separate cards, including multiple notifications from the same app.
+Volume keys and the Quick Settings slider share Plasma's output-volume service.
+The slider follows the default output and cancels a drag if that output changes.
 The top bar groups app tray icons in one full-height hover area with the same
 padding and spacing as Quick Settings. Each app keeps its own menu.
 The equalizer gives each of its seven frequency bands a Catppuccin color and
