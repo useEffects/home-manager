@@ -21,7 +21,7 @@ let
     name = "plasma-catppuccin";
     text = ''
       if [[ "''${CATPPUCCIN_PLASMA:-}" != 1 ]]; then
-        printf 'Run this command in the Catppuccin Plasma session.\n' >&2
+        printf 'Run this command in the Office Shell session.\n' >&2
         exit 1
       fi
       if [[ $# != 1 ]] || [[ "$1" != mocha && "$1" != latte && "$1" != --reconcile ]]; then
@@ -31,7 +31,7 @@ let
 
       fail() {
         printf '%s\n' "$1" >&2
-        if ! ${lib.getExe pkgs.libnotify} 'Catppuccin Plasma' "$1"; then
+        if ! ${lib.getExe pkgs.libnotify} 'Office Shell' "$1"; then
           printf 'Could not show the palette notification.\n' >&2
         fi
         exit 1

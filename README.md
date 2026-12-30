@@ -109,7 +109,7 @@ close (red) on the right. Window titles use the active palette's foreground. VS 
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
 come from the pinned package. Kitty uses GNOME's appearance for both its
 terminal palette and Wayland frame. Copilot Desktop's launcher loads both GTK 3
-palettes and follows GNOME for its native window chrome. In Catppuccin Plasma,
+palettes and follows GNOME for its native window chrome. In Office Shell,
 Copilot takes the active Home Manager palette when it opens. Its web content
 uses the app's own theme setting. Reload Kitty's config and restart Copilot
 Desktop once after installing the integration. Files, Console, and GNOME
@@ -210,12 +210,15 @@ and registry. The `lenovo-april-migration` package remains an alias for the
 standard Lenovo Home Manager activation. The `aprilia` account and runner
 workloads belong to the desktop, not the laptop.
 
-## Lenovo Plasma
+## Office Shell on Lenovo
 
-Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Catppuccin
-Plasma (Wayland)** by default. GNOME stays selectable in SDDM's session menu; the
-desktop host still uses GNOME and GDM. GNOME can't lock its own screen without
-GDM running, so use Plasma when the laptop needs to lock.
+Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Office
+Shell (Wayland)** by default. Office Shell uses stock KWin and Plasma with this
+repository's desktop extensions. The existing `catppuccin-plasma` session ID
+and user configuration paths have not changed. Stock Plasma and GNOME stay
+selectable in SDDM; the desktop host still uses GNOME and GDM. GNOME can't lock
+its own screen without GDM running, so use Office Shell when the laptop needs
+to lock.
 
 NixOS supplies KDE, SDDM, and the widget style, while Home Manager supplies the
 panel, icons, fonts, and palette. As `april`, activate the Lenovo Home Manager

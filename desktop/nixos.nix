@@ -17,7 +17,7 @@ let
     config="''${XDG_CONFIG_HOME:-$HOME/.config}/catppuccin-plasma/defaults"
     data="''${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin-plasma"
     if [[ ! -r "$config/kdeglobals" || ! -d "$data/appearance/share/plasma" || ! -d "$data/panel/share/plasma" ]]; then
-      printf 'The Catppuccin Plasma Home Manager profile is missing; select another session.\n' >&2
+      printf 'The Office Shell Home Manager profile is missing; select another session.\n' >&2
       exit 1
     fi
     export CATPPUCCIN_PLASMA=1
@@ -31,8 +31,8 @@ let
     passthru.providedSessions = [ "catppuccin-plasma" ];
     text = ''
       [Desktop Entry]
-      Name=Catppuccin Plasma (Wayland)
-      Comment=Plasma with the Lenovo Catppuccin panel and appearance
+      Name=Office Shell (Wayland)
+      Comment=An office desktop built on KDE Plasma with Catppuccin
       Type=Application
       Exec=${start}
       DesktopNames=KDE
