@@ -1,5 +1,4 @@
-# Google's Material Symbols (the stock Pixel set) for every status and action
-# glyph, on top of macOS-style apps and folders tinted with the accent.
+# Stock Pixel Material Symbols for desktop controls and file manager places.
 {
   lib,
   pkgs,
@@ -17,18 +16,11 @@ let
   colors =
     variant:
     pkgs.writeText "icon-colors-${variant}.json" (
-      builtins.toJSON (
-        lib.mapAttrs (_: color: color.hex) palette.${variant}.colors
-        // {
-          shade = palette.mocha.colors.crust.hex;
-        }
-      )
+      builtins.toJSON (lib.mapAttrs (_: color: color.hex) palette.${variant}.colors)
     );
 in
 name: variant: ''
   python3 ${./icons.py} "$out/share/icons/${name}" ${symbols}/rounded \
-    ${pkgs.whitesur-icon-theme}/share/icons/WhiteSur-${
-      if variant == "latte" then "light" else "dark"
-    } \
-    ${./icons.json} ${colors variant} ${accent} ${toString icon.glyph}
+    ${./icons.json} ${colors variant} ${accent} ${toString icon.glyph} \
+    ${if variant == "latte" then "breeze" else "breeze-dark,breeze"}
 ''

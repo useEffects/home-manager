@@ -75,7 +75,10 @@ let
         ColorScheme = scheme variant;
       };
       Icons.Theme = iconTheme variant;
-      KDE.widgetStyle = "Klassy";
+      KDE = {
+        ShowIconsInMenuItems = true;
+        widgetStyle = "Klassy";
+      };
       WM = titleFont;
     };
     kcminputrc.Mouse.cursorTheme = "catppuccin-${variant}-pink-cursors";
@@ -222,7 +225,6 @@ in
         KDE = (colors flavor).KDE // {
           LookAndFeelPackage = lookAndFeel flavor;
           widgetStyle = "Klassy";
-          ShowIconsInMenuItems = false;
         };
         WM = (colors flavor).WM // titleFont;
       };
