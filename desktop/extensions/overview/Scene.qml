@@ -128,7 +128,7 @@ FocusScope {
             topMargin: Design.panel.height + strip.height + 3 * Design.space.lg
             leftMargin: 4 * Design.space.lg
             rightMargin: 4 * Design.space.lg
-            bottomMargin: 2 * Design.space.lg
+            bottomMargin: Design.dock.height + 2 * Design.space.lg
         }
         focus: true
         organized: true

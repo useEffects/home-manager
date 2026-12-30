@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Window
+import org.kde.plasma.core as PlasmaCore
+import "AppArtwork.js" as AppArtwork
 
 // KDE's tray owns discovery, order, clicks and menus for every app. It has no
 // settings for icon size or its overflow arrow, so match both to the bar here.
@@ -8,6 +10,7 @@ Item {
     required property Item anchor
     property Item tray
     readonly property var grid: tray?.visibleLayout ?? null
+    readonly property var decorated: new WeakSet()
     property int retries: 0
     readonly property Item panelRoot: anchor?.Window.window?.contentItem ?? null
 
@@ -35,6 +38,7 @@ Item {
         for (const cell of grid.contentItem.children) {
             if (cell.item === undefined)
                 continue;
+            const app = cell.model?.itemType === "StatusNotifier";
             const extent = cell.model?.itemType === "Plasmoid" ? Design.icon.glyph : Design.icon.trayArtwork;
             const inset = Math.max(0, (grid.itemSize - extent) / 2);
             const icons = cell.item?.iconContainer?.children ?? [];
@@ -44,6 +48,10 @@ Item {
                 // Kirigami would brighten the icon while pointing at it.
                 if (icon.active !== undefined)
                     icon.active = false;
+                if (app && !decorated.has(icon)) {
+                    artwork.createObject(icon, {target: icon, entry: cell.item});
+                    decorated.add(icon);
+                }
             }
         }
         // Items load in their own time, so look again until each has its icon.
@@ -73,5 +81,16 @@ Item {
         id: refresh
         interval: 100
         onTriggered: bridge.match()
+    }
+
+    Component {
+        id: artwork
+        Binding {
+            required property Item entry
+            readonly property string file: AppArtwork.forIcon(entry.model?.IconName)
+            property: "source"
+            when: file !== "" && entry.status === PlasmaCore.Types.ActiveStatus
+            value: file
+        }
     }
 }

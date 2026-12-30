@@ -8,6 +8,28 @@
 let
   k = pkgs.kdePackages;
   pulse = pkgs.pulseaudio;
+  whiteSurApps = "${pkgs.whitesur-icon-theme}/share/icons/WhiteSur/apps/scalable";
+  artwork = {
+    code = "visual-studio-code";
+    "com.discordapp.Discord" = "com.discordapp.Discord";
+    "com.slack.Slack" = "com.slack.Slack";
+    "com.spotify.Client" = "com.spotify.Client";
+    discord = "com.discordapp.Discord";
+    firefox = "firefox";
+    "github-copilot-desktop" = "copilot";
+    kitty = "kitty";
+    "org.kde.dolphin" = "org.kde.dolphin";
+    "org.telegram.desktop" = "org.telegram.desktop";
+    slack = "com.slack.Slack";
+    spotify = "com.spotify.Client";
+    telegram = "org.telegram.desktop";
+  };
+  appArtwork = pkgs.writeText "AppArtwork.js" (
+    ".pragma library\nconst byId = "
+    + builtins.toJSON (lib.mapAttrs (_: icon: "file://${whiteSurApps}/${icon}.svg") artwork)
+    + ";\n"
+    + builtins.readFile ../app-artwork.js
+  );
   readings = pkgs.runCommand "plasma-status-readings" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
     mkdir -p "$out/bin" "$out/lib"
     substitute ${./readings.mjs} "$out/lib/readings.mjs" \
@@ -54,7 +76,20 @@ pkgs.stdenv.mkDerivation {
       printf 'singleton %s 1.0 %s.qml\n' "$singleton" "$singleton"
     done > "$applet/contents/ui/qmldir"
     cp ${tokens} "$applet/contents/ui/tokens.js"
+    for icon in ${lib.escapeShellArgs (lib.unique (lib.attrValues artwork))}; do
+      test -s "${whiteSurApps}/$icon.svg"
+    done
+    cp ${appArtwork} "$applet/contents/ui/AppArtwork.js"
     printf 'plugin panelstream\n' > "$applet/contents/ui/stream/qmldir"
+
+    dock="$out/share/plasma/plasmoids/org.useeffects.office.dock"
+    install -Dm644 ${../dock}/metadata.json "$dock/metadata.json"
+    install -Dm644 ${../dock}/main.qml "$dock/contents/ui/main.qml"
+    install -Dm644 ${../dock}/config.xml "$dock/contents/config/main.xml"
+    cp "$src/"{Design,FlatButton}.qml "$dock/contents/ui/"
+    cp ${tokens} "$dock/contents/ui/tokens.js"
+    cp ${appArtwork} "$dock/contents/ui/AppArtwork.js"
+    printf 'singleton Design 1.0 Design.qml\n' > "$dock/contents/ui/qmldir"
 
     # The launcher is the same widget under a second name that Plasma's Super key finds.
     launcher="$out/share/plasma/plasmoids/org.useeffects.catppuccin.launcher"

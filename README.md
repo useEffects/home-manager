@@ -241,6 +241,12 @@ the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
 and status messages use the same thick slider at the bottom of the screen.
 Use the volume chevron to choose the default output.
 
+Office Dock centers pinned and running apps at the bottom. Click an app to
+open it or switch to it; apps with multiple windows offer a window picker.
+Right-click to pin or unpin. Existing Office Shell layouts get the dock once
+at sign-in if the bottom edge is free on the bar's display. Other panels and
+desktop settings are left alone.
+
 The Wi-Fi and Bluetooth tiles still toggle their radios; their chevrons open
 nearby networks and paired devices. New password-protected networks open KDE's
 Wi-Fi settings, and **Pair New Device** opens KDE's Bluetooth wizard.
@@ -287,21 +293,31 @@ titlebar. Inactive, maximized and fullscreen windows have no outline.
 | Directory | What it draws |
 | --- | --- |
 | `desktop/extensions/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
+| `desktop/extensions/dock/` | Pinned apps and grouped windows using Plasma's task model |
 | `desktop/extensions/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
 | `desktop/extensions/focus-outline/` | Focused app window hairline (KWin scene item) |
 | `desktop/session/` | Lock screen and power menu |
 | `desktop/theme/` | Plasma surfaces, color schemes, icons, and Qt and Dolphin style patches |
 
-Status and action glyphs are Google's Material Symbols, listed once in
-[`desktop/theme/icons.json`](desktop/theme/icons.json) against the standard icon
-names that apps ask for. Everything else comes from WhiteSur, with folders tinted
-in the accent. Panel, tray and Overview controls share a 16 px glyph box with the
-traffic-light diameter in Klassy, GTK, Firefox and Kitty. Klassy centers each dot
-in a 24 px button instead of sizing it from the titlebar font. The titlebar uses
+Settings, menus, status controls and file-manager places use Google's Material
+Symbols, listed in [`desktop/theme/icons.json`](desktop/theme/icons.json) against
+the standard icon names apps request. Unmapped icons fall back to stock themes.
+The dock and app tray use WhiteSur artwork only for explicitly named apps and
+otherwise display the app's own icon. Panel and Overview controls share a
+16 px glyph box with the traffic-light diameter in Klassy, GTK, Firefox and
+Kitty. Klassy centers each dot in a 24 px button instead of sizing it from the
+titlebar font. The titlebar uses
 the same compact margin above and below the button row. Tray and Overview app
 artwork stays unmodified in a 14 px box to balance the inset glyphs; notification
 artwork (24 px), launcher thumbnails (40 px), the battery's inset charging bolt
 and the power menu's standalone action icons intentionally use their own sizes.
+
+The [Zorin taskbar](https://github.com/ZorinOS/zorin-taskbar) informed the
+content-sized dock and window grouping; its [paired shell themes](https://github.com/ZorinOS/zorin-desktop-themes)
+informed keeping the same control layout in both palettes. The separation of
+top controls and bottom apps follows [Apple's desktop guide](https://support.apple.com/en-au/guide/mac-help/mchlws12345m2/mac).
+Office Shell uses Plasma APIs and opaque Catppuccin surfaces rather than either
+project's shell code or visual assets.
 
 `desktop/theme/klassy-flat.patch` removes Klassy's outlines and shadows. If a
 Klassy update rejects it, the system build fails before anything is activated.

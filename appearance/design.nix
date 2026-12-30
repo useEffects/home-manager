@@ -27,6 +27,7 @@ rec {
     bar = 2;
     meter = 4;
     control = 9;
+    dock = radius.control + space.sm;
     window = 0;
     tile = popover.radius - popover.padding;
   };
@@ -50,6 +51,14 @@ rec {
     height = 34;
     pill = 24;
     gap = 8;
+  };
+
+  dock = {
+    height = dock.cell + 2 * space.xs;
+    cell = 44;
+    icon = 32;
+    dot = 4;
+    menuWidth = 240;
   };
 
   icon = {

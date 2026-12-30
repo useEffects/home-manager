@@ -111,7 +111,10 @@ def build(tokens, root):
         write(root, variant + "dialogs/background", frame("", popover["radius"], paint("ViewBackground"), margins=popup_margins, edge=popup_edge))
         write(root, variant + "widgets/background", frame("", popover["radius"], paint("ViewBackground"), margins=popup_margins))
         write(root, variant + "widgets/tooltip", frame("", control, fill, margins=(4, 8, 4, 8)))
-        write(root, variant + "widgets/panel-background", blank("center-only"), frame("", 1, paint("HeaderBackground"), margins=(0, 0, 0, 0)))
+        panel_fill = paint("HeaderBackground")
+        # Keep the dock's large corners out of Plasma's content margins.
+        write(root, variant + "widgets/panel-background", blank("center-only"),
+              frame("", 1, panel_fill), frame("south", radius["dock"], panel_fill, margins=(1, 1, 1, 1)))  # fmt: skip
 
     # An open panel item is marked by a capsule centred in the bar.
     gap = (panel["height"] - panel["pill"]) / 2

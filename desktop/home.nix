@@ -65,6 +65,7 @@ in
   xdg.dataFile = {
     "catppuccin-plasma/appearance".source = appearance.package;
     "catppuccin-plasma/panel".source = panel;
+    # Keep the artwork path, but do not expose WhiteSur as a session-wide icon theme.
     "catppuccin-plasma/icons".source = plasmaPkgs.whitesur-icon-theme;
     # KDE's own service, pointed at the panel's power menu.
     "dbus-1/services/org.kde.LogoutPrompt.service".text = ''

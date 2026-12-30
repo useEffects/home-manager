@@ -19,6 +19,7 @@ let
       ;
   };
   colors = import ./colors.nix { inherit palette accent; };
+  dockLayout = import ../dock-layout.nix { inherit pkgs; };
   icons = import ./icons.nix {
     inherit
       lib
@@ -114,12 +115,13 @@ let
         }
       )
     } "$package/metadata.json"
-    install -Dm644 ${
+    mkdir -p "$package/contents/layouts"
+    cat ${
       pkgs.replaceVars ../layout.js {
         wallpaper = "${wallpapers.desktop}/${variant}.png";
         height = toString design.panel.height;
       }
-    } "$package/contents/layouts/org.kde.plasma.desktop-layout.js"
+    } ${dockLayout} > "$package/contents/layouts/org.kde.plasma.desktop-layout.js"
     install -Dm644 ${packaged variant} "$package/contents/defaults"
     install -Dm644 ${
       file "${variant}.colors" (
