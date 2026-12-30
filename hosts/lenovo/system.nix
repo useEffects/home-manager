@@ -58,6 +58,11 @@ in
   boot.kernelParams = [ "zswap.enabled=0" ];
   networking.hostName = "nixos";
 
+  environment.etc."xdg/baloofilerc".text = ''
+    [General]
+    only basic indexing=true
+  '';
+
   zramSwap = {
     enable = true;
     memoryPercent = 100;
