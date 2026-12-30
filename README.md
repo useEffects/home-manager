@@ -265,6 +265,35 @@ middle-click) to close it without leaving Overview. Swipe down to go back, or
 sideways to change desktops.
 **Super+V** shows clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
 
+On Lenovo, Baloo indexes filenames and basic metadata, not file contents.
+KRunner and Dolphin can still find indexed files by name. To opt in to content
+indexing, use **System Settings > File Search**. An explicit user setting takes
+precedence over the system default, which does not reset an existing index.
+
+To compare idle RAM across generations, use a fresh Plasma login with the same
+power state, indexed folders, and terminal setup. Do not restore browser, chat,
+editor, or build workloads. Record any ongoing indexing separately; for the
+settled baseline, wait for `balooctl6 status` to report `Idle` with no files
+waiting for content indexing. Take five samples one minute apart in each run:
+
+```sh
+awk '
+  /^MemTotal:/     { total = $2 }
+  /^MemAvailable:/ { available = $2 }
+  /^SwapTotal:/    { swap = $2 }
+  /^SwapFree:/     { swapFree = $2 }
+  END {
+    printf "RAM used: %.0f MiB (%.1f%%); swap used: %.0f MiB\n",
+      (total - available) / 1024, 100 * (total - available) / total,
+      (swap - swapFree) / 1024
+  }
+' /proc/meminfo
+```
+
+`MemAvailable` estimates how much RAM new programs can use without swapping,
+including reclaimable cache. On the 7.4 GiB Lenovo, 20% used is about 1,517 MiB.
+After sampling, check that KRunner still finds a known indexed filename.
+
 The Plasma Files launcher gives Dolphin's Places sidebar a GNOME Files-style
 inset. Hover uses a quiet neutral fill, while selected files keep a muted
 accent. The defaults use small icons, compact preview rows, and no floating
