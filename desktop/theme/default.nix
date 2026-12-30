@@ -33,6 +33,15 @@ let
   scheme = variant: "Catppuccin${title variant}";
   iconTheme = variant: "Catppuccin-${title variant}";
   lookAndFeel = variant: "org.useeffects.catppuccin.${variant}";
+  wallpaperName = "CatppuccinRibbon";
+  wallpaperMetadata = pkgs.writeText "${wallpaperName}.json" (
+    builtins.toJSON {
+      KPlugin = {
+        Id = wallpaperName;
+        Name = "Catppuccin Ribbon";
+      };
+    }
+  );
   ini = lib.generators.toINI { mkSectionName = lib.id; };
   file = name: settings: pkgs.writeText "catppuccin-plasma-${baseNameOf name}" (ini settings);
   dolphin = pkgs.kdePackages.dolphin.overrideAttrs (old: {
@@ -99,6 +108,7 @@ let
           name: settings: ini (lib.mapAttrs' (section: lib.nameValuePair "${name}][${section}") settings)
         ) (appearance variant)
       )
+      + ini { Wallpaper.Image = wallpaperName; }
     );
 
   generate = variant: ''
@@ -118,7 +128,6 @@ let
     mkdir -p "$package/contents/layouts"
     cat ${
       pkgs.replaceVars ../layout.js {
-        wallpaper = "${wallpapers.desktop}/${variant}.png";
         height = toString design.panel.height;
       }
     } ${dockLayout} > "$package/contents/layouts/org.kde.plasma.desktop-layout.js"
@@ -172,6 +181,12 @@ in
       }
       (
         ''
+          # Plasma resolves missing per-screen images through the active look-and-feel.
+          wallpaper="$out/share/wallpapers/${wallpaperName}"
+          install -Dm644 ${wallpaperMetadata} "$wallpaper/metadata.json"
+          install -Dm644 ${wallpapers.desktop}/latte.png "$wallpaper/contents/images/3840x2160.png"
+          install -Dm644 ${wallpapers.desktop}/mocha.png "$wallpaper/contents/images_dark/3840x2160.png"
+
           theme="$out/share/plasma/desktoptheme/catppuccin"
           mkdir -p "$theme"
           python3 ${./surfaces.py} ${pkgs.writeText "design.json" (builtins.toJSON design)} "$theme"

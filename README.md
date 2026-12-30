@@ -177,7 +177,9 @@ still groups windows by app.
 GNOME selects separate Latte and Mocha ribbon wallpapers for light and dark
 mode. Home Manager builds both at 4K from [the ribbon artwork](wallpapers/wavy.html)
 using Catppuccin gradient stops on the original ribbon composition, without a
-swatch row or rendered PNGs in Git. The panel extension displays the
+swatch row or rendered PNGs in Git. On Plasma, the same ribbons are the
+light and dark defaults on displays without a wallpaper override.
+The panel extension displays the
 [Nepal artwork](wallpapers/nepal-lockscreen.html) on the lock-screen clock
 in the active palette and leaves GNOME's password prompt background alone.
 The artwork uses symbols from the public-domain
