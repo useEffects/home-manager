@@ -56,10 +56,14 @@ existing profile directory in the host module. Fully quit
 and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
-package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. For new Firefox profiles, Home Manager preloads the
-[Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with
-both desktop palettes. Gmail and LeetCode are excluded. Existing profiles
+package policy. The policy grants private-window access only to these managed
+add-ons, and Firefox still honors add-ons that opt out of private browsing.
+Firefox sets DuckDuckGo as the regular and private search default when the
+policy first applies or its search defaults change, including in existing
+profiles. Those defaults aren't locked. The Lenovo's original Firefox registry
+and browsing data are not replaced. For new Firefox profiles, Home Manager
+preloads the [Catppuccin userstyles catalog](https://userstyles.catppuccin.com/)
+with both desktop palettes. Gmail and LeetCode are excluded. Existing profiles
 can install or refresh the bundle through
 **Stylus → Manage → Import** using
 `${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/stylus-import.json`. The bundle
@@ -77,7 +81,7 @@ Console uses Zsh and a native Catppuccin terminal palette, independently of the
 system login shell. Each switch publishes the profile's desktop entries to the
 user applications directory and refreshes its desktop database. The Firefox
 launcher always runs the Home Manager browser; the Lenovo system layer also
-provides the same add-on policies to the system browser.
+provides the same Firefox policies to the system browser.
 `~/.config/home-manager` points to the activated source snapshot.
 Run `home-manager generations` to find previous generations for rollback.
 Home Manager and NixOS keep the latest four generations when switching forward.

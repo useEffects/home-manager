@@ -24,4 +24,13 @@ in
     ${stylusId} =
       addon "5439920/styl_us-2.4.20.xpi" "sha256-HNiO3kdc5UDNi7vqAn4agrAzhNTXYfjQP0ezPQzvYy8=";
   };
+  policies.SearchEngines = {
+    Default = "DuckDuckGo";
+    DefaultPrivate = "DuckDuckGo";
+  };
+  # Firefox only applies a separate private engine when its feature gate is open.
+  policies.Preferences."browser.search.separatePrivateDefault.featureGate" = {
+    Value = true;
+    Status = "user";
+  };
 }
