@@ -35,7 +35,10 @@ let
   ];
 in
 {
-  imports = [ ./palette-switcher.nix ];
+  imports = [
+    ./palette-switcher.nix
+    ./spotlight.nix
+  ];
 
   xdg.configFile =
     lib.mapAttrs' (

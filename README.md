@@ -266,8 +266,12 @@ The Wi-Fi and Bluetooth tiles still toggle their radios; their chevrons open
 nearby networks and paired devices. New password-protected networks open KDE's
 Wi-Fi settings, and **Pair New Device** opens KDE's Bluetooth wizard.
 
-**Super** opens the app launcher; type to search apps and settings. A short swipe up
-with three or four fingers, **Super+W**, or the top-left corner shows open windows;
+**Super+Space** opens KRunner in the center of the active screen, a third of the
+way down. Type an app, a setting, a calculation, or an indexed filename; use the
+arrow keys to select, **Enter** to open, or **Esc** to dismiss. File search uses
+Baloo's filename-only indexing by default and respects existing search settings.
+**Super** still opens the app launcher. A short swipe up with three or four
+fingers, **Super+W**, or the top-left corner shows open windows;
 click a preview or its title to switch to it, or use its **×** button (or
 middle-click) to close it without leaving Overview. Swipe down to go back, or
 sideways to change desktops.
