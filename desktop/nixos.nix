@@ -43,6 +43,8 @@ let
   };
 in
 {
+  imports = [ ./extensions/spectacle/spectacle.nix ];
+
   services.desktopManager.plasma6.enable = true;
   nixpkgs.overlays = [
     (_: prev: {

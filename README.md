@@ -277,6 +277,11 @@ middle-click) to close it without leaving Overview. Swipe down to go back, or
 sideways to change desktops.
 **Super+V** shows clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
 
+**Super+Shift+Print** opens Spectacle's region selector. **Shift+Print** captures
+the full screen, and **Super+Print** captures the active window. Spectacle looks
+up installed image handlers when you open **Export**, not when the region
+selector starts. Your save and clipboard preferences still apply.
+
 On Lenovo, Baloo indexes filenames and basic metadata, not file contents.
 KRunner and Dolphin can still find indexed files by name. To opt in to content
 indexing, use **System Settings > File Search**. An explicit user setting takes
