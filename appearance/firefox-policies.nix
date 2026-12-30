@@ -4,6 +4,7 @@ let
   stylusId = "{7a7a4a92-a2a0-41d1-9fd7-1e92480d612d}";
   addon = release: hash: {
     installation_mode = "normal_installed";
+    private_browsing = true;
     install_url = "file://${
       pkgs.fetchurl {
         name = builtins.baseNameOf release;
