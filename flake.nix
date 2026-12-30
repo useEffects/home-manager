@@ -26,11 +26,9 @@
   };
 
   outputs =
-    {
+    inputs@{
       nixpkgs,
       nixpkgs-system,
-      nixpkgs-legacy,
-      home-manager,
       catppuccin,
       disko,
       sops-nix,
@@ -40,67 +38,17 @@
     let
       system = "x86_64-linux";
       inherit (nixpkgs) lib;
-      hosts = {
-        desktop = ./hosts/desktop;
-        lenovo = ./hosts/lenovo;
-      };
-      localAccount = host: import (host + "/account.nix");
+      workstations = import ./hosts/workstations.nix { inherit inputs system; };
       serverModules = {
         homelab = [ ./hosts/homelab/system.nix ];
         homelab-identity = [ ./hosts/homelab-identity/system.nix ];
         homelab-recovery = serverModules.homelab ++ [ ./hosts/homelab/recovery.nix ];
       };
-      mkHome =
-        host: user:
-        home-manager.lib.homeManagerConfiguration {
-          pkgs = nixpkgs.legacyPackages.${system};
-          extraSpecialArgs = {
-            legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
-            plasmaPkgs = nixpkgs-system.legacyPackages.${system};
-          };
-          modules = [
-            catppuccin.homeModules.catppuccin
-            ./home
-            (host + "/home.nix")
-            { home = user; }
-          ];
-        };
-      homeConfigurations = lib.mapAttrs (_: host: mkHome host (localAccount host)) hosts;
-      mkSystemModule =
-        user:
-        { pkgs, ... }:
-        {
-          imports = [
-            catppuccin.nixosModules.catppuccin
-            ./nixos/common
-          ];
-          users.users.${user.username} = {
-            isNormalUser = true;
-            home = user.homeDirectory;
-            createHome = true;
-            shell = pkgs.zsh;
-            extraGroups = [
-              "networkmanager"
-              "wheel"
-            ];
-          };
-        };
-      machineModule = name: host: {
-        imports = [
-          (mkSystemModule (localAccount host))
-        ]
-        ++ lib.optional (name == "desktop") ./hosts/desktop/aprilia.nix;
-      };
-      provisionedHosts = lib.filterAttrs (
-        _: host:
-        builtins.pathExists (host + "/hardware-configuration.nix")
-        && builtins.pathExists (host + "/system.nix")
-      ) hosts;
       azureArm = import ./nixos/homelab-topology/azure-arm.nix;
       topologyAccounts = {
         juniper = import ./hosts/juniper/account.nix;
         mayzee = import ./hosts/mayzee/account.nix;
-        aprilia = localAccount hosts.desktop;
+        aprilia = import ./hosts/desktop/account.nix;
       };
       topologyHost =
         role:
@@ -169,9 +117,9 @@
       azureLabSettings = lib.importJSON "${azure-lab-settings}/settings.json";
     in
     {
-      inherit homeConfigurations;
+      inherit (workstations) homeConfigurations;
       packages.${system} = {
-        lenovo-april-migration = homeConfigurations.lenovo.activationPackage;
+        lenovo-april-migration = workstations.homeConfigurations.lenovo.activationPackage;
         azure-homelab-arm = systemPkgs.writeText "azure-homelab.json" (builtins.toJSON azureArm);
         azure-seed-credentials = systemPkgs.writeShellApplication {
           name = "azure-seed-credentials";
@@ -203,17 +151,9 @@
         ];
       };
       lib.azureHomelabArm = azureArm;
-      nixosModules = lib.mapAttrs machineModule hosts // lib.genAttrs topologyRoles topologyProfile;
+      nixosModules = workstations.nixosModules // lib.genAttrs topologyRoles topologyProfile;
       nixosConfigurations =
-        lib.mapAttrs (
-          name: host:
-          nixpkgs-system.lib.nixosSystem {
-            modules = [
-              (machineModule name host)
-              (host + "/system.nix")
-            ];
-          }
-        ) provisionedHosts
+        workstations.nixosConfigurations
         // lib.mapAttrs (
           _: modules:
           nixpkgs-system.lib.nixosSystem {
