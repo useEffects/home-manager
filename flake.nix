@@ -30,7 +30,6 @@
       nixpkgs,
       nixpkgs-system,
       catppuccin,
-      disko,
       sops-nix,
       azure-lab-settings,
       ...
@@ -39,11 +38,7 @@
       system = "x86_64-linux";
       inherit (nixpkgs) lib;
       workstations = import ./hosts/workstations.nix { inherit inputs system; };
-      serverModules = {
-        homelab = [ ./hosts/homelab/system.nix ];
-        homelab-identity = [ ./hosts/homelab-identity/system.nix ];
-        homelab-recovery = serverModules.homelab ++ [ ./hosts/homelab/recovery.nix ];
-      };
+      legacyHomelab = import ./hosts/legacy-homelab.nix inputs;
       azureArm = import ./nixos/homelab-topology/azure-arm.nix;
       topologyAccounts = {
         juniper = import ./hosts/juniper/account.nix;
@@ -154,17 +149,7 @@
       nixosModules = workstations.nixosModules // lib.genAttrs topologyRoles topologyProfile;
       nixosConfigurations =
         workstations.nixosConfigurations
-        // lib.mapAttrs (
-          _: modules:
-          nixpkgs-system.lib.nixosSystem {
-            modules = [
-              catppuccin.nixosModules.catppuccin
-              disko.nixosModules.disko
-              sops-nix.nixosModules.sops
-            ]
-            ++ modules;
-          }
-        ) serverModules
+        // legacyHomelab
         // lib.genAttrs topologyRoles (
           role:
           nixpkgs-system.lib.nixosSystem {
