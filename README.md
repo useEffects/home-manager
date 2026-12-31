@@ -232,9 +232,10 @@ workloads belong to the desktop, not the laptop.
 ## Office Shell on Lenovo
 
 Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Office
-Shell (Wayland)** by default. Office Shell uses stock KWin and Plasma with this
-repository's desktop extensions. The existing `catppuccin-plasma` session ID
-and user configuration paths have not changed. Stock Plasma and GNOME stay
+Shell (Wayland)** by default. Office Shell uses KDE Plasma with this
+repository's desktop extensions and patches. The Home Manager panel and
+NixOS session use the same Lenovo KDE packages. The existing `catppuccin-plasma`
+session ID and user configuration paths have not changed. Stock Plasma and GNOME stay
 selectable in SDDM; the desktop host still uses GNOME and GDM. GNOME can't lock
 its own screen without GDM running, so use Office Shell when the laptop needs
 to lock.

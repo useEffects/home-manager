@@ -51,25 +51,6 @@ let
   nixosModules = lib.mapAttrs (_: host: {
     imports = [ (workstationModule host.account) ] ++ host.extraSystemModules;
   }) hosts;
-in
-{
-  inherit nixosModules;
-  homeConfigurations = lib.mapAttrs (
-    _: host:
-    home-manager.lib.homeManagerConfiguration {
-      pkgs = nixpkgs.legacyPackages.${system};
-      extraSpecialArgs = {
-        legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
-        plasmaPkgs = nixpkgs-system.legacyPackages.${system};
-      };
-      modules = [
-        catppuccin.homeModules.catppuccin
-        ../home
-        host.homeModule
-        { home = host.account; }
-      ];
-    }
-  ) hosts;
   nixosConfigurations = lib.mapAttrs (
     name: host:
     nixpkgs-system.lib.nixosSystem {
@@ -79,4 +60,28 @@ in
       ];
     }
   ) provisionedHosts;
+in
+{
+  inherit nixosModules nixosConfigurations;
+  homeConfigurations = lib.mapAttrs (
+    name: host:
+    home-manager.lib.homeManagerConfiguration {
+      pkgs = nixpkgs.legacyPackages.${system};
+      extraSpecialArgs = {
+        legacyPkgs = nixpkgs-legacy.legacyPackages.${system};
+        # Office Shell loads QML and helpers into the system's patched KDE session.
+        plasmaPkgs =
+          if name == "lenovo" then
+            nixosConfigurations.${name}.pkgs
+          else
+            nixpkgs-system.legacyPackages.${system};
+      };
+      modules = [
+        catppuccin.homeModules.catppuccin
+        ../home
+        host.homeModule
+        { home = host.account; }
+      ];
+    }
+  ) hosts;
 }

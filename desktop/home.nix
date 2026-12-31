@@ -35,14 +35,13 @@ let
     pkgs = plasmaPkgs;
   };
   k = plasmaPkgs.kdePackages;
-  plasmaAudio = import ./extensions/audio/plasma-pa.nix { inherit (k) plasma-pa; };
   quickSettingsQml = lib.makeSearchPath "lib/qt-6/qml" [
     k.bluedevil
     k.bluez-qt
     k.kcmutils
     k.kitemmodels
     k.plasma-nm
-    plasmaAudio
+    k.plasma-pa
     k.powerdevil
   ];
 in
