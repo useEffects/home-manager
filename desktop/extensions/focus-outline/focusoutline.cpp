@@ -4,6 +4,7 @@
 #include <effect/effecthandler.h>
 #include <effect/effectwindow.h>
 #include <scene/outlinedborderitem.h>
+#include <scene/surfaceitem.h>
 #include <scene/windowitem.h>
 #include <wayland/layershell_v1.h>
 #include <wayland/surface.h>
@@ -12,7 +13,9 @@
 #include <KColorScheme>
 #include <KConfigWatcher>
 #include <KSharedConfig>
-#include <QPointer>
+
+#include <algorithm>
+#include <map>
 
 namespace KWin
 {
@@ -23,13 +26,14 @@ class FocusOutline : public Effect
 public:
     FocusOutline()
     {
-        m_outline.setZ(1);
-        connect(effects, &EffectsHandler::windowActivated, this, &FocusOutline::setWindow);
-        connect(effects, &EffectsHandler::activeFullScreenEffectChanged, this, &FocusOutline::updateOutline);
-        connect(effects, &EffectsHandler::screenLockingChanged, this, &FocusOutline::updateOutline);
+        connect(effects, &EffectsHandler::windowAdded, this, &FocusOutline::watchWindow);
+        connect(effects, &EffectsHandler::activeFullScreenEffectChanged, this, &FocusOutline::updateOutlines);
+        connect(effects, &EffectsHandler::screenLockingChanged, this, &FocusOutline::updateOutlines);
         connect(m_palette.get(), &KConfigWatcher::configChanged, this, &FocusOutline::updateColor);
         updateColor();
-        setWindow(effects->activeWindow());
+        for (auto *window : effects->stackingOrder()) {
+            watchWindow(window);
+        }
     }
 
     bool blocksDirectScanout() const override
@@ -38,64 +42,96 @@ public:
     }
 
 private:
-    void setWindow(EffectWindow *window)
+    void watchWindow(EffectWindow *effectWindow)
     {
-        m_outline.setParentItem(nullptr);
-        if (m_window) {
-            disconnect(m_window, nullptr, this, nullptr);
+        auto *window = effectWindow->window();
+        if (window->isDeleted()) {
+            return;
         }
-        m_window = window ? window->window() : nullptr;
-        if (m_window) {
-            connect(m_window, &Window::closed, this, [this] { setWindow(nullptr); });
-            connect(m_window, &Window::frameGeometryChanged, this, &FocusOutline::updateOutline);
-            connect(m_window, &Window::maximizedChanged, this, &FocusOutline::updateOutline);
-            connect(m_window, &Window::fullScreenChanged, this, &FocusOutline::updateOutline);
-            connect(m_window, &Window::targetScaleChanged, this, &FocusOutline::updateOutline);
+        auto [entry, added] = m_outlines.try_emplace(window, RectF{}, BorderOutline{});
+        if (!added) {
+            return;
         }
-        updateOutline();
+        entry->second.setZ(-1);
+        const auto update = [this, window] { updateOutline(window, m_outlines.at(window)); };
+        connect(window, &Window::closed, this, [this, window] {
+            disconnect(window, nullptr, this, nullptr);
+            m_outlines.erase(window);
+        });
+        connect(window, &Window::activeChanged, this, update);
+        connect(window, &Window::frameGeometryChanged, this, update);
+        connect(window, &Window::borderRadiusChanged, this, update);
+        connect(window, &Window::decorationChanged, this, update);
+        connect(window, &Window::surfaceChanged, this, update);
+        connect(window, &Window::readyForPaintingChanged, this, update);
+        connect(window, &Window::minimizedChanged, this, update);
+        connect(window, &Window::maximizedChanged, this, update);
+        connect(window, &Window::fullScreenChanged, this, update);
+        connect(window, &Window::targetScaleChanged, this, update);
+        update();
     }
 
     void updateColor()
     {
-        const KColorScheme scheme(QPalette::Active, KColorScheme::Window, m_palette->config());
-        m_color = scheme.decoration(KColorScheme::FocusColor).color();
-        updateOutline();
+        const KColorScheme button(QPalette::Active, KColorScheme::Button, m_palette->config());
+        const KColorScheme window(QPalette::Active, KColorScheme::Window, m_palette->config());
+        m_neutral = button.background(KColorScheme::NormalBackground).color();
+        m_accent = window.decoration(KColorScheme::FocusColor).color();
+        updateOutlines();
     }
 
-    void updateOutline()
+    void updateOutlines()
     {
-        if (!m_window || m_window->isDeleted() || m_window->isInternal() || m_window->isUnmanaged()
-            || m_window->isPopupWindow() || (!m_window->isNormalWindow() && !m_window->isDialog())
-            || m_window->maximizeMode() != MaximizeRestore || m_window->isFullScreen()
+        for (auto &[window, outline] : m_outlines) {
+            updateOutline(window, outline);
+        }
+    }
+
+    void updateOutline(Window *window, OutlinedBorderItem &outline)
+    {
+        const auto detach = [&outline] {
+            outline.setParentItem(nullptr);
+            outline.setCornerSource(nullptr);
+        };
+        if (!window->readyForPainting() || window->isDeleted() || window->isInternal() || window->isUnmanaged()
+            || window->isPopupWindow() || (!window->isNormalWindow() && !window->isDialog())
+            || window->isMinimized() || window->maximizeMode() != MaximizeRestore || window->isFullScreen()
             || effects->isScreenLocked() || effects->hasActiveFullScreenEffect()) {
-            m_outline.setParentItem(nullptr);
+            detach();
             return;
         }
 
         // Shell surfaces such as KRunner already draw the Plasma dialog frame.
-        if (const auto *surface = m_window->surface(); surface && surface->role() == LayerSurfaceV1Interface::role()) {
-            m_outline.setParentItem(nullptr);
+        if (const auto *surface = window->surface(); surface && surface->role() == LayerSurfaceV1Interface::role()) {
+            detach();
             return;
         }
 
-        const BorderOutline outline(HAIRLINE_PIXELS / m_window->targetScale(), m_color);
-        const RectF frame(QPointF(), m_window->frameGeometry().size());
-        const RectF innerRect = outline.deflate(frame);
-        if (innerRect.isEmpty()) {
-            m_outline.setParentItem(nullptr);
+        auto *windowItem = window->windowItem();
+        const RectF frame(QPointF(), window->frameGeometry().size());
+        if (!windowItem || frame.isEmpty()) {
+            detach();
             return;
         }
 
-        // Paint above the client and decoration, but below other windows and popups.
-        m_outline.setInnerRect(innerRect);
-        m_outline.setOutline(outline);
-        m_outline.setParentItem(m_window->windowItem()->windowContainer());
+        const bool decorated = window->isDecorated();
+        const bool active = window->isActive();
+        const BorderRadius radii = decorated ? window->borderRadius() : BorderRadius{};
+        const qreal limit = std::min(frame.width(), frame.height()) / 2;
+        const auto radius = [limit](qreal value) { return std::min(value, limit); };
+        const BorderRadius clipped(radius(radii.topLeft()), radius(radii.topRight()),
+                                   radius(radii.bottomRight()), radius(radii.bottomLeft()));
+        const qreal pixel = 1 / window->targetScale();
+        outline.setOutline(BorderOutline(HAIRLINE_PIXELS * pixel, active ? m_accent : m_neutral, clipped));
+        outline.setCornerSource(decorated ? nullptr : windowItem->surfaceItem());
+        outline.setInnerRect(frame);
+        outline.setParentItem(windowItem->windowContainer());
     }
 
     const KConfigWatcher::Ptr m_palette = KConfigWatcher::create(KSharedConfig::openConfig(QStringLiteral("kdeglobals")));
-    QColor m_color;
-    QPointer<Window> m_window;
-    OutlinedBorderItem m_outline{{}, BorderOutline{}};
+    QColor m_neutral;
+    QColor m_accent;
+    std::map<Window *, OutlinedBorderItem> m_outlines;
 };
 }
 

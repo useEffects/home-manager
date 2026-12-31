@@ -282,6 +282,8 @@ in
           # The patched compact preset takes its diameter and pitch from the shared tokens.
           IconSize = "IconSmallMedium";
           WindowCornerRadius = design.radius.window;
+          # Without side or bottom decorations those corners are the app's pixels.
+          RoundAllCornersWhenNoBorders = false;
           DrawTitleBarSeparator = false;
           ColorizeWindowOutlineWithButton = false;
         };

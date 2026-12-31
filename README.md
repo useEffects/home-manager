@@ -351,17 +351,26 @@ Kitty; notification cards inside the list stay borderless. Spotlight (KRunner)
 uses its shell frame, not the application outline.
 
 Overview window and workspace previews have compact corners and an inset that
-keeps the previews whole. Inactive previews use the neutral
-hairline; selection uses the Catppuccin accent. KWin draws a square inset
-hairline on the focused, restored app window or dialog, whether the app or
-Klassy provides its titlebar. Inactive, maximized and fullscreen windows have
-no outline.
+keeps the previews whole. Inactive previews use the neutral hairline; selection
+uses the Catppuccin accent.
+
+KWin draws a one-device-pixel outline directly outside restored app windows and dialogs:
+accent when focused and the neutral popup edge when unfocused. It follows
+Klassy's frame or samples the app's rendered corners and XWayland shape without
+clipping app content. Opaque square or ambiguous client corners are not forced
+to round. Klassy rounds the titlebar, but leaves bare client corners square
+where there is no decoration to round. Minimized, maximized (including partial
+maximize), and fullscreen windows get no outline. Klassy and Lenovo's GTK
+window decorations do not draw outer shadows; apps drawing their own shadows
+into their content can still show them. The square fallback can leave a gap
+at the rounded corners of native Wayland Firefox: its visible frame spans
+several surfaces, not one contour the effect can sample safely.
 
 | Directory | What it draws |
 | --- | --- |
 | `desktop/extensions/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
 | `desktop/extensions/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
-| `desktop/extensions/focus-outline/` | Focused app window hairline (KWin scene item) |
+| `desktop/extensions/focus-outline/` | App window hairlines (KWin scene items) |
 | `desktop/session/` | Lock screen and power menu |
 | `desktop/theme/` | Plasma surfaces, color schemes, icons, and Qt and Dolphin style patches |
 

@@ -49,6 +49,9 @@ in
     (_: prev: {
       kdePackages = prev.kdePackages.overrideScope (
         _: kde: {
+          kwin = kde.kwin.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./extensions/focus-outline/kwin-surface-outline.patch ];
+          });
           # Plasma installs this output for legacy clients; keep Qt 6 Breeze stock.
           breeze = kde.breeze // {
             qt5 = appTabs.breeze5 kde.breeze;

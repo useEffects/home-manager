@@ -1,7 +1,7 @@
 {
   "KPlugin": {
-    "Name": "Focused window hairline",
-    "Description": "Draw a thin border inside the focused, unmaximized window",
+    "Name": "Window hairline",
+    "Description": "Draw a hairline outside restored application windows",
     "Category": "Appearance",
     "EnabledByDefault": false,
     "License": "GPL-2.0-or-later"

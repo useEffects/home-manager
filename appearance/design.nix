@@ -25,7 +25,7 @@ rec {
     bar = 2;
     meter = 4;
     control = 9;
-    window = 0;
+    window = 14;
     tile = popover.radius - popover.padding;
   };
 
