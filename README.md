@@ -401,6 +401,12 @@ press **Ctrl+Alt+F2** to go back.
 The first login sets 110% display scale and natural touchpad scrolling. Change
 either in System Settings; later builds leave your choice alone.
 
+Lenovo's Home Manager profile installs ONLYOFFICE Desktop Editors. Fully quit and
+reopen it after switching between Catppuccin Mocha and Latte. The profile sets the
+launcher and editor interface palette and hides the interface theme picker.
+Document colors and formatting swatches stay unchanged, and the page-background
+toggle still works in Mocha.
+
 ### Desktop architecture
 
 `desktop/nixos.nix` and `desktop/home.nix` are the system and user entry points.
