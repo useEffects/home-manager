@@ -24,7 +24,7 @@ let
     fi
     export CATPPUCCIN_PLASMA=1
     export XDG_CONFIG_DIRS="$config:''${XDG_CONFIG_DIRS:-/etc/xdg}"
-    export XDG_DATA_DIRS="$data/appearance/share:$data/panel/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:/etc/office-shell"
+    export XDG_DATA_DIRS="$data/appearance/share:$data/panel/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
     exec ${workspace}/libexec/plasma-dbus-run-session-if-needed ${lib.getExe' workspace "startplasma-wayland"} "$@"
   '';
   session = pkgs.writeTextFile {
@@ -42,9 +42,8 @@ let
   };
 in
 {
-  imports = [ ./extensions/spectacle/spectacle.nix ];
-
   services.desktopManager.plasma6.enable = true;
+  environment.plasma6.excludePackages = [ pkgs.kdePackages.spectacle ];
   nixpkgs.overlays = [
     (_: prev: {
       kdePackages = prev.kdePackages.overrideScope (
@@ -80,10 +79,6 @@ in
     background = "${wallpapers.lockScreen}/${flavor}.png";
   };
   programs.kde-pim.enable = false;
-
-  # Use a new, stable path so profiles that ran office-dock.js run this update too.
-  environment.etc."office-shell/plasma/shells/org.kde.plasma.desktop/contents/updates/remove-office-dock.js".source =
-    ./remove-office-dock.js;
 
   # Klassy draws both Qt widgets and window frames and must match KDE's Qt.
   environment.systemPackages = [

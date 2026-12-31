@@ -1,13 +1,11 @@
-{ pkgs, ... }:
+{ plasmaPkgs, ... }:
 
 let
-  inherit (pkgs.kdePackages) spectacle;
+  spectacle = plasmaPkgs.kdePackages.spectacle.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./spectacle-lazy-export.patch ];
+  });
 in
 {
-  environment.plasma6.excludePackages = [ spectacle ];
-  environment.systemPackages = [
-    (spectacle.overrideAttrs (old: {
-      patches = (old.patches or [ ]) ++ [ ./spectacle-lazy-export.patch ];
-    }))
-  ];
+  home.packages = [ spectacle ];
+  systemd.user.packages = [ spectacle ];
 }

@@ -34,6 +34,9 @@ let
     inherit lib palette accent;
     pkgs = plasmaPkgs;
   };
+  dockMigration = pkgs.writeTextDir "plasma/shells/org.kde.plasma.desktop/contents/updates/remove-office-dock.js" (
+    builtins.readFile ./remove-office-dock.js
+  );
   k = plasmaPkgs.kdePackages;
   quickSettingsQml = lib.makeSearchPath "lib/qt-6/qml" [
     k.bluedevil
@@ -47,6 +50,7 @@ let
 in
 {
   imports = [
+    ./extensions/spectacle/spectacle.nix
     ./palette-switcher.nix
     ./spotlight.nix
   ];
@@ -87,6 +91,8 @@ in
           export QT_QPA_PLATFORMTHEME=kde
           # GTK reads later config directories last, then applies user settings.
           export XDG_CONFIG_DIRS="''${XDG_CONFIG_DIRS:-/etc/xdg}:''${XDG_CONFIG_HOME:-$HOME/.config}/catppuccin-plasma/gtk"
+          # Plasma skips updates under XDG_DATA_HOME; append so the installed shell still wins.
+          export XDG_DATA_DIRS="''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:${dockMigration}"
           export QML_IMPORT_PATH=${lib.escapeShellArg quickSettingsQml}''${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}
           # Qt searches this one first, so the panel's overlay wins over KDE's.
           export QML2_IMPORT_PATH=${panel}/lib/qml''${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}
