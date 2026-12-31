@@ -13,6 +13,13 @@ NixOS settings:
 | `homelab` | `may` | Azure VM |
 | [`homelab-identity`](hosts/homelab-identity/) | `may` | Separate Azure identity and password vault VM |
 
+`flake.nix` pins inputs and assembles the public outputs.
+[`hosts/workstations.nix`](hosts/workstations.nix) composes Home Manager and
+NixOS from the workstation entry points. [`hosts/legacy-homelab.nix`](hosts/legacy-homelab.nix)
+composes the original VM configurations. The [homelab topology](nixos/homelab-topology/default.nix)
+uses one role inventory for the Juniper, Mayzee, and Aprilia modules, Azure
+configurations, and seed images.
+
 `home/` owns the shared applications, desktop, GNOME metrics, and Copilot
 configuration. `nixos/common/` supplies the shared GNOME and system browser
 settings; Lenovo uses SDDM instead of GDM. `appearance/` shares Catppuccin and
@@ -49,10 +56,17 @@ existing profile directory in the host module. Fully quit
 and reopen Firefox to load Firefox Color, uBlock Origin, and Stylus from
 version-pinned, signed Mozilla Add-ons packages in the Nix store. The managed
 browser includes these bundles even on systems whose OS policy overrides the
-package policy. The Lenovo's original Firefox registry and browsing data are
-not replaced. For new Firefox profiles, Home Manager preloads the
-[Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with
-both desktop palettes. Gmail and LeetCode are excluded. Existing profiles
+package policy. The policy grants private-window access only to these managed
+add-ons, and Firefox still honors add-ons that opt out of private browsing.
+Firefox sets DuckDuckGo as the regular and private search default when the
+policy first applies or its search defaults change, including in existing
+profiles. Those defaults aren't locked. The Lenovo's original Firefox registry
+and browsing data are not replaced. On Lenovo, Firefox uses its native tab
+shapes with Catppuccin colors. Tabs and browser popovers have no drop shadows.
+Kitty uses rounded Powerline separators with neutral and accent colors.
+For new Firefox profiles, Home Manager preloads the
+[Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with both
+desktop palettes. Gmail and LeetCode are excluded. Existing profiles
 can install or refresh the bundle through
 **Stylus → Manage → Import** using
 `${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/stylus-import.json`. The bundle
@@ -70,7 +84,7 @@ Console uses Zsh and a native Catppuccin terminal palette, independently of the
 system login shell. Each switch publishes the profile's desktop entries to the
 user applications directory and refreshes its desktop database. The Firefox
 launcher always runs the Home Manager browser; the Lenovo system layer also
-provides the same add-on policies to the system browser.
+provides the same Firefox policies to the system browser.
 `~/.config/home-manager` points to the activated source snapshot.
 Run `home-manager generations` to find previous generations for rollback.
 Home Manager and NixOS keep the latest four generations when switching forward.
@@ -85,10 +99,16 @@ activating the NixOS configuration, use
 
 Home Manager and NixOS build Latte as a native specialisation of the default
 Mocha configuration. GNOME's **Dark Style** button activates both prebuilt
-variants without rebuilding, rebooting, or adding a history entry. NixOS keeps
-Mocha as the boot default. On the shared NixOS configuration, only `wheel`
-members can start either of the two fixed system theme services. Install the
-NixOS generation with `nixos-rebuild switch` once before using the system toggle.
+variants without rebuilding, rebooting, or adding a history entry. Only `wheel`
+members can start the two fixed system theme services. Activate or boot the
+matching NixOS generation before using the switcher.
+
+Lenovo boots Mocha, including the SDDM login screen. Staging Lenovo with
+`nixos-rebuild boot` hides generated Latte entries for both the new and retained
+generations without changing normal rollback entries. The Latte system remains
+available to the desktop at runtime; changing the palette does not restart SDDM
+or restyle its already running greeter.
+
 Both Shell palettes are available before the selection is applied. The Shell
 theme adapts Catppuccin's split menu buttons to the GNOME 51 layout. GTK 4.20
 and later keep both palettes in the same stylesheet, so open windows can follow
@@ -103,10 +123,12 @@ close (red) on the right. Window titles use the active palette's foreground. VS 
 decorations. Only Kitty's Wayland renderer is rebuilt; its other binaries
 come from the pinned package. Kitty uses GNOME's appearance for both its
 terminal palette and Wayland frame. Copilot Desktop's launcher loads both GTK 3
-palettes and follows GNOME for its native window chrome; its web content uses
-the app's own theme setting. Reload Kitty's config and restart Copilot Desktop
-once after installing the integration. Files, Console, and GNOME Settings use
-GTK 4. Other GTK 3 apps may still need a restart after switching palettes.
+palettes and follows GNOME for its native window chrome. In Office Shell,
+Copilot takes the active Home Manager palette when it opens. Its web content
+uses the app's own theme setting. Reload Kitty's config and restart Copilot
+Desktop once after installing the integration. Files, Console, and GNOME
+Settings use GTK 4. Other GTK 3 apps may still need a restart after switching
+palettes.
 
 `neofetch` opens the shared Fastfetch summary with an aligned layout and a
 blue, pink, and light Catppuccin NixOS snowflake. Ranger uses the active
@@ -142,6 +164,8 @@ is green below 65°C, yellow from 65°C, and red from 80°C. Quick Settings
 gives controls their own Catppuccin accents and uses contrasting knobs on
 the audio and brightness sliders. The clock menu lists notifications as
 separate cards, including multiple notifications from the same app.
+Volume keys and the Quick Settings slider share Plasma's output-volume service.
+The slider follows the default output and cancels a drag if that output changes.
 The top bar groups app tray icons in one full-height hover area with the same
 padding and spacing as Quick Settings. Each app keeps its own menu.
 The equalizer gives each of its seven frequency bands a Catppuccin color and
@@ -158,7 +182,9 @@ still groups windows by app.
 GNOME selects separate Latte and Mocha ribbon wallpapers for light and dark
 mode. Home Manager builds both at 4K from [the ribbon artwork](wallpapers/wavy.html)
 using Catppuccin gradient stops on the original ribbon composition, without a
-swatch row or rendered PNGs in Git. The panel extension displays the
+swatch row or rendered PNGs in Git. On Plasma, the same ribbons are the
+light and dark defaults on displays without a wallpaper override.
+The panel extension displays the
 [Nepal artwork](wallpapers/nepal-lockscreen.html) on the lock-screen clock
 in the active palette and leaves GNOME's password prompt background alone.
 The artwork uses symbols from the public-domain
@@ -202,38 +228,171 @@ and registry. The `lenovo-april-migration` package remains an alias for the
 standard Lenovo Home Manager activation. The `aprilia` account and runner
 workloads belong to the desktop, not the laptop.
 
-## Lenovo Plasma
+## Phone camera for Meet on Lenovo
 
-Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Catppuccin
-Plasma (Wayland)** by default. GNOME stays selectable in SDDM's session menu; the
-desktop host still uses GNOME and GDM. GNOME can't lock its own screen without
-GDM running, so use Plasma when the laptop needs to lock.
+For a live camera, Lenovo pulls encrypted SRT from the phone and serves a
+local browser player. No `sudo`, NixOS rebuild, public IP, DNS, or port
+forwarding is needed. The relay itself needs only Wi-Fi, not internet access.
+For an already-recorded video, skip the relay: share the phone screen in Meet
+and play the video on the phone.
 
-NixOS supplies KDE, SDDM, and the widget style, while Home Manager supplies the
-panel, icons, fonts, and palette. As `april`, activate the Lenovo Home Manager
-profile first:
+1. As your usual Lenovo user, run `home-manager switch --flake .#lenovo --max-jobs 1 --cores 1`
+   from this checkout. Connect both devices to the same trusted Wi-Fi (not a
+   guest network that isolates clients). Allow local-network access on the
+   phone if prompted, and look up its Wi-Fi IPv4 address.
+2. Generate a passphrase locally with `openssl rand -hex 24`. In
+   [Larix Broadcaster](https://softvelum.com/larix/) or another SRT camera app
+   with Listener support, add a connection with URL `srt://PHONE_IP:8890`
+   (use the phone's Wi-Fi IP), **SRT mode: Listener** (Listen), and the
+   passphrase in the **SRT passphrase** field. Leave the stream ID empty.
+   If shown, set **SRT pbkeylen** to `16` and **Max listener connections** to `1`.
+   Select H.264 video and AAC audio. Start streaming with the phone unlocked
+   and leave the camera app in the foreground.
+3. On Lenovo, create the private environment file before putting the secret
+   in it:
+
+   ```sh
+   camera_dir="${XDG_CONFIG_HOME:-$HOME/.config}/lenovo-camera"
+   install -d -m 700 "$camera_dir"
+   touch "$camera_dir/source.env"
+   chmod 600 "$camera_dir/source.env"
+   ```
+
+   Edit `source.env` in that directory and add this one line, replacing
+   `PHONE_IP` and `PASSPHRASE` (the 48 lowercase hex characters from step 2):
+
+   ```ini
+   MTX_PATHS_CAMERA_SOURCE=srt://PHONE_IP:8890?passphrase=PASSPHRASE
+   ```
+
+   Keep this file out of Git and the Nix store. If the phone's IP changes,
+   update the app connection and this file, then restart the user service.
+4. Run `systemctl --user start lenovo-camera.service`. On Lenovo, open
+   <http://127.0.0.1:8888/camera/> in Chrome or Chromium. In Meet, choose
+   **Present now → A tab** and select the player tab. To share camera audio,
+   unmute the player and turn on tab audio.
+
+Stop the service with `systemctl --user stop lenovo-camera.service` and stop
+the phone stream when done. Nothing starts at login. For errors, use
+`journalctl --user -u lenovo-camera.service`. The relay does not record or
+transcode; HLS adds a few seconds of delay and Meet still re-encodes the tab.
+The player is accessible only on Lenovo, not on a second phone.
+
+Larix documents single-peer SRT Listen for Android and iOS without listing it
+as Premium. Its [free streaming limit](https://softvelum.com/larix/premium/)
+is 30 minutes without a watermark, then up to 30 more minutes with an overlay.
+That is an app limit, not a relay requirement.
+
+## Office Shell on Lenovo
+
+Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Office
+Shell (Wayland)** by default. Office Shell uses KDE Plasma with this
+repository's desktop extensions and patches. The Home Manager panel and
+NixOS session use the same Lenovo KDE packages. The existing `catppuccin-plasma`
+session ID and user configuration paths have not changed. Stock Plasma and GNOME stay
+selectable in SDDM; the desktop host still uses GNOME and GDM. GNOME can't lock
+its own screen without GDM running, so use Office Shell when the laptop needs
+to lock.
+
+Home Manager owns the panel, user theme and fonts, Firefox, patched Spectacle,
+`lenovo-cooling-status`, the dock migration, and the Baloo and PowerDevil
+defaults. Those defaults apply in Office Shell and stock Plasma without
+replacing settings saved in System Settings. NixOS keeps boot and login, SDDM
+and greeter fonts, palette specialisations, GNOME's AC-lid policy, firmware
+services, and the KWin and Qt style plugins.
+
+As `april`, activate the Lenovo Home Manager profile first:
 
 ```sh
 home-manager switch --flake .#lenovo
 ```
 
-Then stage the system for the next boot without switching the running session:
+Then stage the system for the next boot without switching the running session.
+A NixOS rebuild is needed to remove the old system copies:
 
 ```sh
 sudo nixos-rebuild boot --flake .#lenovo
 ```
 
 The first Plasma login seeds the layout; later builds don't reset it. The Crust
-panel has workspace pills, vitals, a centered clock, download speed, and a
-spectrum for the default output. The clock opens notifications and the calendar;
-the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
-and status messages use the same thick slider at the bottom of the screen.
+panel shows numbered workspaces, vitals, a centered clock, download speed, and
+a spectrum for the default output. Controls sit directly on the bar with a
+solid highlight only while hovered; the current workspace number uses the
+accent color. The clock opens notifications and the calendar; the status icons
+or **Super+Shift+Q** open Quick Settings. Volume, brightness, and status
+messages use the same thick slider at the bottom of the screen. Use the volume
+chevron to choose the default output.
 
-**Super** opens the app launcher; type to search apps and settings. A short swipe up
-with three or four fingers, **Super+W**, or the top-left corner shows open windows;
-swipe down to go back, and middle-click a window to close it. Swiping sideways
-changes desktop. **Super+V** shows clipboard history. Dolphin is "Files" in Plasma;
-GNOME keeps its own.
+New Office Shell profiles start with just the top bar. At the next Office
+Shell sign-in after the update, Plasma removes the former Office Dock and
+its panel if that panel contains only the dock. Panels with other widgets,
+their settings, and the desktop wallpaper are left alone.
+
+The Wi-Fi and Bluetooth tiles still toggle their radios; their chevrons open
+nearby networks and paired devices. New password-protected networks open KDE's
+Wi-Fi settings, and **Pair New Device** opens KDE's Bluetooth wizard.
+
+**Super+Space** opens KRunner in the center of the active screen, a third of the
+way down. Type an app, a setting, a calculation, or an indexed filename; use the
+arrow keys to select, **Enter** to open, or **Esc** to dismiss. The search field
+sits directly on the popup and results use compact icons. Type `?` for search
+help. File search uses Baloo's filename-only indexing by default and respects
+existing search settings. **Super** opens the app launcher. For a repeated
+search, it puts the last result you opened first if it still matches, ignoring
+differences in case and spacing. Those choices stay in the local launcher
+configuration.
+
+A short swipe up with three or four
+fingers, **Super+W**, or the top-left corner shows open windows;
+click a preview or its title to switch to it, or use its **×** button (or
+middle-click) to close it without leaving Overview. Swipe down to go back, or
+sideways to change desktops.
+**Super+V** shows clipboard history. Dolphin is "Files" in Plasma; GNOME keeps its own.
+
+**Super+Shift+Print** opens Spectacle's region selector. **Shift+Print** captures
+the full screen, and **Super+Print** captures the active window. Spectacle looks
+up installed image handlers when you open **Export**, not when the region
+selector starts. Your save and clipboard preferences still apply.
+
+On Lenovo, Baloo indexes filenames and basic metadata, not file contents.
+KRunner and Dolphin can still find indexed files by name. To opt in to content
+indexing, use **System Settings > File Search**. An explicit user setting takes
+precedence over the profile default, which does not reset an existing index.
+
+To compare idle RAM across generations, use a fresh Plasma login with the same
+power state, indexed folders, and terminal setup. Do not restore browser, chat,
+editor, or build workloads. Record any ongoing indexing separately; for the
+settled baseline, wait for `balooctl6 status` to report `Idle` with no files
+waiting for content indexing. Take five samples one minute apart in each run:
+
+```sh
+awk '
+  /^MemTotal:/     { total = $2 }
+  /^MemAvailable:/ { available = $2 }
+  /^SwapTotal:/    { swap = $2 }
+  /^SwapFree:/     { swapFree = $2 }
+  END {
+    printf "RAM used: %.0f MiB (%.1f%%); swap used: %.0f MiB\n",
+      (total - available) / 1024, 100 * (total - available) / total,
+      (swap - swapFree) / 1024
+  }
+' /proc/meminfo
+```
+
+`MemAvailable` estimates how much RAM new programs can use without swapping,
+including reclaimable cache. On the 7.4 GiB Lenovo, 20% used is about 1,517 MiB.
+After sampling, check that KRunner still finds a known indexed filename.
+
+The panel's disk percentage matches `df /home`: it excludes unused filesystem
+reserves and rounds up, rather than counting reserved blocks as used.
+
+The Plasma Files launcher gives Dolphin's Places sidebar a GNOME Files-style
+inset. Hover uses a quiet neutral fill, while selected files keep a muted
+accent. The defaults use small icons, compact preview rows, and no floating
+selection badges; Ctrl/Shift selection still works. Existing profiles keep
+saved `dolphinrc` values, Places, tabs, and per-folder views. Quit Dolphin and
+reopen it from Files to pick up the styling and any defaults you haven't
+overridden.
 
 The lock screen accepts typing as soon as it appears. If it ever refuses the right
 password, press **Ctrl+Alt+F3**, log in, run `sudo loginctl unlock-sessions`, and
@@ -242,26 +401,90 @@ press **Ctrl+Alt+F2** to go back.
 The first login sets 110% display scale and natural touchpad scrolling. Change
 either in System Settings; later builds leave your choice alone.
 
-### Design
+### Desktop architecture
 
-[`appearance/design.nix`](appearance/design.nix) holds every size: text, spacing,
+`desktop/nixos.nix` and `desktop/home.nix` are the system and user entry points.
+Lenovo's display scaling, lid policy and boot settings remain in `hosts/lenovo/`.
+The shared palettes, fonts and window-control tokens remain under `appearance/`.
+
+[`appearance/design.nix`](appearance/design.nix) holds shared sizes: text, spacing,
 corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
 window frames), and Dolphin all read it, so change values there rather than in a
-component. Surfaces are flat, with no borders, shadows, blur, or translucency.
+component. Status-bar icon boxes use rounded, opaque fills without borders.
+Hover, keyboard focus, and open states are distinguished by fill alone.
+Tooltips, notification toasts and on-screen displays use a rounded 1 px neutral
+edge. Open controls such as the launcher, clock, Quick Settings and Power
+Options use the primary accent on the popup frame, not on the icon box.
+Popups and previews are shadow-free. Popups share a 12 px content inset with
+Kitty; notification cards inside the list stay borderless. Plasma input fields
+use a focus underline rather than a nested box. Spotlight (KRunner) uses its
+shell frame, not the application outline.
+
+Overview window and workspace previews have compact corners and an inset that
+keeps the previews whole. Inactive previews use the neutral hairline; selection
+uses the Catppuccin accent.
+
+KWin draws a one-device-pixel outline directly outside restored app windows and dialogs:
+accent when focused and the neutral popup edge when unfocused. It follows
+Klassy's frame or samples the app's rendered corners and XWayland shape without
+clipping app content. Opaque square or ambiguous client corners are not forced
+to round. Klassy rounds the titlebar, but leaves bare client corners square
+where there is no decoration to round. Minimized, maximized (including partial
+maximize), and fullscreen windows get no outline. Klassy and Lenovo's GTK
+window decorations do not draw outer shadows; apps drawing their own shadows
+into their content can still show them. Undecorated Wayland clients with
+subsurfaces, including native Wayland Firefox, keep their own chrome without
+the synthetic outline because the effect cannot sample their composed corners.
 
 | Directory | What it draws |
 | --- | --- |
-| `nixos/plasma/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
-| `nixos/plasma/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
-| `nixos/plasma/session/` | Lock screen and power menu |
+| `desktop/extensions/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
+| `desktop/extensions/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
+| `desktop/extensions/focus-outline/` | App window hairlines (KWin scene items) |
+| `desktop/session/` | Lock screen and power menu |
+| `desktop/theme/` | Plasma surfaces, color schemes, icons, and Qt and Dolphin style patches |
 
-Status and action glyphs are Google's Material Symbols, listed once in
-[`nixos/plasma/icons.json`](nixos/plasma/icons.json) against the standard icon
-names that apps ask for. Everything else comes from WhiteSur, with folders tinted
-in the accent. Tray apps keep their own artwork and menus.
+Office Shell's default Alt+Tab layout uses KDE's Thumbnail Grid with the same
+preview frames as Overview. A layout chosen in System Settings takes precedence;
+if the Office Shell layout is missing, KWin falls back to the stock grid.
 
-`nixos/plasma/klassy-flat.patch` removes Klassy's outlines and shadows. If a
-Klassy update rejects it, the system build fails before anything is activated.
+Settings, menus, status controls and file-manager places use Google's Material
+Symbols, listed in [`desktop/theme/icons.json`](desktop/theme/icons.json) against
+the standard icon names apps request. Unmapped icons fall back to stock themes.
+The app tray uses WhiteSur artwork only for explicitly named apps and
+otherwise display the app's own icon. Panel and Overview controls share a
+16 px glyph box with the traffic-light diameter in Klassy, GTK, Firefox and
+Kitty. Klassy centers each dot in a 24 px button instead of sizing it from the
+titlebar font. The titlebar uses
+the same compact margin above and below the button row. Tray and Overview app
+artwork stays unmodified in a 14 px box to balance the inset glyphs; notification
+artwork (24 px), launcher thumbnails (40 px), the battery's inset charging bolt
+and the power menu's standalone action icons intentionally use their own sizes.
+
+Zorin's [paired shell themes](https://github.com/ZorinOS/zorin-desktop-themes)
+informed keeping the same control layout in both palettes. Office Shell uses
+Plasma APIs and its own opaque Catppuccin surfaces.
+
+`desktop/theme/klassy-flat.patch` flattens Klassy's controls.
+`desktop/theme/klassy-popups.patch` styles its Qt 6 widget menus, dropdowns and
+tooltips separately from window decorations. GTK 3 and 4 use the same inset and
+palette for menus, popovers and tooltips. Qt 5 uses Breeze with the same palette
+and no drop shadows. GTK 2 and applications that draw their own popups keep
+their own geometry.
+
+Native app tabs keep their original fills and contents without drop shadows.
+In Mocha and Latte, inactive tabs use the same Surface 0 hairline as Quick
+Settings; selected tabs use a hairline in the palette accent. The styles
+cover GTK 2 `GtkNotebook` (X11/XWayland, via its pixmap engine), GTK 3 and GTK 4
+`GtkNotebook`, GTK 4 libadwaita `AdwTabBar`, Qt 6 Klassy, and Qt 5 Breeze.
+The Klassy and Breeze patches affect Qt widget tabs and Qt Quick styles that
+delegate their tabs to `QStyle`, such as `org.kde.desktop`. Qt takes the
+outline colors from the application palette even when a tab supplies its
+own fill colors. The standalone Qt Quick Breeze style (`org.kde.breeze`)
+and Plasma's SVG tab art are separate and unchanged. Browser and Electron
+tabs, other custom tabs and apps that don't load the host style and palette
+do not inherit these changes. System Settings can override the default Qt
+widget style.
 
 On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 `LockScreen.qml` fails to load, KDE shows an emergency screen that can't unlock
@@ -269,8 +492,13 @@ On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 to either need a new login.
 
 Run `plasma-catppuccin mocha` or `plasma-catppuccin latte`, or use Dark Style in
-Quick Settings, to change palettes without resetting the layout. Apps that cache
-their palette may need restarting.
+Quick Settings, to switch NixOS and Home Manager together without resetting the
+layout. The switcher uses the same fixed system services as GNOME. If the
+system switch fails, Home Manager is left alone; if Home Manager fails, the
+switcher restores the previous system palette. On Plasma login, the system
+palette follows the saved Home Manager palette without changing the layout or
+writing boot entries. Plain GTK 4 apps use the active palette by default unless
+they set their own appearance. Apps that cache their palette may need restarting.
 
 Plasma's AC profile turns off the display on lid close without suspending;
 this policy still needs a check on the physical laptop before relying on it

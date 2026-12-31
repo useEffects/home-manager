@@ -1,36 +1,7 @@
 { pkgs, ... }:
 
 let
-  fanMode = "/sys/bus/platform/devices/VPC2004:00/fan_mode";
-  coolingMode = "4";
-  coolingStatus = pkgs.writeShellApplication {
-    name = "lenovo-cooling-status";
-    text = ''
-      if ! read -r mode < ${fanMode}; then
-        echo 'Lenovo firmware cooling mode is unavailable.' >&2
-        exit 1
-      fi
-      printf 'Firmware fan mode: %s (configured: %s)\n' "$mode" ${coolingMode}
-      status=0
-      if [[ "$mode" != ${coolingMode} ]]; then
-        echo 'The firmware has not retained the configured cooling mode.' >&2
-        status=1
-      fi
-
-      for monitor in /sys/class/hwmon/hwmon*; do
-        if [[ -r "$monitor/name" && $(<"$monitor/name") == coretemp &&
-              -r "$monitor/temp1_input" ]]; then
-          temperature=$(<"$monitor/temp1_input")
-          if [[ "$temperature" =~ ^[0-9]+$ ]]; then
-            printf 'CPU package: %d C\n' "$((temperature / 1000))"
-            exit "$status"
-          fi
-        fi
-      done
-      echo 'CPU package temperature is unavailable.' >&2
-      exit 1
-    '';
-  };
+  inherit (import ./cooling-settings.nix) fanMode coolingMode;
   setFanMode = ''
     setFanMode() {
       local mode=$1 attempt
@@ -50,7 +21,6 @@ let
 in
 {
   boot.kernelModules = [ "ideapad_laptop" ];
-  environment.systemPackages = [ coolingStatus ];
 
   systemd.services.lenovo-cooling = {
     description = "Apply Lenovo firmware's Efficient Thermal Dissipation mode";

@@ -1,0 +1,93 @@
+diff --git a/krunner/CMakeLists.txt b/krunner/CMakeLists.txt
+--- a/krunner/CMakeLists.txt
++++ b/krunner/CMakeLists.txt
+@@ -14,7 +14,7 @@
+
+ add_executable(krunner ${krunner_SRCS})
+
+-ecm_add_qml_module(krunner URI "org.kde.krunner.private.view" QML_FILES qml/RunCommand.qml DEPENDENCIES org.kde.plasma.core)
++ecm_add_qml_module(krunner URI "org.kde.krunner.private.view" QML_FILES qml/RunCommand.qml qml/SpotlightResultDelegate.qml DEPENDENCIES org.kde.plasma.core)
+
+ target_link_libraries(krunner PRIVATE
+     Qt::Quick
+diff --git a/krunner/qml/RunCommand.qml b/krunner/qml/RunCommand.qml
+--- a/krunner/qml/RunCommand.qml
++++ b/krunner/qml/RunCommand.qml
+@@ -100,24 +100,14 @@
++    component CompactToolButton: PlasmaComponents3.ToolButton {
++        icon.width: Kirigami.Units.iconSizes.small
++        icon.height: icon.width
++    }
++
+     RowLayout {
+         Layout.alignment: Qt.AlignTop
+
+         Keys.onEscapePressed: root.runnerWindow.visible = false
+
+-        PlasmaComponents3.ToolButton {
+-            id: usageHelpButton
+-            visible: root.runnerWindow.helpEnabled
+-            checkable: true
+-            checked: root.query.startsWith("?")
+-            // Reset if out quers starts with "?", otherwise set it to "?"
+-            onClicked: root.query = root.query.startsWith("?") ? "" : "?"
+-            icon.name: "question"
+-            Accessible.name: i18n("Show Usage Help")
+-            Accessible.description: i18n("Show Usage Help")
+-            KeyNavigation.down: queryField.activeListView
+-            PlasmaComponents3.ToolTip {
+-                text: i18n("Show Usage Help")
+-            }
+-        }
+-        PlasmaComponents3.ToolButton {
++        CompactToolButton {
+             visible: !!root.singleRunner
+             icon.name: results.singleRunnerMetaData.iconName
+             onClicked: () => {
+@@ -148,7 +138,6 @@
+
+             KeyNavigation.up: activeListView
+             KeyNavigation.down: activeListView
+-            KeyNavigation.left: usageHelpButton
+             KeyNavigation.right: configureButton
+
+             QQC2.Label {
+@@ -309,7 +298,7 @@
+                 }
+             }
+         }
+-        PlasmaComponents3.ToolButton {
++        CompactToolButton {
+             id: configureButton
+             icon.name: "configure"
+             onClicked: {
+@@ -325,7 +314,7 @@
+                 text: i18n("Configure KRunner…")
+             }
+         }
+-        PlasmaComponents3.ToolButton {
++        CompactToolButton {
+             id: pinButton
+             checkable: true
+             checked: root.runnerWindow.pinned
+@@ -364,6 +353,11 @@
+             queryField: queryField
+             singleRunner: root.singleRunner
+
++            delegate: SpotlightResultDelegate {
++                width: results.width
++                reversed: results.reversed
++            }
++
+             keyNavigationWraps: false
+             Keys.onEscapePressed: {
+                 root.runnerWindow.visible = false
+@@ -404,7 +398,7 @@
+             activeFocusOnTab: true
+             model: []
+             reuseItems: true
+-            delegate: Milou.ResultDelegate {
++            delegate: SpotlightResultDelegate {
+                 id: resultDelegate
+
+                 required property var modelData

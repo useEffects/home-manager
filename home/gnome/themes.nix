@@ -9,6 +9,7 @@ let
   inherit (config.catppuccin) flavor accent sources;
   palette = lib.importJSON "${sources.palette}/palette.json";
   colors = variant: lib.mapAttrs (_: color: color.hex) palette.${variant}.colors;
+  design = import ../../appearance/design.nix;
   typography = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant palette;
@@ -132,6 +133,19 @@ let
       ) style.buttons
     );
 
+  # In GTK the border counts separately from padding, unlike Plasma's frame inset.
+  gtkPopupInset = "${toString (design.popover.padding - design.hairline)}px";
+  gtkPopupEdge = variant: role: ''
+    border: ${toString design.hairline}px solid ${(colors variant).${role}};
+  '';
+  gtkPopupChrome = variant: ''
+    background-color: ${(colors variant).base};
+    background-image: none;
+    box-shadow: none;
+    transition: none;
+    ${gtkPopupEdge variant "surface0"}
+  '';
+
   gtk3Style =
     variant:
     let
@@ -141,7 +155,12 @@ let
     ''
       @import url("file://${theme.package}/share/themes/${theme.name}/gtk-3.0/gtk.css");
 
-      window.background, window.background:backdrop,
+      ${import ../../appearance/gtk-tabs.nix {
+        inherit lib accent;
+        colors = colors variant;
+      }}
+
+      window.background:not(.popup), window.background:not(.popup):backdrop,
       headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
       .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
         background-color: ${style.frame};
@@ -157,6 +176,41 @@ let
           control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
         ) (windowControls.geometry.pitch - 6) style
       }
+
+      menu, .csd menu, popover.background, .csd popover.background,
+      popover.background:backdrop, .csd popover.background:backdrop {
+        ${gtkPopupChrome variant}
+        border-radius: ${toString design.popover.radius}px;
+        margin: 0;
+        padding: ${gtkPopupInset};
+      }
+
+      menu:not(:backdrop), .csd menu:not(:backdrop),
+      popover.background:not(:backdrop), .csd popover.background:not(:backdrop) {
+        ${gtkPopupEdge variant accent}
+      }
+
+      tooltip.background, tooltip.background.csd {
+        ${gtkPopupChrome variant}
+        color: ${(colors variant).text};
+        border-radius: ${toString design.radius.tile}px;
+        margin: 0;
+        padding: ${gtkPopupInset};
+      }
+
+      tooltip.background label {
+        color: ${(colors variant).text};
+        text-shadow: none;
+      }
+
+      popover.background > stack, tooltip > box {
+        margin: 0;
+        padding: 0;
+      }
+
+      window.popup.csd decoration, tooltip.csd decoration {
+        box-shadow: none;
+      }
     '';
 
   gtk4Style =
@@ -169,6 +223,12 @@ let
     ''
       @media (prefers-color-scheme: ${scheme}) and (prefers-contrast: no-preference) {
         @import url("file://${theme.package}/share/themes/${theme.name}/gtk-4.0/gtk.css");
+
+        ${import ../../appearance/gtk-tabs.nix {
+          inherit lib accent;
+          colors = p;
+          gtk4 = true;
+        }}
 
         :root {
           --window-bg-color: ${style.frame};
@@ -201,9 +261,29 @@ let
           background-image: none;
         }
 
-        headerbar, headerbar.default-decoration, .card, .boxed-list, popover > contents {
+        headerbar, headerbar.default-decoration, .card, .boxed-list {
           border-color: transparent;
           box-shadow: none;
+        }
+
+        popover > contents, popover > arrow, tooltip.background {
+          ${gtkPopupChrome variant}
+          color: ${p.text};
+        }
+
+        popover > contents {
+          border-radius: ${toString design.popover.radius}px;
+          padding: ${gtkPopupInset};
+        }
+
+        popover:not(:backdrop) > contents, popover:not(:backdrop) > arrow {
+          ${gtkPopupEdge variant accent}
+        }
+
+        tooltip.background {
+          border-radius: ${toString design.radius.tile}px;
+          margin: 0;
+          padding: ${gtkPopupInset};
         }
 
         windowcontrols {
@@ -326,7 +406,7 @@ in
     gtk2 = {
       theme = null;
       extraConfig = import ../../appearance/gtk2-style.nix {
-        inherit lib accent;
+        inherit lib pkgs accent;
         colors = colors flavor;
         accentForeground = (colors "mocha").crust;
       };

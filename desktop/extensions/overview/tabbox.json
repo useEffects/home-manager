@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "KWin/WindowSwitcher",
+  "KPlugin": {
+    "Description": "Window thumbnails with the Office Shell preview frame",
+    "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+    "Id": "office_thumbnail_grid",
+    "License": "GPL-2.0-or-later",
+    "Name": "Office Shell Thumbnail Grid"
+  },
+  "X-Plasma-API": "declarativeappletscript"
+}

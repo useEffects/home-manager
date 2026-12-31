@@ -51,7 +51,12 @@ in
 
   environment.etc = {
     "xdg/gtk-2.0/gtkrc".text = import ../../appearance/gtk2-style.nix {
-      inherit lib colors accent;
+      inherit
+        lib
+        pkgs
+        colors
+        accent
+        ;
       accentForeground = palette.mocha.colors.crust.hex;
     };
     "xdg/gtk-3.0/settings.ini".text = gtkIni { gtk-application-prefer-dark-theme = dark; };

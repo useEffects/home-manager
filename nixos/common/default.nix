@@ -32,7 +32,7 @@ in
     dates = "weekly";
   };
   boot.loader.systemd-boot.configurationLimit = generationLimit;
-  system.activationScripts.pruneGenerations = ''
+  system.activationScripts.pruneGenerations.text = ''
     if [ "$systemConfig" -ef ${systemProfile} ]; then
       ${pruneGenerations}
     fi

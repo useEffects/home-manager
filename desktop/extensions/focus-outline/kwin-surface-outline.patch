@@ -1,0 +1,757 @@
+diff --git a/src/opengl/base.frag b/src/opengl/base.frag
+index 746d3aba06e963fc24072f38b02c974e4ae3775d..7ac10c8d9c2b438c3b4242b786b1eebeef705740 100644
+--- a/src/opengl/base.frag
++++ b/src/opengl/base.frag
+@@ -30,6 +30,114 @@ uniform vec4 geometryColor;
+ uniform int thickness;
+ #endif
+ 
++#if TRAIT_BORDER_SHADOW
++float shadowFalloff(float distance)
++{
++    float falloff = 1.0 - clamp(distance / float(thickness), 0.0, 1.0);
++    return falloff * falloff;
++}
++#endif
++
++#if TRAIT_SURFACE_OUTLINE
++uniform mat4 outlineToTexture;
++uniform vec4 outlineSurfaceBounds;
++uniform float cornerDepth;
++
++#if TRAIT_OUTLINE_CLIP
++uniform int cornerClipCount;
++uniform vec4 cornerClipRects[MAX_OUTLINE_CLIP_RECTS];
++
++float clipCoverage(vec2 p)
++{
++    float coverage = 0.0;
++    for (int i = 0; i < cornerClipCount; ++i) {
++        vec4 rect = cornerClipRects[i];
++        vec2 covered = clamp(p - rect.xy + 0.5, 0.0, 1.0) * clamp(rect.zw - p + 0.5, 0.0, 1.0);
++        coverage += covered.x * covered.y;
++    }
++    return min(1.0, coverage);
++}
++#endif
++
++float outlineSurfaceAlpha(vec2 p)
++{
++    if (any(lessThan(p, outlineSurfaceBounds.xy)) || any(greaterThanEqual(p, outlineSurfaceBounds.zw))) {
++        return 0.0;
++    }
++    vec2 uv = (outlineToTexture * vec4(p, 0.0, 1.0)).xy;
++#if TRAIT_MAP_EXTERNAL_TEXTURE
++    float alpha = texture2D(sampler, uv).a;
++#else
++    float alpha = texture(sampler, uv).a;
++#endif
++#if TRAIT_OUTLINE_CLIP
++    alpha *= clipCoverage(p);
++#endif
++    return alpha;
++}
++
++bool outsideFrame(vec2 p)
++{
++    return any(greaterThanEqual(abs(p - box.xy), box.zw));
++}
++
++float frameAlpha(vec2 p)
++{
++    return outsideFrame(p) ? 0.0 : outlineSurfaceAlpha(p);
++}
++
++float foreground(vec2 p)
++{
++    // Shadows are not a frame edge. Keep the coverage ramp on the foreground.
++    return smoothstep(0.30, 0.80, frameAlpha(p));
++}
++
++float nearbyForeground(vec2 p, float t)
++{
++    float d = t * 0.70710678;
++    float axial = max(max(foreground(p + vec2(t, 0.0)), foreground(p - vec2(t, 0.0))),
++                      max(foreground(p + vec2(0.0, t)), foreground(p - vec2(0.0, t))));
++    float diagonal = max(max(foreground(p + vec2(d, d)), foreground(p - vec2(d, d))),
++                          max(foreground(p + vec2(d, -d)), foreground(p - vec2(d, -d))));
++    return max(axial, diagonal);
++}
++
++float contour(vec2 p, float fallback)
++{
++    vec2 fromCenter = p - box.xy;
++    vec2 toEdge = box.zw - abs(fromCenter);
++    if (max(toEdge.x, toEdge.y) >= cornerDepth) {
++        return fallback;
++    }
++
++    vec2 outward = sign(fromCenter);
++    vec2 corner = box.xy + outward * box.zw;
++    float end = max(1.5, cornerDepth - 1.5);
++    if (min(frameAlpha(corner - outward * vec2(end, 1.5)),
++            frameAlpha(corner - outward * vec2(1.5, end))) < 0.85) {
++        return fallback;
++    }
++
++    float center = foreground(p);
++    if (center == 1.0) {
++        return 0.0;
++    }
++#if TRAIT_BORDER_SHADOW
++    float coverage = 0.0;
++    for (int d = 1; d <= thickness; ++d) {
++        float weight = shadowFalloff(float(d) - 0.5);
++        if (coverage >= weight) {
++            break;
++        }
++        coverage = max(coverage, nearbyForeground(p, float(d)) * weight);
++    }
++    return coverage * (1.0 - center);
++#else
++    return max(0.0, nearbyForeground(p, float(thickness)) - center);
++#endif
++}
++#endif
++
+ #if TRAIT_MODULATE
+ uniform vec4 modulation;
+ #endif
+@@ -48,13 +156,13 @@ void main(void)
+ {
+     vec4 result;
+ 
+-#if TRAIT_MAP_TEXTURE
++#if TRAIT_MAP_TEXTURE && !TRAIT_SURFACE_OUTLINE
+     result = texture(sampler, texcoord0);
+ #endif
+ #if TRAIT_MAP_MULTI_PLANE_TEXTURE
+     result = vec4(texture(sampler, texcoord0).x, texture(sampler1, texcoord0).rg, 1.0);
+ #endif
+-#if TRAIT_MAP_EXTERNAL_TEXTURE
++#if TRAIT_MAP_EXTERNAL_TEXTURE && !TRAIT_SURFACE_OUTLINE
+     // external textures require texture2D for sampling
+     result = texture2D(sampler, texcoord0);
+ #endif
+@@ -64,10 +172,25 @@ void main(void)
+ 
+ #if TRAIT_BORDER
+     float inner = sdfRoundedBox(position0, box.xy, box.zw, cornerRadius);
++#if TRAIT_BORDER_SHADOW
++    float coverage = shadowFalloff(inner) * smoothstep(-0.5, 0.5, inner);
++#else
+     float outer = sdfRoundedBox(position0, box.xy, box.zw + vec2(thickness), cornerRadius + vec4(thickness));
+     float f = sdfSubtract(outer, inner);
+     float df = fwidth(f);
+-    result = geometryColor * (1.0 - clamp(0.5 + f / df, 0.0, 1.0));
++    float coverage = 1.0 - clamp(0.5 + f / df, 0.0, 1.0);
++#endif
++#if TRAIT_SURFACE_OUTLINE
++    coverage = contour(position0, coverage);
++#if !TRAIT_BORDER_SHADOW
++    // The line is composited over soft client shadows, never over opaque
++    // pixels (even if a client paints them outside its declared frame).
++    if (coverage > 0.0) {
++        coverage *= 1.0 - smoothstep(0.40, 0.80, outlineSurfaceAlpha(position0));
++    }
++#endif
++#endif
++    result = geometryColor * coverage;
+ #endif
+ 
+ #if TRAIT_ROUNDED_CORNERS
+diff --git a/src/opengl/glshadermanager.cpp b/src/opengl/glshadermanager.cpp
+index 4883acd36b09ef2a4799ef2cbc0f09dc07800507..7036ac8bb54a20fa30bedf179efbe4e61de8effc 100644
+--- a/src/opengl/glshadermanager.cpp
++++ b/src/opengl/glshadermanager.cpp
+@@ -49,6 +49,10 @@ static QByteArray listDefines(ShaderTraits traits)
+     ret += QByteArrayLiteral("#define TRAIT_MAP_MULTI_PLANE_TEXTURE ") + (traits & ShaderTrait::MapMultiPlaneTexture ? "1" : "0") + "\n";
+     ret += QByteArrayLiteral("#define TRAIT_ROUNDED_CORNERS ") + (traits & ShaderTrait::RoundedCorners ? "1" : "0") + "\n";
+     ret += QByteArrayLiteral("#define TRAIT_BORDER ") + (traits & ShaderTrait::Border ? "1" : "0") + "\n";
++    ret += QByteArrayLiteral("#define TRAIT_SURFACE_OUTLINE ") + (traits & ShaderTrait::SurfaceOutline ? "1" : "0") + "\n";
++    ret += QByteArrayLiteral("#define TRAIT_OUTLINE_CLIP ") + (traits & ShaderTrait::OutlineClip ? "1" : "0") + "\n";
++    ret += QByteArrayLiteral("#define TRAIT_BORDER_SHADOW ") + (traits & ShaderTrait::BorderShadow ? "1" : "0") + "\n";
++    ret += QByteArrayLiteral("#define MAX_OUTLINE_CLIP_RECTS ") + QByteArray::number(maxOutlineClipRects) + "\n";
+     return ret;
+ }
+ 
+diff --git a/src/opengl/glshadermanager.h b/src/opengl/glshadermanager.h
+index 79324b390ebd2ac56f1805f28a7e7563d096424f..8c105b2a2f0330ad8e3951cbf79c80a7bdec45c8 100644
+--- a/src/opengl/glshadermanager.h
++++ b/src/opengl/glshadermanager.h
+@@ -32,8 +32,13 @@ enum class ShaderTrait {
+     MapMultiPlaneTexture = (1 << 6),
+     RoundedCorners = (1 << 7),
+     Border = (1 << 8),
++    SurfaceOutline = (1 << 9),
++    OutlineClip = (1 << 10),
++    BorderShadow = (1 << 11),
+ };
+ 
++inline constexpr int maxOutlineClipRects = 32;
++
+ Q_DECLARE_FLAGS(ShaderTraits, ShaderTrait)
+ 
+ /**
+diff --git a/src/scene/itemrenderer_opengl.cpp b/src/scene/itemrenderer_opengl.cpp
+index ab759172c991fe976356e7f73c4dd09c7e6ebe36..29491821a2433528ff1fb582fb0f38c25dfe2dcf 100644
+--- a/src/scene/itemrenderer_opengl.cpp
++++ b/src/scene/itemrenderer_opengl.cpp
+@@ -117,10 +117,8 @@ void ItemRendererOpenGL::setBlendEnabled(bool enabled)
+     m_blendingEnabled = enabled;
+ }
+ 
+-static RenderGeometry clipQuads(ItemRenderer *renderer, const Item *item, const ItemRendererOpenGL::RenderContext *context)
++static RenderGeometry clipQuads(const WindowQuadList &quads, const ItemRendererOpenGL::RenderContext *context)
+ {
+-    const WindowQuadList quads = item->quads(renderer);
+-
+     const qreal scale = context->renderTargetScale;
+     const QPointF itemToDeviceTranslation = context->transformStack.top().map(QPointF(0., 0.))
+         - context->viewportOrigin
+@@ -156,6 +154,160 @@ static RenderGeometry clipQuads(ItemRenderer *renderer, const Item *item, const
+     return geometry;
+ }
+ 
++static Region deviceShape(const WindowQuadList &quads, const QPoint &offset, const Rect &frame, qreal scale)
++{
++    QList<Rect> rects;
++    rects.reserve(quads.size());
++    for (const WindowQuad &quad : quads) {
++        const Rect rect = quad.bounds().scaled(scale).rounded().translated(offset) & frame;
++        if (!rect.isEmpty()) {
++            rects.append(rect);
++        }
++    }
++    return Region::fromUnsortedRects(rects);
++}
++
++static void outlineClippedSurface(const Region &shape, const Rect &frame, int inset,
++                                  ItemRendererOpenGL::RenderContext *context, ItemRendererOpenGL::RenderNode &node)
++{
++    if (shape.isEmpty()) {
++        return;
++    }
++    const int t = node.borderThickness;
++    const Region band = Region(frame.adjusted(-t, -t, t, t)).subtracted(frame.adjusted(inset, inset, -inset, -inset));
++    const Region open = band.subtracted(shape);
++    const auto geometryFor = [context](const Region &region) {
++        WindowQuadList outlineQuads;
++        for (const Rect &rect : region.rects()) {
++            outlineQuads << WindowQuad::fromRect(rect.scaled(1.0 / context->renderTargetScale));
++        }
++        return clipQuads(outlineQuads, context);
++    };
++    if (node.traits & ShaderTrait::BorderShadow) {
++        // XShape can cut an otherwise opaque buffer. Dilate the actual region,
++        // painting disjoint falloff bands into only the space outside it.
++        Region expanded = shape;
++        for (int step = 1; step <= t; ++step) {
++            Region next = expanded | expanded.translated(-1, 0) | expanded.translated(1, 0);
++            next |= expanded.translated(0, -1) | expanded.translated(0, 1);
++            if (step % 2 == 0) {
++                next |= expanded.translated(-1, -1) | expanded.translated(1, -1)
++                    | expanded.translated(-1, 1) | expanded.translated(1, 1);
++            }
++            auto fringe = geometryFor(open & next.subtracted(expanded));
++            if (!fringe.isEmpty()) {
++                const qreal falloff = 1.0 - (step - 0.5) / t;
++                auto layer = node;
++                layer.traits = ShaderTrait::UniformColor;
++                layer.geometry = std::move(fringe);
++                layer.borderColor.setAlphaF(layer.borderColor.alphaF() * falloff * falloff);
++                context->renderNodes.append(std::move(layer));
++            }
++            expanded = std::move(next);
++        }
++        node.geometry = {};
++        return;
++    }
++    const Region adjacent = shape.translated(-t, 0) | shape.translated(t, 0)
++        | shape.translated(0, -t) | shape.translated(0, t);
++    const Region diagonals = shape.translated(-t, -t) | shape.translated(t, -t)
++        | shape.translated(t, t) | shape.translated(-t, t);
++    node.geometry = geometryFor(open & adjacent);
++    node.traits = ShaderTrait::UniformColor;
++    // At diagonal-only contacts, the one-pixel disk covers only part of the pixel.
++    auto fringe = geometryFor((open & diagonals).subtracted(adjacent));
++    if (!fringe.isEmpty()) {
++        ItemRendererOpenGL::RenderNode partial = node;
++        partial.geometry = std::move(fringe);
++        partial.borderColor.setAlphaF(partial.borderColor.alphaF() / 4);
++        context->renderNodes.append(std::move(partial));
++    }
++}
++
++static bool sampleOutlineCorners(ItemRendererOpenGL *renderer, OutlinedBorderItem *outline,
++                                 const Rect &frame, ItemRendererOpenGL::RenderContext *context,
++                                 ItemRendererOpenGL::RenderNode &node)
++{
++    auto *surface = outline->cornerSource();
++    if (!surface || !surface->explicitVisible() || !surface->buffer()
++        || surface->parentItem() != outline->parentItem()
++        || !surface->transform().isIdentity() || !surface->childItems().empty()) {
++        return true;
++    }
++    const qreal scale = context->renderTargetScale;
++    // Use the same snapped vertices and item translations as the surface's own render node.
++    const auto snap = [scale](const QPointF &point) {
++        return roundVector(QVector2D(point) * scale).toPoint();
++    };
++    const QPoint offset = snap(surface->position()) - snap(outline->position());
++    const auto quads = surface->quads(renderer);
++    if (quads.empty() || surface->rect().isEmpty()) {
++        return true;
++    }
++    const bool rectangular = quads.size() == 1 && quads.front().bounds().scaled(scale).rounded().translated(offset).contains(frame);
++    const WindowQuad quad = rectangular ? quads.front() : surface->bufferQuad(surface->rect());
++    const Rect bounds = quad.bounds().scaled(scale).rounded().translated(offset);
++    if (rectangular && !surface->hasAlphaChannel()) {
++        node.borderRadius = QVector4D();
++        return true;
++    }
++
++    const int depth = std::round(outline->cornerDepth() * scale);
++    const Region shape = rectangular ? Region() : deviceShape(quads, offset, frame, scale);
++    const auto shapeFallback = [&] {
++        if (!rectangular) {
++            outlineClippedSurface(shape, frame, depth, context, node);
++        }
++        return true;
++    };
++    if (bounds.isEmpty()) {
++        return shapeFallback();
++    }
++    if (!rectangular && (!surface->hasAlphaChannel() || !bounds.contains(frame)
++                         || EglContext::currentContext()->glslVersion() < Version(3, 0)
++                         || shape.rects().size() > maxOutlineClipRects
++                         || !shape.contains(frame.adjusted(depth, 0, -depth, 0))
++                         || !shape.contains(frame.adjusted(0, depth, 0, -depth)))) {
++        return shapeFallback();
++    }
++
++    // Import and synchronize through the normal surface path, and use the same release fence.
++    static_cast<Item *>(surface)->preprocess(renderer);
++    if (!EglContext::currentContext()) {
++        return false;
++    }
++    const auto texture = static_cast<TextureOpenGL *>(surface->texture(renderer->renderDevice()));
++    if (!texture || !texture->texture()) {
++        return shapeFallback();
++    }
++    GLTexture *glTexture = texture->texture();
++    const GLenum target = glTexture->target();
++    if (target != GL_TEXTURE_2D && target != GL_TEXTURE_EXTERNAL_OES) {
++        return shapeFallback();
++    }
++
++    const QPointF uv(quad[0].u(), quad[0].v());
++    const QPointF dx = (QPointF(quad[1].u(), quad[1].v()) - uv) / bounds.width();
++    const QPointF dy = (QPointF(quad[3].u(), quad[3].v()) - uv) / bounds.height();
++    const QPointF origin = uv - dx * bounds.x() - dy * bounds.y();
++    const QTransform toBuffer(dx.x(), dx.y(), dy.x(), dy.y(), origin.x(), origin.y());
++    node.outlineToTexture = glTexture->matrix(UnnormalizedCoordinates) * QMatrix4x4(toBuffer);
++    node.outlineSurfaceBounds = QVector4D(bounds.left(), bounds.top(), bounds.right(), bounds.bottom());
++    node.cornerDepth = depth;
++    node.traits |= ShaderTrait::SurfaceOutline;
++    node.traits |= target == GL_TEXTURE_2D ? ShaderTrait::MapTexture : ShaderTrait::MapExternalTexture;
++    node.texture = glTexture;
++    node.bufferReleasePoint = texture->releasePoint();
++    if (!rectangular) {
++        node.traits |= ShaderTrait::OutlineClip;
++        node.cornerClipRects.reserve(shape.rects().size() * 4);
++        for (const Rect &rect : shape.rects()) {
++            node.cornerClipRects << rect.left() << rect.top() << rect.right() << rect.bottom();
++        }
++    }
++    return true;
++}
++
+ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, const std::function<bool(Item *)> &filter, const std::function<bool(Item *)> &holeFilter)
+ {
+     bool hole = false;
+@@ -217,7 +369,7 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
+         return false;
+     }
+ 
+-    RenderGeometry geometry = clipQuads(this, item, context);
++    RenderGeometry geometry = clipQuads(item->quads(this), context);
+ 
+     if (auto shadowItem = qobject_cast<ShadowItem *>(item)) {
+         if (!geometry.isEmpty()) {
+@@ -296,6 +448,15 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
+                 }
+             }
+         }
++        if (!hole) {
++            for (qsizetype i = 0; i < context->surfaceOutlines.size();) {
++                if (context->surfaceOutlines[i].first == surfaceItem) {
++                    context->renderNodes.append(context->surfaceOutlines.takeAt(i).second);
++                } else {
++                    ++i;
++                }
++            }
++        }
+     } else if (auto imageItem = qobject_cast<ImageItem *>(item)) {
+         if (!geometry.isEmpty()) {
+             auto texture = static_cast<TextureOpenGL *>(imageItem->texture(m_renderDevice));
+@@ -321,8 +482,8 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
+             const int thickness = std::round(outline.thickness() * context->renderTargetScale);
+             const RectF outerRect = borderItem->rect().scaled(context->renderTargetScale).rounded();
+             const RectF innerRect = outerRect.adjusted(thickness, thickness, -thickness, -thickness);
+-            context->renderNodes.append(RenderNode{
+-                .traits = ShaderTrait::Border,
++            RenderNode node{
++                .traits = ShaderTrait::Border | (borderItem->isShadow() ? ShaderTrait::BorderShadow : ShaderTrait{}),
+                 .geometry = std::move(geometry),
+                 .transformMatrix = context->transformStack.top(),
+                 .opacity = context->opacityStack.top(),
+@@ -337,7 +498,16 @@ bool ItemRendererOpenGL::createRenderNode(Item *item, RenderContext *context, co
+                 .borderThickness = thickness,
+                 .borderColor = outline.color(),
+                 .paintHole = hole,
+-            });
++            };
++            if (!hole && !sampleOutlineCorners(this, borderItem, innerRect.rounded(), context, node)) {
++                return false;
++            }
++            if ((node.traits & ShaderTrait::SurfaceOutline) && !borderItem->isShadow()) {
++                // Only a sampled outline can cover its own surface's shadow safely.
++                context->surfaceOutlines.emplace_back(borderItem->cornerSource(), std::move(node));
++            } else if (!node.geometry.isEmpty()) {
++                context->renderNodes.append(std::move(node));
++            }
+         }
+     }
+ 
+@@ -494,7 +664,7 @@ bool ItemRendererOpenGL::renderItem(const RenderTarget &renderTarget, const Rend
+                 shader->setUniform(GLShader::Vec3Uniform::PrimaryBrightness, QVector3D(toXYZ(1, 0), toXYZ(1, 1), toXYZ(1, 2)));
+             }
+ 
+-            if (traits & ShaderTrait::MapTexture) {
++            if (traits & (ShaderTrait::MapTexture | ShaderTrait::MapExternalTexture)) {
+                 shader->setUniform(GLShader::IntUniform::Sampler, 0);
+             } else if (traits & ShaderTrait::MapMultiPlaneTexture) {
+                 shader->setUniform(GLShader::IntUniform::Sampler, 0);
+@@ -516,10 +686,22 @@ bool ItemRendererOpenGL::renderItem(const RenderTarget &renderTarget, const Rend
+             shader->setUniform(GLShader::Vec4Uniform::Box, renderNode.box);
+             shader->setUniform(GLShader::Vec4Uniform::CornerRadius, renderNode.borderRadius);
+             shader->setUniform(GLShader::IntUniform::Thickness, renderNode.borderThickness);
+-            shader->setUniform(GLShader::ColorUniform::Color, renderNode.borderColor);
++        }
++        if (traits & ShaderTrait::SurfaceOutline) {
++            shader->setUniform("outlineToTexture", renderNode.outlineToTexture);
++            shader->setUniform("outlineSurfaceBounds", renderNode.outlineSurfaceBounds);
++            shader->setUniform("cornerDepth", renderNode.cornerDepth);
++        }
++        if (traits & ShaderTrait::OutlineClip) {
++            const auto &rects = renderNode.cornerClipRects;
++            const auto count = int(rects.size() / 4);
++            shader->setUniform("cornerClipCount", count);
++            glUniform4fv(shader->uniformLocation("cornerClipRects[0]"), count, rects.constData());
+         }
+         if (renderNode.paintHole) {
+             shader->setUniform(GLShader::ColorUniform::Color, QColor(0, 0, 0, 255));
++        } else if (traits & (ShaderTrait::Border | ShaderTrait::UniformColor)) {
++            shader->setUniform(GLShader::ColorUniform::Color, renderNode.borderColor);
+         }
+ 
+         if (renderNode.texture && !renderNode.paintHole) {
+diff --git a/src/scene/itemrenderer_opengl.h b/src/scene/itemrenderer_opengl.h
+index 82f6cbbc613bb8321893fdad994c67d0aee803f1..c6ba62a8509808c61712102f656b624565c94b3e 100644
+--- a/src/scene/itemrenderer_opengl.h
++++ b/src/scene/itemrenderer_opengl.h
+@@ -11,6 +11,7 @@
+ #include "scene/surfaceitem.h"
+ 
+ #include <unordered_set>
++#include <utility>
+ 
+ namespace KWin
+ {
+@@ -38,6 +39,10 @@ public:
+         int borderThickness = 0;
+         QColor borderColor;
+         bool paintHole = false;
++        QMatrix4x4 outlineToTexture;
++        QVector4D outlineSurfaceBounds;
++        float cornerDepth = 0.0f;
++        QList<GLfloat> cornerClipRects;
+         bool hasFloatingPointColor = false;
+         std::optional<RectF> layerDebugBox;
+     };
+@@ -51,6 +56,7 @@ public:
+     struct RenderContext
+     {
+         QList<RenderNode> renderNodes;
++        QList<std::pair<SurfaceItem *, RenderNode>> surfaceOutlines;
+         QStack<QMatrix4x4> transformStack;
+         QStack<qreal> opacityStack;
+         QStack<RenderCorner> cornerStack;
+diff --git a/src/scene/outlinedborderitem.cpp b/src/scene/outlinedborderitem.cpp
+index e9650e08d2c9c7f9e160f319e930e3e35bbcbf49..6feaddb5d29679b5ecbc028be139af2c49aeaf80 100644
+--- a/src/scene/outlinedborderitem.cpp
++++ b/src/scene/outlinedborderitem.cpp
+@@ -5,6 +5,7 @@
+ */
+ 
+ #include "scene/outlinedborderitem.h"
++#include "scene/surfaceitem.h"
+ 
+ namespace KWin
+ {
+@@ -46,6 +47,75 @@ void OutlinedBorderItem::setOutline(const BorderOutline &outline)
+     }
+ }
+ 
++bool OutlinedBorderItem::isShadow() const
++{
++    return m_shadow;
++}
++
++void OutlinedBorderItem::setShadow(bool shadow)
++{
++    if (m_shadow != shadow) {
++        m_shadow = shadow;
++        scheduleRepaint(rect());
++    }
++}
++
++SurfaceItem *OutlinedBorderItem::cornerSource() const
++{
++    return m_cornerSource;
++}
++
++void OutlinedBorderItem::setCornerSource(SurfaceItem *surface)
++{
++    if (m_cornerSource == surface) {
++        return;
++    }
++    if (m_cornerSource) {
++        disconnect(m_cornerSource, nullptr, this, nullptr);
++    }
++    m_cornerSource = surface;
++    if (surface) {
++        connect(surface, &Item::positionChanged, this, &OutlinedBorderItem::repaintOutlineEdge);
++        connect(surface, &Item::sizeChanged, this, &OutlinedBorderItem::repaintOutlineEdge);
++        connect(surface, &Item::visibleChanged, this, &OutlinedBorderItem::repaintOutlineEdge);
++        connect(surface, &Item::childAdded, this, &OutlinedBorderItem::repaintOutlineEdge);
++        connect(surface, &Item::childRemoved, this, &OutlinedBorderItem::repaintOutlineEdge);
++        connect(surface, &QObject::destroyed, this, [this] {
++            discardQuads();
++            repaintOutlineEdge();
++        });
++        connect(surface, &SurfaceItem::contentDamaged, this, [this, surface](const RegionF &damage) {
++            const RegionF localDamage = damage.translated(surface->position() - position());
++            const qreal reach = m_outline.thickness() + 1;
++            const RegionF edge = outlineEdge();
++            for (const RectF &area : localDamage.rects()) {
++                const auto affected = edge.intersected(area.grownBy(QMarginsF(reach, reach, reach, reach)));
++                if (!affected.isEmpty()) {
++                    scheduleRepaint(affected);
++                }
++            }
++        });
++    }
++    discardQuads();
++    repaintOutlineEdge();
++}
++
++qreal OutlinedBorderItem::cornerDepth() const
++{
++    return std::min({32.0, m_innerRect.width() / 2, m_innerRect.height() / 2});
++}
++
++RegionF OutlinedBorderItem::outlineEdge() const
++{
++    const qreal span = cornerDepth() + m_outline.thickness();
++    return RegionF(rect()).subtracted(rect().adjusted(span, span, -span, -span));
++}
++
++void OutlinedBorderItem::repaintOutlineEdge()
++{
++    scheduleRepaint(outlineEdge());
++}
++
+ WindowQuadList OutlinedBorderItem::buildQuads(ItemRenderer *renderer) const
+ {
+     if (m_innerRect.isEmpty()) {
+@@ -53,7 +123,7 @@ WindowQuadList OutlinedBorderItem::buildQuads(ItemRenderer *renderer) const
+     }
+ 
+     const qreal thickness = m_outline.thickness();
+-    const BorderRadius radius = m_outline.radius();
++    const BorderRadius radius = m_cornerSource ? BorderRadius(cornerDepth()) : m_outline.radius();
+     const QSizeF extents = size();
+ 
+     WindowQuadList quads;
+diff --git a/src/scene/outlinedborderitem.h b/src/scene/outlinedborderitem.h
+index 239f260807df8a9cabd59b4fe274e053fa9adb82..7d3fbf5624315982a56d1b5cf3e61500544a49b9 100644
+--- a/src/scene/outlinedborderitem.h
++++ b/src/scene/outlinedborderitem.h
+@@ -12,6 +12,8 @@
+ namespace KWin
+ {
+ 
++class SurfaceItem;
++
+ class KWIN_EXPORT OutlinedBorderItem : public Item
+ {
+     Q_OBJECT
+@@ -25,12 +27,23 @@ public:
+     BorderOutline outline() const;
+     void setOutline(const BorderOutline &outline);
+ 
++    bool isShadow() const;
++    void setShadow(bool shadow);
++    SurfaceItem *cornerSource() const;
++    void setCornerSource(SurfaceItem *surface);
++    qreal cornerDepth() const;
++
+ protected:
+     WindowQuadList buildQuads(ItemRenderer *renderer) const override;
+ 
+ private:
++    RegionF outlineEdge() const;
++    void repaintOutlineEdge();
++
+     RectF m_innerRect;
+     BorderOutline m_outline;
++    QPointer<SurfaceItem> m_cornerSource;
++    bool m_shadow = false;
+ };
+ 
+ } // namespace KWin
+diff --git a/src/scene/surfaceitem.cpp b/src/scene/surfaceitem.cpp
+index 3d3259cf8c2a4b65faea00c62f8ce1cfa379fe68..6dbc2dd9a8c403054fc8bc1a46c6fe721e321148 100644
+--- a/src/scene/surfaceitem.cpp
++++ b/src/scene/surfaceitem.cpp
+@@ -50,6 +50,8 @@ const FileDescriptor &SurfaceItem::syncFd() const
+ 
+ void SurfaceItem::setBuffer(GraphicsBuffer *buffer, FileDescriptor &&syncFd)
+ {
++    const bool hadAlphaChannel = m_hasAlphaChannel;
++    const bool hadBuffer = m_bufferRef.get() != nullptr;
+     if (buffer) {
+         m_bufferRef = buffer;
+         m_bufferSync = std::move(syncFd);
+@@ -60,6 +62,9 @@ void SurfaceItem::setBuffer(GraphicsBuffer *buffer, FileDescriptor &&syncFd)
+         m_hasAlphaChannel = false;
+         setBufferSize(QSize(0, 0));
+     }
++    if (hadAlphaChannel != m_hasAlphaChannel || hadBuffer != bool(buffer)) {
++        Q_EMIT contentDamaged(RegionF(rect()));
++    }
+ }
+ 
+ void SurfaceItem::setBufferReleasePoint(const std::shared_ptr<SyncReleasePoint> &releasePoint)
+@@ -77,6 +82,7 @@ void SurfaceItem::setBufferSourceBox(const RectF &box)
+     if (m_bufferSourceBox != box) {
+         m_bufferSourceBox = box;
+         discardQuads();
++        Q_EMIT contentDamaged(RegionF(rect()));
+     }
+ }
+ 
+@@ -91,6 +97,7 @@ void SurfaceItem::setBufferTransform(OutputTransform transform)
+         m_surfaceToBufferTransform = transform;
+         m_bufferToSurfaceTransform = transform.inverted();
+         discardQuads();
++        Q_EMIT contentDamaged(RegionF(rect()));
+     }
+ }
+ 
+@@ -162,6 +169,7 @@ void SurfaceItem::addDamage(const Region &region)
+     }
+ 
+     Q_EMIT damaged();
++    Q_EMIT contentDamaged(logicalDamage);
+ }
+ 
+ void SurfaceItem::resetDamage(RenderDevice *device)
+@@ -204,30 +212,30 @@ void SurfaceItem::preprocess(ItemRenderer *renderer)
+     }
+ }
+ 
+-WindowQuadList SurfaceItem::buildQuads(ItemRenderer *renderer) const
++WindowQuad SurfaceItem::bufferQuad(const RectF &rect) const
+ {
+-    const RegionF region = shape();
+-    WindowQuadList quads;
+-    quads.reserve(region.rects().size());
+-
+     const RectF sourceBox = m_bufferToSurfaceTransform.map(m_bufferSourceBox, m_bufferSize);
+     const qreal xScale = sourceBox.width() / m_destinationSize.width();
+     const qreal yScale = sourceBox.height() / m_destinationSize.height();
++    const auto toBuffer = [&](const QPointF &point) {
++        return (m_bufferSourceBox.topLeft() + m_surfaceToBufferTransform.map(QPointF(point.x() * xScale, point.y() * yScale), sourceBox.size())).toPoint();
++    };
++
++    WindowQuad quad;
++    quad[0] = WindowVertex(rect.topLeft(), toBuffer(rect.topLeft()));
++    quad[1] = WindowVertex(rect.topRight(), toBuffer(rect.topRight()));
++    quad[2] = WindowVertex(rect.bottomRight(), toBuffer(rect.bottomRight()));
++    quad[3] = WindowVertex(rect.bottomLeft(), toBuffer(rect.bottomLeft()));
++    return quad;
++}
+ 
++WindowQuadList SurfaceItem::buildQuads(ItemRenderer *renderer) const
++{
++    const RegionF region = shape();
++    WindowQuadList quads;
++    quads.reserve(region.rects().size());
+     for (const RectF &rect : region.rects()) {
+-        WindowQuad quad;
+-
+-        const QPointF bufferTopLeft = (m_bufferSourceBox.topLeft() + m_surfaceToBufferTransform.map(QPointF(rect.left() * xScale, rect.top() * yScale), sourceBox.size())).toPoint();
+-        const QPointF bufferTopRight = (m_bufferSourceBox.topLeft() + m_surfaceToBufferTransform.map(QPointF(rect.right() * xScale, rect.top() * yScale), sourceBox.size())).toPoint();
+-        const QPointF bufferBottomRight = (m_bufferSourceBox.topLeft() + m_surfaceToBufferTransform.map(QPointF(rect.right() * xScale, rect.bottom() * yScale), sourceBox.size())).toPoint();
+-        const QPointF bufferBottomLeft = (m_bufferSourceBox.topLeft() + m_surfaceToBufferTransform.map(QPointF(rect.left() * xScale, rect.bottom() * yScale), sourceBox.size())).toPoint();
+-
+-        quad[0] = WindowVertex(rect.topLeft(), bufferTopLeft);
+-        quad[1] = WindowVertex(rect.topRight(), bufferTopRight);
+-        quad[2] = WindowVertex(rect.bottomRight(), bufferBottomRight);
+-        quad[3] = WindowVertex(rect.bottomLeft(), bufferBottomLeft);
+-
+-        quads << quad;
++        quads << bufferQuad(rect);
+     }
+ 
+     return quads;
+diff --git a/src/scene/surfaceitem.h b/src/scene/surfaceitem.h
+index 3fe198b5c2ea0182064e19981c45b409cce06f2f..762703da098d023def42fab9f40b956a6fb22980 100644
+--- a/src/scene/surfaceitem.h
++++ b/src/scene/surfaceitem.h
+@@ -52,6 +52,7 @@ public:
+     bool hasAlphaChannel() const;
+ 
+     RegionF mapFromBuffer(const Region &region) const;
++    WindowQuad bufferQuad(const RectF &rect) const;
+ 
+     void addDamage(const Region &region);
+ 
+@@ -70,6 +71,7 @@ public:
+ 
+ Q_SIGNALS:
+     void damaged();
++    void contentDamaged(const RegionF &region);
+ 
+ protected:
+     explicit SurfaceItem(Item *parent = nullptr);
+diff --git a/src/scene/surfaceitem_wayland.cpp b/src/scene/surfaceitem_wayland.cpp
+index 32f58d1a9142ec1ed835a6b4df024b511808c675..ffa727da0b6989cc4d70690761e83ab3a9469cb2 100644
+--- a/src/scene/surfaceitem_wayland.cpp
++++ b/src/scene/surfaceitem_wayland.cpp
+@@ -316,9 +316,11 @@ SurfaceItemXwayland::SurfaceItemXwayland(X11Window *window, Item *parent)
+ void SurfaceItemXwayland::handleShapeChange()
+ {
+     const auto newShape = m_window->shapeRegion();
+-    scheduleRepaint(newShape.xored(m_previousBufferShape));
++    const auto damage = newShape.xored(m_previousBufferShape);
++    scheduleRepaint(damage);
+     m_previousBufferShape = newShape;
+     discardQuads();
++    Q_EMIT contentDamaged(damage);
+ }
+ 
+ RegionF SurfaceItemXwayland::shape() const

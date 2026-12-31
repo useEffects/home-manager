@@ -1,0 +1,41 @@
+diff --git a/contents/ui/main.qml b/contents/ui/main.qml
+--- a/contents/ui/main.qml
++++ b/contents/ui/main.qml
+@@ -33,6 +33,12 @@ KWin.TabBoxSwitcher {
+
+                 focus: true
+
++                Binding {
++                    target: Design
++                    property: "light"
++                    value: dialogMainItem.Kirigami.Theme.backgroundColor.hslLightness > 0.5
++                }
++
+                 property int maxWidth: tabBox.screenGeometry.width * 0.9
+                 property int maxHeight: tabBox.screenGeometry.height * 0.7
+                 property real screenFactor: tabBox.screenGeometry.width / tabBox.screenGeometry.height
+@@ -143,9 +149,21 @@ KWin.TabBoxSwitcher {
+                                 Layout.fillWidth: true
+                                 Layout.fillHeight: true
+
+-                                KWin.WindowThumbnail {
+-                                    anchors.fill: parent
+-                                    wId: windowId
++                                PreviewFrame {
++                                    readonly property real aspect: thumbnail.implicitWidth > 0 && thumbnail.implicitHeight > 0
++                                        ? thumbnail.implicitWidth / thumbnail.implicitHeight : 1
++
++                                    anchors.centerIn: parent
++                                    width: Math.min(parent.width, Math.max(0, parent.height - 2 * padding) * aspect + 2 * padding)
++                                    height: Math.min(parent.height, Math.max(0, parent.width - 2 * padding) / aspect + 2 * padding)
++                                    selected: thumbnailGridView.currentIndex === index
++                                    hovered: thumbnailGridItem.containsMouse
++
++                                    KWin.WindowThumbnail {
++                                        id: thumbnail
++                                        anchors.fill: parent
++                                        wId: windowId
++                                    }
+                                 }
+
+                                 Kirigami.Icon {

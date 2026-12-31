@@ -1,0 +1,9 @@
+{
+  "KPlugin": {
+    "Name": "Window hairline",
+    "Description": "Draw a hairline outside restored application windows",
+    "Category": "Appearance",
+    "EnabledByDefault": false,
+    "License": "GPL-2.0-or-later"
+  }
+}

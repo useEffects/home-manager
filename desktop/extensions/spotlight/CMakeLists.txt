@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.21)
+project(office-spotlight VERSION ${WORKSPACE_VERSION} LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(ECM REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH "${ECM_MODULE_PATH}")
+include(KDEInstallDirs)
+include(KDECMakeSettings)
+include(CMakePackageConfigHelpers)
+include(ECMConfiguredInstall)
+include(ECMGenerateDBusServiceFile)
+include(ECMQmlModule)
+
+find_package(Qt6 REQUIRED COMPONENTS DBus Quick Widgets)
+find_package(KF6 REQUIRED COMPONENTS Config CoreAddons Crash DBusAddons I18n KIO Runner)
+find_package(PlasmaQuick REQUIRED)
+find_package(PlasmaActivities REQUIRED)
+find_package(LibKWorkspace REQUIRED)
+find_package(LayerShellQt REQUIRED)
+
+add_subdirectory(krunner)

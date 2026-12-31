@@ -1,0 +1,58 @@
+diff --git a/src/Gui/ExportMenu.cpp b/src/Gui/ExportMenu.cpp
+--- a/src/Gui/ExportMenu.cpp
++++ b/src/Gui/ExportMenu.cpp
+@@ -56,7 +56,12 @@ ExportMenu::ExportMenu(QWidget *parent)
+ #endif
+ 
+     addSeparator();
+-    getKServiceItems();
++    auto *applicationsEnd = addSeparator();
++    addOpenWithAction();
++    // A cold service-cache lookup must not block drawing the capture overlay.
++    connect(this, &QMenu::aboutToShow, this, [this, applicationsEnd] {
++        addApplicationActions(applicationsEnd);
++    }, Qt::SingleShotConnection);
+ }
+ 
+ ExportMenu::~ExportMenu()
+@@ -89,7 +94,7 @@ void ExportMenu::onImageChanged()
+ #endif
+ }
+ 
+-void ExportMenu::getKServiceItems()
++void ExportMenu::addApplicationActions(QAction *before)
+ {
+     // populate all locally installed applications and services
+     // which can handle images first
+@@ -118,14 +123,12 @@ void ExportMenu::getKServiceItems()
+             job->setUrls({filename});
+             job->start();
+         });
+-        addAction(action);
++        insertAction(before, action);
+     }
++}
+ 
+-    // now let the user manually chose an application to open the
+-    // image with
+-
+-    addSeparator();
+-
++void ExportMenu::addOpenWithAction()
++{
+     QAction *openWith = new QAction(i18nc("@action:button open screenshot in other application", "Other Application…"), this);
+     openWith->setShortcuts(KStandardShortcut::open());
+ 
+diff --git a/src/Gui/ExportMenu.h b/src/Gui/ExportMenu.h
+--- a/src/Gui/ExportMenu.h
++++ b/src/Gui/ExportMenu.h
+@@ -49,7 +49,8 @@ private:
+     Q_SLOT void buildOcrLanguageSubmenu();
+     Q_SLOT void triggerExtraction(const QString &languageCode);
+ 
+-    void getKServiceItems();
++    void addApplicationActions(QAction *before);
++    void addOpenWithAction();
+     void createOcrLanguageSubmenu();
+ 
+ #ifdef PURPOSE_FOUND

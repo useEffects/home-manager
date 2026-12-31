@@ -27,7 +27,10 @@ let
   launchDesktop = pkgs.writeShellScript "launch-catppuccin-copilot" ''
     export APPIMAGE_GTK_THEME=${lib.escapeShellArg frameTheme}
     export XDG_DATA_DIRS="${frameThemeData}/share:${config.gtk.theme.package}/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-    export GTK3_MODULES="${followGtkTheme}/lib/follow-gtk-theme.so''${GTK3_MODULES:+:$GTK3_MODULES}"
+    # Plasma uses the palette from the active Home Manager profile.
+    if [ "''${CATPPUCCIN_PLASMA:-}" != 1 ]; then
+      export GTK3_MODULES="${followGtkTheme}/lib/follow-gtk-theme.so''${GTK3_MODULES:+:$GTK3_MODULES}"
+    fi
     exec github-copilot-desktop "$@"
   '';
   # The app's own icon, by path so that no icon theme replaces it.
