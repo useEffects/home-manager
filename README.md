@@ -61,9 +61,11 @@ add-ons, and Firefox still honors add-ons that opt out of private browsing.
 Firefox sets DuckDuckGo as the regular and private search default when the
 policy first applies or its search defaults change, including in existing
 profiles. Those defaults aren't locked. The Lenovo's original Firefox registry
-and browsing data are not replaced. For new Firefox profiles, Home Manager
-preloads the [Catppuccin userstyles catalog](https://userstyles.catppuccin.com/)
-with both desktop palettes. Gmail and LeetCode are excluded. Existing profiles
+and browsing data are not replaced. On Lenovo, the managed Firefox tabs use
+rounded neutral edges and shadows, with the Catppuccin accent on selected tabs.
+For new Firefox profiles, Home Manager preloads the
+[Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with both
+desktop palettes. Gmail and LeetCode are excluded. Existing profiles
 can install or refresh the bundle through
 **Stylus → Manage → Import** using
 `${XDG_DATA_HOME:-$HOME/.local/share}/catppuccin/stylus-import.json`. The bundle
