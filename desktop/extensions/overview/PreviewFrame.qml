@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 
 Item {
     id: frame
@@ -10,15 +9,6 @@ Item {
     readonly property real radius: Design.radius.control
     // At 45 degrees the inset has to clear the inside edge of the rounded stroke.
     readonly property real padding: Math.ceil(radius - (radius - Design.hairline) * Math.SQRT1_2)
-
-    RectangularShadow {
-        anchors.fill: parent
-        visible: frame.progress === 1
-        radius: frame.radius
-        blur: Design.space.sm
-        offset: Qt.vector2d(0, Design.hairline)
-        color: Qt.alpha("black", frame.selected ? Design.tone.selected : Design.tone.track)
-    }
 
     Rectangle {
         anchors.fill: parent
