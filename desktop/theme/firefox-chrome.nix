@@ -18,8 +18,8 @@ in
     --panel-box-shadow-margin: 0px;
   }
 
-  .urlbar, #searchbar {
-    --urlbar-background-box-shadow-open: none;
+  .urlbar, #searchbar, .urlbarView {
+    --urlbar-background-box-shadow-open: none !important;
   }
 ''
 + lib.concatStringsSep "\n" (
