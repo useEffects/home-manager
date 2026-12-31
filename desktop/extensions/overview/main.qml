@@ -2,7 +2,7 @@ import QtQuick
 import org.kde.kwin as KWin
 
 // Replaces KDE's Overview and keeps its shortcut name, so existing key bindings and
-// the workspace pills open this one.
+// the panel's workspace switcher opens this one.
 KWin.SceneEffect {
     id: overview
     property bool open: false

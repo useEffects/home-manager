@@ -131,7 +131,7 @@ PlasmoidItem {
     }
     Component {
         id: workspace
-        WorkspacePills {
+        WorkspaceSwitcher {
             onActivate: desktop => stream.activateWorkspace(desktop)
             onOverview: stream.toggleOverview()
         }

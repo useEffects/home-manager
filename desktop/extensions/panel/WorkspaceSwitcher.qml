@@ -2,10 +2,10 @@ import QtQuick
 import org.kde.taskmanager as TaskManager
 
 Row {
-    id: pills
+    id: switcher
     signal activate(string desktop)
     signal overview()
-    spacing: 5
+    spacing: Design.space.xs
 
     TaskManager.VirtualDesktopInfo { id: desktops }
 
@@ -16,7 +16,7 @@ Row {
             required property var modelData
             required property int index
             readonly property bool current: modelData === desktops.currentDesktop
-            width: current ? 22 : 7
+            width: Math.max(Design.icon.glyph, label.implicitWidth + Design.space.xs)
             height: Design.panel.height
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
@@ -25,19 +25,23 @@ Row {
             Keys.onReturnPressed: use()
             function use() {
                 if (current)
-                    pills.overview();
+                    switcher.overview();
                 else
-                    pills.activate(String(modelData));
+                    switcher.activate(String(modelData));
             }
-            Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-            Rectangle {
+            PanelHover {
                 anchors.centerIn: parent
                 width: parent.width
-                height: 7
-                radius: height / 2
+                hovered: pointer.containsMouse
+            }
+            Text {
+                id: label
+                anchors.centerIn: parent
+                text: target.index + 1
+                font: Design.barFont
                 color: target.current || target.activeFocus ? Design.accent
-                    : pointer.containsMouse ? Design.colors.surface1 : Design.colors.surface2
+                    : Design.colors.subtext0
             }
             MouseArea {
                 id: pointer

@@ -1,7 +1,7 @@
 import QtQuick
 import org.kde.kwin as KWin
 
-// A live miniature of one desktop. The pill below matches the workspace pills in the bar.
+// A live miniature of one desktop.
 Column {
     id: card
     required property var desktop
