@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 
 // The power menu. Plasma loads it by name from a shell package, connects to these
 // signals and says what the machine supports through maysd, canLogout and spdMethods.
@@ -28,7 +27,6 @@ Item {
     Keys.onEscapePressed: cancelRequested()
 
     Rectangle {
-        id: surface
         anchors.centerIn: parent
         width: buttons.width + 2 * Design.popover.padding
         height: buttons.height + 2 * Design.popover.padding
@@ -36,15 +34,6 @@ Item {
         color: Design.colors.base
         border.width: Design.hairline
         border.color: Design.accent
-
-        RectangularShadow {
-            anchors.fill: parent
-            z: -1
-            radius: surface.radius
-            blur: Design.space.sm
-            offset: Qt.vector2d(0, Design.hairline)
-            color: Qt.alpha(surface.border.color, Design.tone.selected)
-        }
 
         Row {
             id: buttons

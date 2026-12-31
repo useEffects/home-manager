@@ -86,7 +86,7 @@ PlasmoidItem {
             anchors { left: content.left; right: content.right; margins: Design.hairline - Design.space.xs; verticalCenter: parent.verticalCenter }
             visible: root.section !== "workspace" && content.implicitWidth > 0
             highlighted: root.expanded || target.activeFocus || (compact.parent?.activeFocus ?? false)
-            color: highlighted || target.containsMouse ? Design.fill : Design.colors.crust
+            hovered: target.containsMouse
         }
         Loader {
             id: content

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls as Controls
-import QtQuick.Effects
 
 FlatButton {
     id: button
@@ -18,20 +17,10 @@ FlatButton {
         exit: null
 
         background: Rectangle {
-            id: surface
             radius: Design.radius.tile
             color: Design.colors.base
             border.width: Design.hairline
             border.color: Design.colors.surface0
-
-            RectangularShadow {
-                anchors.fill: parent
-                z: -1
-                radius: surface.radius
-                blur: Design.space.sm
-                offset: Qt.vector2d(0, Design.hairline)
-                color: Qt.alpha(surface.border.color, Design.tone.track)
-            }
         }
     }
 

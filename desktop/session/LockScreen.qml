@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Templates as T
 
 // The lock screen. KDE loads it by name from a shell package and puts the artwork behind it.
@@ -162,15 +161,6 @@ FocusScope {
         color: Design.colors.base
         border.width: Design.hairline
         border.color: Design.colors.surface0
-
-        RectangularShadow {
-            anchors.fill: parent
-            z: -1
-            radius: osd.radius
-            blur: Design.space.sm
-            offset: Qt.vector2d(0, Design.hairline)
-            color: Qt.alpha(osd.border.color, Design.tone.track)
-        }
 
         OsdItem { id: level; anchors.centerIn: parent }
         Timer { id: shown; interval: level.timeout; onTriggered: parent.visible = false }
