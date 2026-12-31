@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
-    <kcfgfile name=""/>
-    <group name="General">
-        <entry name="launchers" type="StringList">
-            <default>applications:org.kde.dolphin.desktop,applications:firefox.desktop,applications:kitty.desktop,applications:code.desktop,applications:github-copilot-desktop.desktop</default>
-        </entry>
-    </group>
-</kcfg>

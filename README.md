@@ -345,7 +345,6 @@ titlebar. Inactive, maximized and fullscreen windows have no outline.
 | Directory | What it draws |
 | --- | --- |
 | `desktop/extensions/panel/` | Bar, launcher, Quick Settings, notifications, volume and brightness |
-| `desktop/extensions/dock/` | Pinned apps and grouped windows using Plasma's task model |
 | `desktop/extensions/overview/` | Open windows and desktops (a KWin effect that replaces KDE's Overview) |
 | `desktop/extensions/focus-outline/` | Focused app window hairline (KWin scene item) |
 | `desktop/session/` | Lock screen and power menu |
@@ -354,7 +353,7 @@ titlebar. Inactive, maximized and fullscreen windows have no outline.
 Settings, menus, status controls and file-manager places use Google's Material
 Symbols, listed in [`desktop/theme/icons.json`](desktop/theme/icons.json) against
 the standard icon names apps request. Unmapped icons fall back to stock themes.
-The dock and app tray use WhiteSur artwork only for explicitly named apps and
+The app tray uses WhiteSur artwork only for explicitly named apps and
 otherwise display the app's own icon. Panel and Overview controls share a
 16 px glyph box with the traffic-light diameter in Klassy, GTK, Firefox and
 Kitty. Klassy centers each dot in a 24 px button instead of sizing it from the
@@ -364,12 +363,9 @@ artwork stays unmodified in a 14 px box to balance the inset glyphs; notificatio
 artwork (24 px), launcher thumbnails (40 px), the battery's inset charging bolt
 and the power menu's standalone action icons intentionally use their own sizes.
 
-The [Zorin taskbar](https://github.com/ZorinOS/zorin-taskbar) informed the
-content-sized dock and window grouping; its [paired shell themes](https://github.com/ZorinOS/zorin-desktop-themes)
-informed keeping the same control layout in both palettes. The separation of
-top controls and bottom apps follows [Apple's desktop guide](https://support.apple.com/en-au/guide/mac-help/mchlws12345m2/mac).
-Office Shell uses Plasma APIs and opaque Catppuccin surfaces rather than either
-project's shell code or visual assets.
+Zorin's [paired shell themes](https://github.com/ZorinOS/zorin-desktop-themes)
+informed keeping the same control layout in both palettes. Office Shell uses
+Plasma APIs and its own opaque Catppuccin surfaces.
 
 `desktop/theme/klassy-flat.patch` removes Klassy's outlines and shadows. If a
 Klassy update rejects it, the system build fails before anything is activated.

@@ -82,15 +82,6 @@ pkgs.stdenv.mkDerivation {
     cp ${appArtwork} "$applet/contents/ui/AppArtwork.js"
     printf 'plugin panelstream\n' > "$applet/contents/ui/stream/qmldir"
 
-    dock="$out/share/plasma/plasmoids/org.useeffects.office.dock"
-    install -Dm644 ${../dock}/metadata.json "$dock/metadata.json"
-    install -Dm644 ${../dock}/main.qml "$dock/contents/ui/main.qml"
-    install -Dm644 ${../dock}/config.xml "$dock/contents/config/main.xml"
-    cp "$src/"{Design,FlatButton}.qml "$dock/contents/ui/"
-    cp ${tokens} "$dock/contents/ui/tokens.js"
-    cp ${appArtwork} "$dock/contents/ui/AppArtwork.js"
-    printf 'singleton Design 1.0 Design.qml\n' > "$dock/contents/ui/qmldir"
-
     # The launcher is the same widget under a second name that Plasma's Super key finds.
     launcher="$out/share/plasma/plasmoids/org.useeffects.catppuccin.launcher"
     mkdir -p "$launcher"

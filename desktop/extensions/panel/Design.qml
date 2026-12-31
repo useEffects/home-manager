@@ -19,7 +19,6 @@ QtObject {
     readonly property var popover: Tokens.design.popover
     readonly property var icon: Tokens.design.icon
     readonly property var panel: Tokens.design.panel
-    readonly property var dock: Tokens.design.dock
     readonly property var tone: Tokens.design.tone
 
     readonly property var text: Tokens.design.text
