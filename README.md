@@ -381,10 +381,17 @@ Zorin's [paired shell themes](https://github.com/ZorinOS/zorin-desktop-themes)
 informed keeping the same control layout in both palettes. Office Shell uses
 Plasma APIs and its own opaque Catppuccin surfaces.
 
-`desktop/theme/klassy-flat.patch` removes Klassy's outlines and shadows. If a
-Klassy update rejects it, the system build fails before anything is activated.
-Klassy is the default widget style, but System Settings can override it.
-Qt 5 falls back to Breeze with the same palette.
+Native app tabs keep their original fills and contents. In Mocha and Latte,
+inactive tabs use the same Surface 0 hairline as Quick Settings and a soft
+neutral shadow; selected tabs use the palette accent for both. The styles
+cover GTK 2 `GtkNotebook` (X11/XWayland, via its pixmap engine), GTK 3 and GTK 4
+`GtkNotebook`, GTK 4 libadwaita `AdwTabBar`, Qt 6 Klassy, and Qt 5 Breeze.
+The Klassy and Breeze patches affect Qt widget tabs and Qt Quick styles that
+delegate their tabs to `QStyle`, such as `org.kde.desktop`. The standalone Qt
+Quick Breeze style (`org.kde.breeze`) and Plasma's SVG tab art are separate
+and unchanged. Browser and Electron tabs, other custom tabs and apps that
+don't load the host style and palette do not inherit these changes. System
+Settings can override the default Qt widget style.
 
 On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 `LockScreen.qml` fails to load, KDE shows an emergency screen that can't unlock

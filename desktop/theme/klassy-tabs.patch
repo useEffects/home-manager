@@ -1,0 +1,225 @@
+diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
+--- a/kstyle/breezestyle.cpp
++++ b/kstyle/breezestyle.cpp
+@@ -20,8 +20,9 @@
+ #include "breezestyleconfigdata.h"
+ #include "breezetoolsareamanager.h"
+ #include "breezewidgetexplorer.h"
+ #include "breezewindowmanager.h"
++#include "officeapptab.h"
+ #include "decorationcolors.h"
+
+ #include <KColorUtils>
+ #include <KIconLoader>
+@@ -7339,199 +7340,24 @@
+     return true;
+ }
+
+ //___________________________________________________________________________________
+-bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
+-{
+-    const auto tabOption(qstyleoption_cast<const QStyleOptionTab *>(option));
+-    if (!tabOption) {
++bool Style::drawTabBarTabShapeControl(const QStyleOption *option, QPainter *painter, const QWidget *) const
++{
++    if (!qstyleoption_cast<const QStyleOptionTab *>(option)) {
+         return true;
+     }
+
+-    // palette and state
+-    const bool enabled = option->state & State_Enabled;
+-    const bool activeFocus = option->state & State_HasFocus;
+-    const bool visualFocus = activeFocus && option->state & QStyle::State_KeyboardFocusChange;
+-    const bool hovered = option->state & State_MouseOver;
+-    const bool down = option->state & State_Sunken;
++    const auto &palette = option->palette;
+     const bool selected = option->state & State_Selected;
+-    const bool north = tabOption->shape == QTabBar::RoundedNorth || tabOption->shape == QTabBar::TriangularNorth;
+-    const bool south = tabOption->shape == QTabBar::RoundedSouth || tabOption->shape == QTabBar::TriangularSouth;
+-    const bool west = tabOption->shape == QTabBar::RoundedWest || tabOption->shape == QTabBar::TriangularWest;
+-    const bool east = tabOption->shape == QTabBar::RoundedEast || tabOption->shape == QTabBar::TriangularEast;
+-
+-    // check if tab is being dragged
+-    const bool isDragged(widget && selected && painter->device() != widget);
+-    const bool isLocked(widget && _tabBarData->isLocked(widget));
+-
+-    // store rect
+-    auto rect(option->rect);
+-
+-    // update mouse over animation state
+-    _animations->tabBarEngine().updateState(widget, rect.topLeft(), AnimationHover, hovered && !selected && enabled);
+-    const qreal animation = _animations->tabBarEngine().opacity(widget, rect.topLeft(), AnimationHover);
+-
+-    // lock state
+-    if (selected && widget && isDragged) {
+-        _tabBarData->lock(widget);
+-    } else if (widget && selected && _tabBarData->isLocked(widget)) {
+-        _tabBarData->release();
+-    }
+-
+-    // tab position
+-    const QStyleOptionTab::TabPosition &position = tabOption->position;
+-    const bool isSingle(position == QStyleOptionTab::OnlyOneTab);
+-    const bool isQtQuickControl(this->isQtQuickControl(option, widget));
+-    bool isFirst(isSingle || position == QStyleOptionTab::Beginning);
+-    bool isLast(isSingle || position == QStyleOptionTab::End);
+-    bool isLeftOfSelected(!isLocked && tabOption->selectedPosition == QStyleOptionTab::NextIsSelected);
+-    bool isRightOfSelected(!isLocked && tabOption->selectedPosition == QStyleOptionTab::PreviousIsSelected);
+-
+-    // true if widget is aligned to the frame
+-    // need to check for 'isRightOfSelected' because for some reason the isFirst flag is set when active tab is being moved
+-    isFirst &= !isRightOfSelected;
+-    isLast &= !isLeftOfSelected;
+-
+-    // swap state based on reverse layout, so that they become layout independent
+-    const bool reverseLayout(option->direction == Qt::RightToLeft);
+-    const bool verticalTabs(isVerticalTab(tabOption));
+-    if (reverseLayout && !verticalTabs) {
+-        qSwap(isFirst, isLast);
+-        qSwap(isLeftOfSelected, isRightOfSelected);
+-    }
+-
+-    // overlap
+-    // for QtQuickControls, overlap is already accounted for in the option. Unlike in the qwidget case
+-    const int overlap = isQtQuickControl ? 0 : Metrics::TabBar_TabOverlap;
+-
+-    // adjust rect and define corners based on tabbar orientation
+-    Corners corners;
+-    switch (tabOption->shape) {
+-    case QTabBar::RoundedNorth:
+-    case QTabBar::TriangularNorth:
+-        if (selected) {
+-            corners = CornersTop;
+-        } else {
+-            if (isFirst) {
+-                corners |= CornerTopLeft;
+-            }
+-            if (isLast) {
+-                corners |= CornerTopRight;
+-            }
+-            if (isRightOfSelected) {
+-                rect.adjust(-Metrics::Frame_FrameRadius, 0, 0, 0);
+-            }
+-            if (isLeftOfSelected) {
+-                rect.adjust(0, 0, Metrics::Frame_FrameRadius, 0);
+-            } else if (!isLast) {
+-                rect.adjust(0, 0, overlap, 0);
+-            }
+-        }
+-        break;
+-
+-    case QTabBar::RoundedSouth:
+-    case QTabBar::TriangularSouth:
+-        if (selected) {
+-            corners = CornersBottom;
+-        } else {
+-            if (isFirst) {
+-                corners |= CornerBottomLeft;
+-            }
+-            if (isLast) {
+-                corners |= CornerBottomRight;
+-            }
+-            if (isRightOfSelected) {
+-                rect.adjust(-Metrics::Frame_FrameRadius, 0, 0, 0);
+-            }
+-            if (isLeftOfSelected) {
+-                rect.adjust(0, 0, Metrics::Frame_FrameRadius, 0);
+-            } else if (!isLast) {
+-                rect.adjust(0, 0, overlap, 0);
+-            }
+-        }
+-        break;
+-
+-    case QTabBar::RoundedWest:
+-    case QTabBar::TriangularWest:
+-        if (selected) {
+-            corners = CornersLeft;
+-        } else {
+-            if (isFirst) {
+-                corners |= CornerTopLeft;
+-            }
+-            if (isLast) {
+-                corners |= CornerBottomLeft;
+-            }
+-            if (isRightOfSelected) {
+-                rect.adjust(0, -Metrics::Frame_FrameRadius, 0, 0);
+-            }
+-            if (isLeftOfSelected) {
+-                rect.adjust(0, 0, 0, Metrics::Frame_FrameRadius);
+-            } else if (!isLast) {
+-                rect.adjust(0, 0, 0, overlap);
+-            }
+-        }
+-        break;
+-
+-    case QTabBar::RoundedEast:
+-    case QTabBar::TriangularEast:
+-        if (selected) {
+-            corners = CornersRight;
+-        } else {
+-            if (isFirst) {
+-                corners |= CornerTopRight;
+-            }
+-            if (isLast) {
+-                corners |= CornerBottomRight;
+-            }
+-            if (isRightOfSelected) {
+-                rect.adjust(0, -Metrics::Frame_FrameRadius, 0, 0);
+-            }
+-            if (isLeftOfSelected) {
+-                rect.adjust(0, 0, 0, Metrics::Frame_FrameRadius);
+-            } else if (!isLast) {
+-                rect.adjust(0, 0, 0, overlap);
+-            }
+-        }
+-        break;
+-
+-    default:
+-        break;
+-    }
+-    switch (tabOption->shape) {
+-    case QTabBar::RoundedNorth:
+-    case QTabBar::TriangularNorth:
+-        rect.adjust(0, 0, 0, 1);
+-        break;
+-    case QTabBar::RoundedSouth:
+-    case QTabBar::TriangularSouth:
+-        rect.adjust(0, 0, 0, -1);
+-        break;
+-    case QTabBar::RoundedWest:
+-    case QTabBar::TriangularWest:
+-        rect.adjust(0, 0, 1, 0);
+-        break;
+-    case QTabBar::RoundedEast:
+-    case QTabBar::TriangularEast:
+-        rect.adjust(0, 0, -1, 0);
+-        break;
+-    }
+-
+-    QHash<QByteArray, bool> stateProperties;
+-    stateProperties["enabled"] = enabled;
+-    stateProperties["visualFocus"] = visualFocus;
+-    stateProperties["hovered"] = hovered;
+-    stateProperties["down"] = down;
+-    stateProperties["selected"] = selected;
+-    stateProperties["documentMode"] = true;
+-    stateProperties["north"] = north;
+-    stateProperties["south"] = south;
+-    stateProperties["west"] = west;
+-    stateProperties["east"] = east;
+-    stateProperties["isQtQuickControl"] = isQtQuickControl;
+-    stateProperties["hasAlteredBackground"] = hasAlteredBackground(widget);
+-    _helper->renderTabBarTab(painter, rect, option->palette, stateProperties, corners, animation);
+-
++    const bool hovered = (option->state & State_Enabled) && (option->state & State_MouseOver);
++    QColor fill = Qt::transparent;
++    if (selected) {
++        fill = palette.color(QPalette::Button);
++    } else if (hovered) {
++        fill = _helper->alphaColor(palette.color(QPalette::WindowText), 0.08);
++    }
++    OfficeAppTab::paint(painter, option->rect, palette, selected, fill);
+     return true;
+ }
+
+ //___________________________________________________________________________________

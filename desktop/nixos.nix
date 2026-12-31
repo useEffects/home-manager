@@ -8,6 +8,7 @@
 let
   inherit (config.catppuccin) flavor accent sources;
   inherit (import ../appearance/window-controls.nix) geometry variants;
+  appTabs = import ./theme/tab-style.nix { inherit pkgs; };
   wallpapers = import ../wallpapers {
     inherit lib pkgs variants;
     palette = lib.importJSON "${sources.palette}/palette.json";
@@ -47,6 +48,10 @@ in
     (_: prev: {
       kdePackages = prev.kdePackages.overrideScope (
         _: kde: {
+          # Plasma installs this output for legacy clients; keep Qt 6 Breeze stock.
+          breeze = kde.breeze // {
+            qt5 = appTabs.breeze5 kde.breeze;
+          };
           plasma-pa = import ./extensions/audio/plasma-pa.nix { inherit (kde) plasma-pa; };
         }
       );
@@ -86,7 +91,9 @@ in
           trafficLightDiameter = toString geometry.diameter;
           trafficLightPitch = toString geometry.pitch;
         })
+        ./theme/klassy-tabs.patch
       ];
+      postPatch = (old.postPatch or "") + appTabs.installHeader;
     }))
   ];
 }
