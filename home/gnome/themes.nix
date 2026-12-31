@@ -135,18 +135,15 @@ let
 
   # In GTK the border counts separately from padding, unlike Plasma's frame inset.
   gtkPopupInset = "${toString (design.popover.padding - design.hairline)}px";
-  gtkPopupShadow = variant: role: opacity: ''
-    box-shadow: 0 ${toString design.hairline}px ${toString design.space.sm}px alpha(${(colors variant).${role}}, ${toString opacity});
-  '';
-  gtkPopupEdge = variant: role: opacity: ''
+  gtkPopupEdge = variant: role: ''
     border: ${toString design.hairline}px solid ${(colors variant).${role}};
-    ${gtkPopupShadow variant role opacity}
   '';
   gtkPopupChrome = variant: ''
     background-color: ${(colors variant).base};
     background-image: none;
+    box-shadow: none;
     transition: none;
-    ${gtkPopupEdge variant "surface0" design.tone.track}
+    ${gtkPopupEdge variant "surface0"}
   '';
 
   gtk3Style =
@@ -154,8 +151,6 @@ let
     let
       theme = gtkTheme variant;
       style = windowStyle variant;
-      passiveShadow = gtkPopupShadow variant "surface0" design.tone.track;
-      activeShadow = gtkPopupShadow variant accent design.tone.selected;
     in
     ''
       @import url("file://${theme.package}/share/themes/${theme.name}/gtk-3.0/gtk.css");
@@ -192,7 +187,7 @@ let
 
       menu:not(:backdrop), .csd menu:not(:backdrop),
       popover.background:not(:backdrop), .csd popover.background:not(:backdrop) {
-        ${gtkPopupEdge variant accent design.tone.selected}
+        ${gtkPopupEdge variant accent}
       }
 
       tooltip.background, tooltip.background.csd {
@@ -208,24 +203,8 @@ let
         padding: 0;
       }
 
-      /* GtkWindow reserves room only for its decoration node's drop shadow. */
-      menu, menu:not(:backdrop), .csd menu, .csd menu:not(:backdrop),
-      tooltip.background, tooltip.background.csd {
+      window.popup.csd decoration, tooltip.csd decoration {
         box-shadow: none;
-      }
-
-      window.popup.csd decoration {
-        border-radius: ${toString design.popover.radius}px;
-        ${passiveShadow}
-      }
-
-      window.popup.csd:not(:backdrop) decoration {
-        ${activeShadow}
-      }
-
-      tooltip.csd decoration {
-        border-radius: ${toString design.radius.tile}px;
-        ${passiveShadow}
       }
     '';
 
@@ -293,7 +272,7 @@ let
         }
 
         popover:not(:backdrop) > contents, popover:not(:backdrop) > arrow {
-          ${gtkPopupEdge variant accent design.tone.selected}
+          ${gtkPopupEdge variant accent}
         }
 
         tooltip.background {
