@@ -74,7 +74,7 @@ PlasmoidItem {
         Layout.minimumWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
 
-        // Plasma's compact applet provides a separate expanded highlight beneath our tab.
+        // Keep Plasma's expanded feedback from painting a second background.
         Binding {
             target: compact.parent?.parent?.expandedFeedback ?? null
             property: "visible"
@@ -82,11 +82,9 @@ PlasmoidItem {
             when: target !== null
         }
 
-        PanelTab {
+        PanelHover {
             anchors { left: content.left; right: content.right; margins: Design.hairline - Design.space.xs; verticalCenter: parent.verticalCenter }
-            visible: root.section !== "workspace" && content.implicitWidth > 0
-            highlighted: root.expanded || target.activeFocus || (compact.parent?.activeFocus ?? false)
-            hovered: target.containsMouse
+            hovered: target.visible && target.containsMouse && content.implicitWidth > 0
         }
         Loader {
             id: content

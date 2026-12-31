@@ -52,7 +52,7 @@ rec {
   # Icons in the bar are always one `gap` apart, whichever widget they belong to.
   panel = {
     height = 34;
-    pill = 24;
+    hoverHeight = 24;
     gap = 8;
   };
 
