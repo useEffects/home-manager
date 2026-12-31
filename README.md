@@ -240,15 +240,21 @@ selectable in SDDM; the desktop host still uses GNOME and GDM. GNOME can't lock
 its own screen without GDM running, so use Office Shell when the laptop needs
 to lock.
 
-NixOS supplies KDE, SDDM, and the widget style, while Home Manager supplies the
-panel, icons, fonts, and palette. As `april`, activate the Lenovo Home Manager
-profile first:
+Home Manager owns the panel, user theme and fonts, Firefox, patched Spectacle,
+`lenovo-cooling-status`, the dock migration, and the Baloo and PowerDevil
+defaults. Those defaults apply in Office Shell and stock Plasma without
+replacing settings saved in System Settings. NixOS keeps boot and login, SDDM
+and greeter fonts, palette specialisations, GNOME's AC-lid policy, firmware
+services, and the KWin and Qt style plugins.
+
+As `april`, activate the Lenovo Home Manager profile first:
 
 ```sh
 home-manager switch --flake .#lenovo
 ```
 
-Then stage the system for the next boot without switching the running session:
+Then stage the system for the next boot without switching the running session.
+A NixOS rebuild is needed to remove the old system copies:
 
 ```sh
 sudo nixos-rebuild boot --flake .#lenovo
@@ -289,7 +295,7 @@ selector starts. Your save and clipboard preferences still apply.
 On Lenovo, Baloo indexes filenames and basic metadata, not file contents.
 KRunner and Dolphin can still find indexed files by name. To opt in to content
 indexing, use **System Settings > File Search**. An explicit user setting takes
-precedence over the system default, which does not reset an existing index.
+precedence over the profile default, which does not reset an existing index.
 
 To compare idle RAM across generations, use a fresh Plasma login with the same
 power state, indexed folders, and terminal setup. Do not restore browser, chat,
