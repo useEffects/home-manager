@@ -4,5 +4,6 @@
     <entry name="section" type="String">
       <default>vitals</default>
     </entry>
+    <entry name="searchChoices" type="StringList"/>
   </group>
 </kcfg>

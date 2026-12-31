@@ -8,6 +8,8 @@
 #include <QQmlExtensionPlugin>
 #include <QtQml/qqml.h>
 
+#include "launcherresults.h"
+
 class PanelStream : public QObject
 {
     Q_OBJECT
@@ -134,6 +136,7 @@ class PanelStreamPlugin final : public QQmlExtensionPlugin
     void registerTypes(const char *uri) override
     {
         qmlRegisterType<PanelStream>(uri, 1, 0, "PanelStream");
+        qmlRegisterType<LauncherResults>(uri, 1, 0, "LauncherResults");
     }
 };
 

@@ -125,6 +125,7 @@ PlasmoidItem {
     Component {
         id: launcher
         Launcher {
+            configuration: Plasmoid.configuration
             opened: root.expanded
             onFinished: root.expanded = false
         }

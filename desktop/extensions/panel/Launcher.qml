@@ -3,12 +3,15 @@ import QtQuick.Layouts
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.kicker as Kicker
+import "stream" as Stream
 
 // Every app in a grid. Typing searches apps and settings; Enter opens the first match.
 ColumnLayout {
     id: launcher
+    required property var configuration
     property bool opened: false
-    readonly property string query: field.text.trim()
+    readonly property string query: field.text.trim().replace(/\s+/g, " ")
+    readonly property string searchKey: query.toLowerCase()
     readonly property int columns: 5
     readonly property int cell: 74
     signal finished()
@@ -20,9 +23,45 @@ ColumnLayout {
         if (opened)
             field.forceActiveFocus();
     }
+    onQueryChanged: {
+        grid.currentIndex = query ? 0 : -1;
+        grid.positionViewAtBeginning();
+    }
+
+    function preferredResult() {
+        if (!searchKey)
+            return "";
+        const choices = configuration.searchChoices;
+        for (let i = 0; i + 1 < choices.length; i += 2)
+            if (choices[i] === searchKey)
+                return choices[i + 1];
+        return "";
+    }
+
+    function remember(result) {
+        // Keep the 64 most recent query/result pairs in this applet's config.
+        const choices = configuration.searchChoices;
+        const updated = [searchKey, result];
+        for (let i = 0; i + 1 < choices.length && updated.length < 128; i += 2)
+            if (choices[i] !== searchKey)
+                updated.push(choices[i], choices[i + 1]);
+        configuration.searchChoices = updated;
+    }
+
     function open(index) {
-        if (index >= 0 && index < grid.count && grid.model.trigger(index, "", null))
+        if (index < 0 || index >= grid.count)
+            return;
+        if (!query) {
+            if (grid.model.trigger(index, "", null))
+                finished();
+        } else if (!matches.querying) {
+            const id = ranked.resultId(index);
+            if (!ranked.sourceModel.trigger(ranked.sourceRow(index), "", null))
+                return;
+            if (id)
+                remember(id);
             finished();
+        }
     }
 
     Kicker.RootModel {
@@ -45,6 +84,11 @@ ColumnLayout {
         runners: ["krunner_services", "krunner_systemsettings"]
         query: launcher.query
     }
+    Stream.LauncherResults {
+        id: ranked
+        sourceModel: matches.count > 0 ? matches.modelForRow(0) : null
+        preferredId: launcher.preferredResult()
+    }
 
     T.TextField {
         id: field
@@ -59,9 +103,7 @@ ColumnLayout {
         font: Design.labelFont
         Accessible.name: hint.text
 
-        background: Rectangle {
-            radius: Design.radius.tile
-            color: Design.fill
+        background: Item {
             PanelIcon {
                 x: Design.space.lg
                 anchors.verticalCenter: parent.verticalCenter
@@ -76,6 +118,12 @@ ColumnLayout {
                 text: qsTr("Search apps and settings")
                 color: Design.colors.subtext0
                 font: Design.bodyFont
+            }
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: Design.hairline
+                color: Design.accent
+                visible: field.visualFocus
             }
         }
 
@@ -112,7 +160,7 @@ ColumnLayout {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         highlightMoveDuration: 0
-        model: launcher.query ? matches.count > 0 ? matches.modelForRow(0) : null : installed.count > 0 ? installed.modelForRow(0) : null
+        model: launcher.query ? ranked : installed.count > 0 ? installed.modelForRow(0) : null
         // Nothing is picked until you type or press an arrow.
         onModelChanged: currentIndex = launcher.query ? 0 : -1
         onCountChanged: if (launcher.query) currentIndex = 0
