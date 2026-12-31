@@ -256,11 +256,10 @@ the status icons or **Super+Shift+Q** open Quick Settings. Volume, brightness,
 and status messages use the same thick slider at the bottom of the screen.
 Use the volume chevron to choose the default output.
 
-Office Dock centers pinned and running apps at the bottom. Click an app to
-open it or switch to it; apps with multiple windows offer a window picker.
-Right-click to pin or unpin. Existing Office Shell layouts get the dock once
-at sign-in if the bottom edge is free on the bar's display. Other panels and
-desktop settings are left alone.
+New Office Shell profiles start with just the top bar. At the next Office
+Shell sign-in after the update, Plasma removes the former Office Dock and
+its panel if that panel contains only the dock. Panels with other widgets,
+their settings, and the desktop wallpaper are left alone.
 
 The Wi-Fi and Bluetooth tiles still toggle their radios; their chevrons open
 nearby networks and paired devices. New password-protected networks open KDE's

@@ -22,10 +22,7 @@ let
     fi
     export CATPPUCCIN_PLASMA=1
     export XDG_CONFIG_DIRS="$config:''${XDG_CONFIG_DIRS:-/etc/xdg}"
-    export XDG_DATA_DIRS="$data/appearance/share:$data/panel/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-    if [[ -r "$data/panel/share/plasma/plasmoids/org.useeffects.office.dock/metadata.json" ]]; then
-      export XDG_DATA_DIRS="$XDG_DATA_DIRS:/etc/office-shell"
-    fi
+    export XDG_DATA_DIRS="$data/appearance/share:$data/panel/share:''${XDG_DATA_DIRS:-/usr/local/share:/usr/share}:/etc/office-shell"
     exec ${workspace}/libexec/plasma-dbus-run-session-if-needed ${lib.getExe' workspace "startplasma-wayland"} "$@"
   '';
   session = pkgs.writeTextFile {
@@ -75,9 +72,9 @@ in
   };
   programs.kde-pim.enable = false;
 
-  # Plasma records the update path in plasmashellrc, so keep it stable across builds.
-  environment.etc."office-shell/plasma/shells/org.kde.plasma.desktop/contents/updates/office-dock.js".source =
-    import ./dock-layout.nix { inherit pkgs; };
+  # Use a new, stable path so profiles that ran office-dock.js run this update too.
+  environment.etc."office-shell/plasma/shells/org.kde.plasma.desktop/contents/updates/remove-office-dock.js".source =
+    ./remove-office-dock.js;
 
   # Klassy draws both Qt widgets and window frames and must match KDE's Qt.
   environment.systemPackages = [
