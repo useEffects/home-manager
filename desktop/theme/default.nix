@@ -262,6 +262,7 @@ in
           # The glow that grows while the pointer nears a hot corner.
           screenedgeEnabled = false;
         };
+        TabBox.LayoutName = (lib.importJSON ../extensions/overview/tabbox.json).KPlugin.Id;
       };
       "klassy/klassyrc" = {
         Global.LookAndFeelSet = "none";

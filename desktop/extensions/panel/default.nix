@@ -55,6 +55,12 @@ let
       }
     )
   );
+  tabboxId = (lib.importJSON ../overview/tabbox.json).KPlugin.Id;
+  tabbox = pkgs.applyPatches {
+    name = tabboxId;
+    src = "${k.kwin}/share/kwin/tabbox/thumbnail_grid";
+    patches = [ ../overview/thumbnail-grid.patch ];
+  };
 in
 pkgs.stdenv.mkDerivation {
   pname = "catppuccin-plasma-status";
@@ -95,6 +101,12 @@ pkgs.stdenv.mkDerivation {
     cp ${../overview}/*.qml "$src/"{Design,FlatButton,PanelIcon,RoundButton}.qml "$overview/contents/ui/"
     cp ${tokens} "$overview/contents/ui/tokens.js"
     printf 'singleton Design 1.0 Design.qml\n' > "$overview/contents/ui/qmldir"
+
+    # Keep KWin's stock grid behavior, with the same preview frame as Overview.
+    switcher="$out/share/kwin/tabbox/${tabboxId}"
+    install -Dm644 ${tabbox}/contents/ui/main.qml "$switcher/contents/ui/main.qml"
+    cp ${../overview/tabbox.json} "$switcher/metadata.json"
+    cp "$overview/contents/ui/"{Design.qml,PreviewFrame.qml,tokens.js,qmldir} "$switcher/contents/ui/"
 
     # KDE takes the lock screen and power menu from a shell package. This one holds
     # only those two, and Plasma falls back to its own for the rest.

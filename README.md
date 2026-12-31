@@ -360,6 +360,10 @@ fullscreen windows have no outline.
 | `desktop/session/` | Lock screen and power menu |
 | `desktop/theme/` | Plasma surfaces, color schemes, icons, and Qt and Dolphin style patches |
 
+Office Shell's default Alt+Tab layout uses KDE's Thumbnail Grid with the same
+preview frames as Overview. A layout chosen in System Settings takes precedence;
+if the Office Shell layout is missing, KWin falls back to the stock grid.
+
 Settings, menus, status controls and file-manager places use Google's Material
 Symbols, listed in [`desktop/theme/icons.json`](desktop/theme/icons.json) against
 the standard icon names apps request. Unmapped icons fall back to stock themes.
