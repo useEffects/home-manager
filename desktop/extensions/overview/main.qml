@@ -14,10 +14,11 @@ KWin.SceneEffect {
 
     function settle(opened) {
         swiping = false;
-        if (opened)
-            visible = true;
         open = opened;
         swiped = 0;
+        // The scene checks whether it should close as soon as it is created.
+        if (opened)
+            visible = true;
     }
     function close() { settle(false); }
     function toggle() { settle(!open); }
