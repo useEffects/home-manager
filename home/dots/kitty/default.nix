@@ -6,6 +6,7 @@
 }:
 
 let
+  design = import ../../../appearance/design.nix;
   families = import ../../../appearance/font-settings.nix;
   windowControls = import ../../../appearance/window-controls.nix;
   inherit (config.catppuccin) sources;
@@ -31,6 +32,8 @@ in
     settings = {
       font_family = families.mono;
       font_size = 14;
+      # Kitty takes points and applies display scaling itself (96 DPI at 100%).
+      window_padding_width = design.popover.padding * 72 / 96.0;
       shell = lib.getExe config.programs.zsh.package;
       remember_window_size = false;
       initial_window_width = 1440;
