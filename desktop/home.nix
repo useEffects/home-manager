@@ -55,9 +55,7 @@ in
     ./spotlight.nix
   ];
 
-  programs.firefox.profiles.default.userChrome = lib.mkAfter (
-    import ./theme/firefox-chrome.nix { inherit lib palette accent; }
-  );
+  programs.firefox.profiles.default.userChrome = lib.mkAfter (import ./theme/firefox-chrome.nix);
   programs.kitty.settings.tab_powerline_style = lib.mkForce "round";
 
   # Retain the theme's transparent resize extent, not its visible shadow.
