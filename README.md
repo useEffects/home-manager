@@ -341,16 +341,17 @@ The shared palettes, fonts and window-control tokens remain under `appearance/`.
 [`appearance/design.nix`](appearance/design.nix) holds shared sizes: text, spacing,
 corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
 window frames), and Dolphin all read it, so change values there rather than in a
-component. Popup fills stay opaque. Status widgets, tooltips, notifications and
-on-screen displays use a rounded 1 px neutral edge and a soft shadow. Open,
-selected or keyboard-focused status widgets and their popups use the primary
-accent instead, including the launcher, clock, Quick Settings and Power Options.
-Pointing at a status widget does not activate its outline. Popups share a 12 px
-content inset with Kitty; notification cards inside the list stay borderless.
-Spotlight (KRunner) uses its shell frame, not the application outline.
+component. Status-bar icon boxes use rounded, opaque fills without borders.
+Hover, keyboard focus, and open states are distinguished by fill alone.
+Tooltips, notification toasts and on-screen displays use a rounded 1 px neutral
+edge. Open controls such as the launcher, clock, Quick Settings and Power
+Options use the primary accent on the popup frame, not on the icon box.
+Popups and previews are shadow-free. Popups share a 12 px content inset with
+Kitty; notification cards inside the list stay borderless. Spotlight (KRunner)
+uses its shell frame, not the application outline.
 
-Overview window and workspace previews have compact corners, a small shadow,
-and an inset that keeps the previews whole. Inactive previews use the neutral
+Overview window and workspace previews have compact corners and an inset that
+keeps the previews whole. Inactive previews use the neutral
 hairline; selection uses the Catppuccin accent. KWin draws a square inset
 hairline on the focused, restored app window or dialog, whether the app or
 Klassy provides its titlebar. Inactive, maximized and fullscreen windows have
@@ -388,8 +389,9 @@ Plasma APIs and its own opaque Catppuccin surfaces.
 `desktop/theme/klassy-flat.patch` flattens Klassy's controls.
 `desktop/theme/klassy-popups.patch` styles its Qt 6 widget menus, dropdowns and
 tooltips separately from window decorations. GTK 3 and 4 use the same inset and
-palette for menus, popovers and tooltips. Qt 5 uses Breeze with the same palette;
-GTK 2 and applications that draw their own popups keep their own geometry.
+palette for menus, popovers and tooltips. Qt 5 uses Breeze with the same palette
+and no drop shadows. GTK 2 and applications that draw their own popups keep
+their own geometry.
 
 Native app tabs keep their original fills and contents without drop shadows.
 In Mocha and Latte, inactive tabs use the same Surface 0 hairline as Quick

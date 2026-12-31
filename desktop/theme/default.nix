@@ -324,6 +324,7 @@ in
         WindowOutlineStyle = eachState { WindowOutlineStyle = "WindowOutlineNone"; };
         ShadowStyle = eachState { ShadowSize = "ShadowNone"; };
       };
+      breezerc.Common.ShadowSize = "ShadowNone";
       # No tooltips in the bar; every widget there opens on click.
       plasmarc.PlasmaToolTips.Delay = -1;
       dolphinrc = rec {

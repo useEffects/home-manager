@@ -10,18 +10,18 @@ diff --git a/kstyle/breezehelper.cpp b/kstyle/breezehelper.cpp
 +                             qreal outlineWidth) const
  {
      painter->save();
- 
+
 @@ -606,7 +607,7 @@ void Helper::renderMenuFrame(QPainter *painter,
      if (roundCorners) {
          painter->setRenderHint(QPainter::Antialiasing);
          QRectF frameRect(rect);
 -        qreal radius(frameRadius(PenWidth::NoPen, bias));
 +        qreal radius(popupRadius < 0 ? frameRadius() : popupRadius);
- 
+
          frameRect.adjust( //
              seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
 @@ -616,9 +617,9 @@ void Helper::renderMenuFrame(QPainter *painter,
- 
+
          // set pen
          if (outline.isValid()) {
 -            painter->setPen(outline);
@@ -30,38 +30,38 @@ diff --git a/kstyle/breezehelper.cpp b/kstyle/breezehelper.cpp
 +            painter->setPen(QPen(outline, outlineWidth));
 +            frameRect = strokedRect(frameRect, outlineWidth);
 +            radius = frameRadiusForNewPenWidth(radius, outlineWidth);
- 
+
          } else {
              painter->setPen(Qt::NoPen);
 @@ -638,8 +639,8 @@ void Helper::renderMenuFrame(QPainter *painter,
              seamlessEdges.testFlag(Qt::BottomEdge) ? -1 : 0);
- 
+
          if (outline.isValid()) {
 -            painter->setPen(outline);
 -            frameRect.adjust(0, 0, -1, -1);
 +            painter->setPen(QPen(outline, outlineWidth));
 +            frameRect.adjust(0, 0, -outlineWidth, -outlineWidth);
- 
+
          } else {
              painter->setPen(Qt::NoPen);
 @@ -664,7 +665,7 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
      if (roundCorners) {
          QRectF frameRect(widget->rect());
- 
+
 -        qreal radius(Metrics::Frame_FrameRadius + Metrics::MenuItem_HighlightGap);
 +        qreal radius(Metrics::Popup_Radius);
- 
+
          frameRect.adjust( //
              seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
 @@ -673,8 +674,8 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
              seamlessEdges.testFlag(Qt::BottomEdge) ? radius : 0);
- 
+
          // outline is always valid/drawn
 -        frameRect = strokedRect(frameRect);
 -        radius = frameRadiusForNewPenWidth(radius, PenWidth::Frame);
 +        frameRect = strokedRect(frameRect, Metrics::Popup_Hairline);
 +        radius = frameRadiusForNewPenWidth(radius, Metrics::Popup_Hairline);
- 
+
          QPainterPath path;
          path.addRoundedRect(frameRect, radius, radius);
 diff --git a/kstyle/breezehelper.h b/kstyle/breezehelper.h
@@ -74,15 +74,15 @@ diff --git a/kstyle/breezehelper.h b/kstyle/breezehelper.h
 -                         qreal bias = 0) const;
 +                         qreal popupRadius = -1,
 +                         qreal outlineWidth = PenWidth::Frame) const;
- 
+
      QRegion menuFrameRegion(const QMenu *widget);
- 
+
 diff --git a/kstyle/breezemetrics.h b/kstyle/breezemetrics.h
 --- a/kstyle/breezemetrics.h
 +++ b/kstyle/breezemetrics.h
 @@ -34,6 +34,10 @@ static constexpr int Layout_DefaultSpacing = 6;
  static constexpr int LineEdit_FrameWidth = 6;
- 
+
  // menu items
 +static constexpr int Popup_Padding = @padding@;
 +static constexpr int Popup_Radius = @radius@;
@@ -108,7 +108,7 @@ diff --git a/kstyle/breezeshadowhelper.cpp b/kstyle/breezeshadowhelper.cpp
 @@ -293,21 +297,6 @@ bool ShadowHelper::acceptWidget(QWidget *widget) const
          return true;
      }
- 
+
 -    // menus
 -    if (isMenu(widget)) {
 -        return true;
@@ -136,7 +136,7 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
      case PM_MenuVMargin:
 -        return Metrics::MenuItem_HighlightGap;
 +        return Metrics::Popup_Padding;
- 
+
      // small icon size
      case PM_SmallIconSize: {
 @@ -670,6 +670,9 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
@@ -156,16 +156,16 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 -        return Metrics::ToolTip_FrameWidth;
 +        // QTipLabel adds one pixel itself.
 +        return Metrics::Popup_Padding - 1;
- 
+
      case PM_FocusFrameVMargin:
      case PM_FocusFrameHMargin:
 @@ -1860,14 +1864,13 @@ bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
- 
+
          const auto rect(widget->rect());
          const auto &palette(widget->palette());
 -        const auto background(_helper->frameBackgroundColor(palette));
 -        const auto outline(_helper->frameOutlineColor(palette));
- 
+
          const bool hasAlpha(_helper->hasAlphaChannel(widget));
          if (hasAlpha) {
              painter.setCompositionMode(QPainter::CompositionMode_Source);
@@ -174,10 +174,10 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 +        _helper->renderMenuFrame(&painter, rect, palette.base().color(), palette.highlight().color(),
 +                                 hasAlpha, {}, Metrics::Popup_Radius, Metrics::Popup_Hairline);
      }
- 
+
      return false;
 @@ -4494,11 +4497,8 @@ bool Style::drawFrameMenuPrimitive(const QStyleOption *option, QPainter *painter
- 
+
      } else if (isQtQuickControl(option, widget)) {
          const auto &palette(option->palette);
 -        const auto background(_helper->frameBackgroundColor(palette));
@@ -188,18 +188,18 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 +        _helper->renderMenuFrame(painter, option->rect, palette.base().color(), palette.highlight().color(),
 +                                 true, {}, Metrics::Popup_Radius, Metrics::Popup_Hairline);
      }
- 
+
      return true;
 @@ -5017,20 +5017,19 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
      }
- 
+
      const auto &palette(option->palette);
 -    const bool hasAlpha(_helper->hasAlphaChannel(widget));
 +    const bool hasAlpha(_helper->hasAlphaChannel(widget) || isQtQuickControl(option, widget));
      const auto seamlessEdges = _helper->menuSeamlessEdges(widget);
- 
+
      painter->save();
- 
+
 -    // One step lighter than any window, so menus read without an edge or shadow.
 -    // The corner is concentric with the highlighted item inside it.
      _helper->renderMenuFrame(painter,
@@ -213,10 +213,10 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 -                             Metrics::MenuItem_HighlightGap);
 +                             Metrics::Popup_Radius,
 +                             Metrics::Popup_Hairline);
- 
+
      painter->restore();
- 
-@@ -5040,17 +5039,11 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
+
+@@ -5040,16 +5039,10 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
  //___________________________________________________________________________________
  bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
  {
@@ -229,10 +229,9 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 -    const auto &background = palette.color(QPalette::ToolTipBase);
 -    const auto outline(KColorUtils::mix(palette.color(QPalette::ToolTipBase), palette.color(QPalette::ToolTipText), _helper->frameIntensityBias()));
      const bool hasAlpha(_helper->hasAlphaChannel(widget));
- 
+
 -    _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha);
 +    _helper->renderMenuFrame(painter, option->rect, palette.base().color(), palette.button().color(),
 +                             hasAlpha, {}, Metrics::Popup_ToolTipRadius, Metrics::Popup_Hairline);
      return true;
  }
- 
