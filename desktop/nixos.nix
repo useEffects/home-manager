@@ -93,9 +93,6 @@ in
           radius = toString design.popover.radius;
           tooltipRadius = toString design.radius.tile;
           hairline = toString design.hairline;
-          shadowRadius = toString design.space.sm;
-          passiveShadowOpacity = toString design.tone.track;
-          activeShadowOpacity = toString design.tone.selected;
         })
         (pkgs.replaceVars ./theme/klassy-traffic-lights.patch {
           trafficLightDiameter = toString geometry.diameter;

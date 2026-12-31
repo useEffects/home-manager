@@ -10,18 +10,18 @@ diff --git a/kstyle/breezehelper.cpp b/kstyle/breezehelper.cpp
 +                             qreal outlineWidth) const
  {
      painter->save();
-
+ 
 @@ -606,7 +607,7 @@ void Helper::renderMenuFrame(QPainter *painter,
      if (roundCorners) {
          painter->setRenderHint(QPainter::Antialiasing);
          QRectF frameRect(rect);
 -        qreal radius(frameRadius(PenWidth::NoPen, bias));
 +        qreal radius(popupRadius < 0 ? frameRadius() : popupRadius);
-
+ 
          frameRect.adjust( //
              seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
 @@ -616,9 +617,9 @@ void Helper::renderMenuFrame(QPainter *painter,
-
+ 
          // set pen
          if (outline.isValid()) {
 -            painter->setPen(outline);
@@ -30,38 +30,38 @@ diff --git a/kstyle/breezehelper.cpp b/kstyle/breezehelper.cpp
 +            painter->setPen(QPen(outline, outlineWidth));
 +            frameRect = strokedRect(frameRect, outlineWidth);
 +            radius = frameRadiusForNewPenWidth(radius, outlineWidth);
-
+ 
          } else {
              painter->setPen(Qt::NoPen);
 @@ -638,8 +639,8 @@ void Helper::renderMenuFrame(QPainter *painter,
              seamlessEdges.testFlag(Qt::BottomEdge) ? -1 : 0);
-
+ 
          if (outline.isValid()) {
 -            painter->setPen(outline);
 -            frameRect.adjust(0, 0, -1, -1);
 +            painter->setPen(QPen(outline, outlineWidth));
 +            frameRect.adjust(0, 0, -outlineWidth, -outlineWidth);
-
+ 
          } else {
              painter->setPen(Qt::NoPen);
 @@ -664,7 +665,7 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
      if (roundCorners) {
          QRectF frameRect(widget->rect());
-
+ 
 -        qreal radius(Metrics::Frame_FrameRadius + Metrics::MenuItem_HighlightGap);
 +        qreal radius(Metrics::Popup_Radius);
-
+ 
          frameRect.adjust( //
              seamlessEdges.testFlag(Qt::LeftEdge) ? -radius : 0,
 @@ -673,8 +674,8 @@ QRegion Helper::menuFrameRegion(const QMenu *widget)
              seamlessEdges.testFlag(Qt::BottomEdge) ? radius : 0);
-
+ 
          // outline is always valid/drawn
 -        frameRect = strokedRect(frameRect);
 -        radius = frameRadiusForNewPenWidth(radius, PenWidth::Frame);
 +        frameRect = strokedRect(frameRect, Metrics::Popup_Hairline);
 +        radius = frameRadiusForNewPenWidth(radius, Metrics::Popup_Hairline);
-
+ 
          QPainterPath path;
          path.addRoundedRect(frameRect, radius, radius);
 diff --git a/kstyle/breezehelper.h b/kstyle/breezehelper.h
@@ -74,233 +74,59 @@ diff --git a/kstyle/breezehelper.h b/kstyle/breezehelper.h
 -                         qreal bias = 0) const;
 +                         qreal popupRadius = -1,
 +                         qreal outlineWidth = PenWidth::Frame) const;
-
+ 
      QRegion menuFrameRegion(const QMenu *widget);
-
+ 
 diff --git a/kstyle/breezemetrics.h b/kstyle/breezemetrics.h
 --- a/kstyle/breezemetrics.h
 +++ b/kstyle/breezemetrics.h
-@@ -34,6 +34,13 @@ static constexpr int Layout_DefaultSpacing = 6;
+@@ -34,6 +34,10 @@ static constexpr int Layout_DefaultSpacing = 6;
  static constexpr int LineEdit_FrameWidth = 6;
-
+ 
  // menu items
 +static constexpr int Popup_Padding = @padding@;
 +static constexpr int Popup_Radius = @radius@;
 +static constexpr int Popup_ToolTipRadius = @tooltipRadius@;
 +static constexpr int Popup_Hairline = @hairline@;
-+static constexpr int Popup_ShadowRadius = @shadowRadius@;
-+static constexpr qreal Popup_PassiveShadowOpacity = @passiveShadowOpacity@;
-+static constexpr qreal Popup_ActiveShadowOpacity = @activeShadowOpacity@;
  static constexpr int Menu_FrameWidth = 0;
  static constexpr int MenuItem_MarginWidth = 4;
  static constexpr int MenuItem_HighlightGap = 4;
 diff --git a/kstyle/breezeshadowhelper.cpp b/kstyle/breezeshadowhelper.cpp
 --- a/kstyle/breezeshadowhelper.cpp
 +++ b/kstyle/breezeshadowhelper.cpp
-@@ -24,6 +24,7 @@
- #include <QPlatformSurfaceEvent>
- #include <QTextStream>
- #include <QToolBar>
-+#include <QtMath>
-
- namespace
- {
-@@ -180,32 +181,61 @@ bool ShadowHelper::eventFilter(QObject *object, QEvent *event)
+@@ -90,6 +90,10 @@ void ShadowHelper::reset()
  //_______________________________________________________
- TileSet ShadowHelper::shadowTiles(QWidget *widget)
+ bool ShadowHelper::registerWidget(QWidget *widget, bool force)
  {
--    bool active = true;
--
--    CompositeShadowParams params = lookupShadowParams(_helper->decorationConfig()->shadowSize(active));
--
-+    const CompositeShadowParams params = shadowParams(widget);
-     if (params.isNone()) {
-         return TileSet();
--    } else if (_shadowTiles.isValid()) {
--        return _shadowTiles;
++    if (isMenu(widget) || isToolTip(widget) || widget->inherits("QComboBoxPrivateContainer")) {
++        return false;
++    }
++
+     // make sure widget is not already registered
+     if (_widgets.contains(widget)) {
+         return false;
+@@ -293,21 +297,6 @@ bool ShadowHelper::acceptWidget(QWidget *widget) const
+         return true;
      }
-+    if (isOfficePopup(widget)) {
-+        const auto &palette = widget->palette();
-+        return renderShadowTiles(params, widget, isToolTip(widget) ? palette.button().color() : palette.highlight().color(), 1);
-+    }
-+    if (!_shadowTiles.isValid()) {
-+        _shadowTiles = renderShadowTiles(params, widget, _helper->decorationConfig()->shadowColor(true),
-+                                         static_cast<qreal>(_helper->decorationConfig()->shadowStrength(true)) / 255.0);
-+    }
-+    return _shadowTiles;
-+}
-+
-+CompositeShadowParams ShadowHelper::shadowParams(QWidget *widget) const
-+{
-+    auto params = lookupShadowParams(_helper->decorationConfig()->shadowSize(true));
-+    if (isOfficePopup(widget)) {
-+        const qreal opacity = isToolTip(widget) ? Metrics::Popup_PassiveShadowOpacity : Metrics::Popup_ActiveShadowOpacity;
-+        params = {{}, {{0, Metrics::Popup_Hairline}, Metrics::Popup_ShadowRadius, opacity}, {}};
-+    }
-+    params *= devicePixelRatio(widget);
-+    return params;
-+}
-
--    const qreal dpr = devicePixelRatio(widget);
--    params *= dpr;
-+qreal ShadowHelper::shadowFrameRadius(QWidget *widget) const
-+{
-+    if (!isOfficePopup(widget)) {
-+        return _helper->frameRadius();
-+    }
-+    return (isToolTip(widget) ? Metrics::Popup_ToolTipRadius : Metrics::Popup_Radius) * devicePixelRatio(widget);
-+}
-
-+QSize ShadowHelper::shadowBoxSize(const CompositeShadowParams &params, QWidget *widget) const
-+{
-+    auto size = BoxShadowRenderer::calculateMinimumBoxSize(params.shadow1.radius)
-+                    .expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(params.shadow2.radius));
-+    if (isOfficePopup(widget)) {
-+        const int diameter = qCeil(2 * shadowFrameRadius(widget)) + 1;
-+        size = size.expandedTo(QSize(diameter, diameter));
-+    }
-+    return size;
-+}
-+
-+TileSet ShadowHelper::renderShadowTiles(const CompositeShadowParams &params, QWidget *widget, const QColor &color, qreal strength) const
-+{
-     auto withOpacity = [](const QColor &color, qreal opacity) -> QColor {
-         QColor c(color);
-         c.setAlphaF(opacity);
-         return c;
-     };
-
--    const QColor color = _helper->decorationConfig()->shadowColor(active);
--    const qreal strength = static_cast<qreal>(_helper->decorationConfig()->shadowStrength(active)) / 255.0;
--
--    const QSize boxSize =
--        BoxShadowRenderer::calculateMinimumBoxSize(params.shadow1.radius).expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(params.shadow2.radius));
--
--    const qreal frameRadius = _helper->frameRadius();
-+    const QSize boxSize = shadowBoxSize(params, widget);
-+    const qreal frameRadius = shadowFrameRadius(widget);
-
-     BoxShadowRenderer shadowRenderer;
-     shadowRenderer.setBorderRadius(frameRadius);
-@@ -239,9 +269,7 @@ TileSet ShadowHelper::shadowTiles(QWidget *widget)
-     painter.end();
-
-     const QPoint innerRectTopLeft = outerRect.center();
--    _shadowTiles = TileSet(QPixmap::fromImage(std::move(shadowTexture)), innerRectTopLeft.x(), innerRectTopLeft.y(), 1, 1);
--
--    return _shadowTiles;
-+    return TileSet(QPixmap::fromImage(std::move(shadowTexture)), innerRectTopLeft.x(), innerRectTopLeft.y(), 1, 1);
- }
-
- //_______________________________________________________
-@@ -270,6 +298,11 @@ bool ShadowHelper::isToolTip(QWidget *widget) const
-     return widget->inherits("QTipLabel") || (widget->windowFlags() & Qt::WindowType_Mask) == Qt::ToolTip;
- }
-
-+bool ShadowHelper::isOfficePopup(QWidget *widget) const
-+{
-+    return isMenu(widget) || widget->inherits("QTipLabel") || widget->inherits("QComboBoxPrivateContainer");
-+}
-+
- //_______________________________________________________
- bool ShadowHelper::isDockWidget(QWidget *widget) const
- {
-@@ -318,22 +351,16 @@ bool ShadowHelper::acceptWidget(QWidget *widget) const
- }
-
- //______________________________________________
--const QVector<KWindowShadowTile::Ptr> &ShadowHelper::createShadowTiles()
-+QVector<KWindowShadowTile::Ptr> ShadowHelper::createShadowTiles(const TileSet &source)
- {
--    // make sure size is valid
--    if (_tiles.isEmpty()) {
--        _tiles = {createTile(_shadowTiles.pixmap(1)),
--                  createTile(_shadowTiles.pixmap(2)),
--                  createTile(_shadowTiles.pixmap(5)),
--                  createTile(_shadowTiles.pixmap(8)),
--                  createTile(_shadowTiles.pixmap(7)),
--                  createTile(_shadowTiles.pixmap(6)),
--                  createTile(_shadowTiles.pixmap(3)),
--                  createTile(_shadowTiles.pixmap(0))};
+ 
+-    // menus
+-    if (isMenu(widget)) {
+-        return true;
 -    }
 -
--    // return relevant list of shadow tiles
--    return _tiles;
-+    return {createTile(source.pixmap(1)),
-+            createTile(source.pixmap(2)),
-+            createTile(source.pixmap(5)),
-+            createTile(source.pixmap(8)),
-+            createTile(source.pixmap(7)),
-+            createTile(source.pixmap(6)),
-+            createTile(source.pixmap(3)),
-+            createTile(source.pixmap(0))};
- }
-
- //______________________________________________
-@@ -362,13 +389,16 @@ void ShadowHelper::installShadows(QWidget *widget)
-     }
-
-     // create shadow tiles if needed
--    shadowTiles(widget);
--    if (!_shadowTiles.isValid()) {
-+    const auto source = shadowTiles(widget);
-+    if (!source.isValid()) {
-         return;
-     }
-
--    // create platform shadow tiles if needed
--    const QVector<KWindowShadowTile::Ptr> &tiles = createShadowTiles();
-+    const bool officePopup = isOfficePopup(widget);
-+    if (!officePopup && _tiles.isEmpty()) {
-+        _tiles = createShadowTiles(source);
-+    }
-+    const auto tiles = officePopup ? createShadowTiles(source) : _tiles;
-     if (tiles.count() != numTiles) {
-         return;
-     }
-@@ -407,15 +437,11 @@ void ShadowHelper::installShadows(QWidget *widget)
- //_______________________________________________________
- QMargins ShadowHelper::shadowMargins(QWidget *widget) const
- {
--    CompositeShadowParams params = lookupShadowParams(_helper->decorationConfig()->shadowSize(true));
-+    const auto params = shadowParams(widget);
-     if (params.isNone()) {
-         return QMargins();
-     }
--    qreal dpr = devicePixelRatio(widget);
--    params *= dpr;
+-    // combobox dropdown lists
+-    if (widget->inherits("QComboBoxPrivateContainer")) {
+-        return true;
+-    }
 -
--    const QSize boxSize =
--        BoxShadowRenderer::calculateMinimumBoxSize(params.shadow1.radius).expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(params.shadow2.radius));
-+    const QSize boxSize = shadowBoxSize(params, widget);
-
-     const QSize shadowSize = BoxShadowRenderer::calculateMinimumShadowTextureSize(boxSize, params.shadow1.radius, params.shadow1.offset)
-                                  .expandedTo(BoxShadowRenderer::calculateMinimumShadowTextureSize(boxSize, params.shadow2.radius, params.shadow2.offset));
-diff --git a/kstyle/breezeshadowhelper.h b/kstyle/breezeshadowhelper.h
---- a/kstyle/breezeshadowhelper.h
-+++ b/kstyle/breezeshadowhelper.h
-@@ -136,7 +136,7 @@ protected:
-     bool acceptWidget(QWidget *) const;
-
-     // create shared shadow tiles from tileset
--    const QVector<KWindowShadowTile::Ptr> &createShadowTiles();
-+    QVector<KWindowShadowTile::Ptr> createShadowTiles(const TileSet &);
-
-     // create shadow tile from pixmap
-     KWindowShadowTile::Ptr createTile(const QPixmap &);
-@@ -151,6 +151,12 @@ protected:
-     QMargins shadowMargins(QWidget *) const;
-
- private:
-+    bool isOfficePopup(QWidget *) const;
-+    CompositeShadowParams shadowParams(QWidget *) const;
-+    qreal shadowFrameRadius(QWidget *) const;
-+    QSize shadowBoxSize(const CompositeShadowParams &, QWidget *) const;
-+    TileSet renderShadowTiles(const CompositeShadowParams &, QWidget *, const QColor &, qreal strength) const;
-+
-     //* helper
-     std::shared_ptr<Helper> _helper;
-
+-    // tooltips
+-    if (isToolTip(widget) && !widget->inherits("Plasma::ToolTip")) {
+-        return true;
+-    }
+-
+     // detached widgets
+     if (isDockWidget(widget) || isToolBar(widget)) {
+         return true;
 diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 --- a/kstyle/breezestyle.cpp
 +++ b/kstyle/breezestyle.cpp
@@ -310,7 +136,7 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
      case PM_MenuVMargin:
 -        return Metrics::MenuItem_HighlightGap;
 +        return Metrics::Popup_Padding;
-
+ 
      // small icon size
      case PM_SmallIconSize: {
 @@ -670,6 +670,9 @@ int Style::pixelMetric(PixelMetric metric, const QStyleOption *option, const QWi
@@ -330,16 +156,16 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 -        return Metrics::ToolTip_FrameWidth;
 +        // QTipLabel adds one pixel itself.
 +        return Metrics::Popup_Padding - 1;
-
+ 
      case PM_FocusFrameVMargin:
      case PM_FocusFrameHMargin:
 @@ -1860,14 +1864,13 @@ bool Style::eventFilterComboBoxContainer(QWidget *widget, QEvent *event)
-
+ 
          const auto rect(widget->rect());
          const auto &palette(widget->palette());
 -        const auto background(_helper->frameBackgroundColor(palette));
 -        const auto outline(_helper->frameOutlineColor(palette));
-
+ 
          const bool hasAlpha(_helper->hasAlphaChannel(widget));
          if (hasAlpha) {
              painter.setCompositionMode(QPainter::CompositionMode_Source);
@@ -348,10 +174,10 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 +        _helper->renderMenuFrame(&painter, rect, palette.base().color(), palette.highlight().color(),
 +                                 hasAlpha, {}, Metrics::Popup_Radius, Metrics::Popup_Hairline);
      }
-
+ 
      return false;
 @@ -4494,11 +4497,8 @@ bool Style::drawFrameMenuPrimitive(const QStyleOption *option, QPainter *painter
-
+ 
      } else if (isQtQuickControl(option, widget)) {
          const auto &palette(option->palette);
 -        const auto background(_helper->frameBackgroundColor(palette));
@@ -362,18 +188,18 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 +        _helper->renderMenuFrame(painter, option->rect, palette.base().color(), palette.highlight().color(),
 +                                 true, {}, Metrics::Popup_Radius, Metrics::Popup_Hairline);
      }
-
+ 
      return true;
 @@ -5017,20 +5017,19 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
      }
-
+ 
      const auto &palette(option->palette);
 -    const bool hasAlpha(_helper->hasAlphaChannel(widget));
 +    const bool hasAlpha(_helper->hasAlphaChannel(widget) || isQtQuickControl(option, widget));
      const auto seamlessEdges = _helper->menuSeamlessEdges(widget);
-
+ 
      painter->save();
-
+ 
 -    // One step lighter than any window, so menus read without an edge or shadow.
 -    // The corner is concentric with the highlighted item inside it.
      _helper->renderMenuFrame(painter,
@@ -387,19 +213,26 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 -                             Metrics::MenuItem_HighlightGap);
 +                             Metrics::Popup_Radius,
 +                             Metrics::Popup_Hairline);
-
+ 
      painter->restore();
-
-@@ -5046,10 +5045,9 @@ bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *pai
-     }
-
+ 
+@@ -5040,17 +5039,11 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
+ //___________________________________________________________________________________
+ bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
+ {
+-    // force registration of widget
+-    if (widget && widget->window()) {
+-        _shadowHelper->registerWidget(widget->window(), true);
+-    }
+-
      const auto &palette(option->palette);
 -    const auto &background = palette.color(QPalette::ToolTipBase);
 -    const auto outline(KColorUtils::mix(palette.color(QPalette::ToolTipBase), palette.color(QPalette::ToolTipText), _helper->frameIntensityBias()));
      const bool hasAlpha(_helper->hasAlphaChannel(widget));
-
+ 
 -    _helper->renderMenuFrame(painter, option->rect, background, outline, hasAlpha);
 +    _helper->renderMenuFrame(painter, option->rect, palette.base().color(), palette.button().color(),
 +                             hasAlpha, {}, Metrics::Popup_ToolTipRadius, Metrics::Popup_Hairline);
      return true;
  }
+ 
