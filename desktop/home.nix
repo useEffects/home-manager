@@ -40,6 +40,10 @@ in
     ./spotlight.nix
   ];
 
+  programs.firefox.profiles.default.userChrome = lib.mkAfter (
+    import ./theme/firefox-tabs.nix { inherit lib palette accent; }
+  );
+
   xdg.configFile =
     lib.mapAttrs' (
       name: source: lib.nameValuePair "catppuccin-plasma/defaults/${name}" { inherit source; }
