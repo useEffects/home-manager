@@ -31,12 +31,13 @@ Row {
             }
             Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-            Rectangle {
+            PanelTab {
                 anchors.centerIn: parent
                 width: parent.width
                 height: 7
-                radius: 3.5
-                color: target.current || pointer.containsMouse || target.activeFocus ? Design.accent : Design.colors.surface2
+                highlighted: target.current || target.activeFocus
+                color: target.current ? Design.accent
+                    : pointer.containsMouse ? Design.colors.surface1 : Design.colors.surface2
             }
             MouseArea {
                 id: pointer

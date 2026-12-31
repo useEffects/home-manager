@@ -74,13 +74,19 @@ PlasmoidItem {
         Layout.minimumWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
 
-        Rectangle {
-            readonly property int reach: Math.max(root.reach, Math.min(compact.before, compact.after))
-            anchors { left: content.left; right: content.right; margins: -reach; verticalCenter: parent.verticalCenter }
-            height: Design.panel.pill
-            radius: height / 2
-            color: Design.fill
-            visible: !!root.part.name && (target.containsMouse || target.activeFocus || root.expanded)
+        // Plasma's compact applet provides a separate expanded highlight beneath our tab.
+        Binding {
+            target: compact.parent?.parent?.expandedFeedback ?? null
+            property: "visible"
+            value: false
+            when: target !== null
+        }
+
+        PanelTab {
+            anchors { left: content.left; right: content.right; margins: Design.hairline - Design.space.xs; verticalCenter: parent.verticalCenter }
+            visible: root.section !== "workspace" && content.implicitWidth > 0
+            highlighted: root.expanded || target.activeFocus || (compact.parent?.activeFocus ?? false)
+            color: highlighted || target.containsMouse ? Design.fill : Design.colors.crust
         }
         Loader {
             id: content

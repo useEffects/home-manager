@@ -1,7 +1,6 @@
-"""Draw the Plasma shell theme from the shared design tokens.
+"""Draw opaque Plasma surfaces and their borders and shadows from shared tokens.
 
-Surfaces use solid fills and a subtle dialog hairline instead of shadows. Shapes
-use KDE colour roles so one theme follows whichever Catppuccin scheme is active.
+Shapes use KDE colour roles so one theme follows the active Catppuccin scheme.
 """
 
 import json
@@ -81,6 +80,30 @@ def blank(prefix, margins=None):
     return frame(prefix, 1, paint(), margins=margins)
 
 
+def shadow(radius, spread, role, opacity):
+    """KWin paints these eight tiles outside the window, without adding content margins."""
+    result = []
+
+    def tile(name, gradient, attributes, w, h, start=0):
+        identifier = f"shade-{name}"
+        stops = "".join(
+            f'<stop offset="{offset:g}" class="ColorScheme-{role}" stop-color="currentColor" stop-opacity="{alpha:g}"/>'
+            for offset, alpha in ((start, opacity), ((1 + start) / 2, opacity / 4), (1, 0))
+        )
+        result.append(f'<defs><{gradient} id="{identifier}" gradientUnits="userSpaceOnUse" {attributes}>{stops}</{gradient}></defs>')
+        result.append(rect(0, 0, w, h, f'fill="url(#{identifier})"', f"shadow-{name}"))
+
+    for side, (x, y, w, h) in zip(SIDES, ((0, spread, 1, spread), (0, 0, spread, 1), (0, 0, 1, spread), (spread, 0, spread, 1))):
+        tile(side, "linearGradient", f'x1="{x}" y1="{y}" x2="{w - x if w > 1 else 0}" y2="{h - y if h > 1 else 0}"', w, h)
+
+    extent = radius + spread
+    for vertical in ("top", "bottom"):
+        for horizontal in ("left", "right"):
+            cx, cy = extent if horizontal == "left" else 0, extent if vertical == "top" else 0
+            tile(vertical + horizontal, "radialGradient", f'cx="{cx}" cy="{cy}" r="{extent}"', extent, extent, radius / extent)
+    return result + hints("shadow", (spread,) * 4)
+
+
 def dot(name, size, diameter, fill):
     centre = size / 2
     circle = f'<circle cx="{centre:g}" cy="{centre:g}" r="{diameter / 2:g}" {fill}/>'
@@ -104,13 +127,21 @@ def build(tokens, root):
     hover, pressed = paint("Text", tone["hover"]), paint("Text", tone["pressed"])
     ring = ("Highlight", 2)
     popup_margins = (popover["padding"],) * 4
+    popup_fill = paint("ViewBackground")
     popup_edge = ("ButtonBackground", tokens["hairline"])
+    active_edge = ("Highlight", tokens["hairline"])
+    spread = tokens["space"]["sm"]
+    dialog = frame("", popover["radius"], popup_fill, margins=popup_margins, edge=active_edge)
+    dialog += shadow(popover["radius"], spread, active_edge[0], tone["selected"])
+    # A single-line tooltip is shorter than a dialog's full corner diameter.
+    tooltip = frame("", radius["tile"], popup_fill, margins=popup_margins, edge=popup_edge)
+    tooltip += shadow(radius["tile"], spread, popup_edge[0], tone["track"])
 
     # "solid" backs menus and drop-downs; "translucent" replaces the plain files when blur is on.
     for variant in ("", "solid/", "opaque/", "translucent/"):
-        write(root, variant + "dialogs/background", frame("", popover["radius"], paint("ViewBackground"), margins=popup_margins, edge=popup_edge))
+        write(root, variant + "dialogs/background", dialog)
         write(root, variant + "widgets/background", frame("", popover["radius"], paint("ViewBackground"), margins=popup_margins))
-        write(root, variant + "widgets/tooltip", frame("", control, fill, margins=(4, 8, 4, 8)))
+        write(root, variant + "widgets/tooltip", tooltip)
         write(root, variant + "widgets/panel-background", blank("center-only"),
               frame("", 1, paint("HeaderBackground")))
 

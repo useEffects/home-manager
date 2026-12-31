@@ -19,7 +19,7 @@ Rectangle {
     signal activated()
     signal dismissed()
 
-    implicitHeight: content.implicitHeight + Design.space.md * 2 + 2
+    implicitHeight: content.implicitHeight + 2 * Design.popover.padding
     radius: Design.radius.tile
     color: hover.hovered ? Design.shade(fill, Design.colors.text, Design.tone.hover / 2) : fill
 
@@ -37,7 +37,7 @@ Rectangle {
 
     RowLayout {
         id: content
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: Design.space.md + 1; rightMargin: Design.space.lg - 2 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: Design.popover.padding }
         spacing: Design.space.md + 1
 
         Kirigami.Icon {

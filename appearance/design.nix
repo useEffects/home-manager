@@ -20,8 +20,7 @@ rec {
     lg = 12;
   };
 
-  # Material's shape scale. Nested corners are concentric: a tile follows the
-  # popover around it, and Klassy adds a menu's margin to the item inside.
+  # Material's shape scale. A tile is concentric with its surrounding popover.
   radius = {
     bar = 2;
     meter = 4;

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Window
 import org.kde.layershell as LayerShell
 import org.kde.notificationmanager as NotificationManager
@@ -7,11 +8,12 @@ import org.kde.notificationmanager as NotificationManager
 Window {
     id: toasts
     readonly property bool quiet: NotificationFocus.quiet
+    readonly property int shadowInset: Design.space.sm
     // A hidden window never lays out its cards, so their height can't decide this.
     visible: fresh.count > 0 && !NotificationFocus.reading
-    width: 292
+    width: 292 + 2 * shadowInset
     // A layer surface may never be zero pixels tall; the compositor drops the client.
-    height: Math.max(1, stack.implicitHeight)
+    height: Math.max(1, stack.implicitHeight + 2 * shadowInset)
     color: "transparent"
     transientParent: null
     flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
@@ -19,8 +21,8 @@ Window {
     LayerShell.Window.scope: "notification"
     LayerShell.Window.layer: LayerShell.Window.LayerTop
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorRight
-    LayerShell.Window.margins.top: Design.space.md + NotificationFocus.clearance
-    LayerShell.Window.margins.right: Design.space.md
+    LayerShell.Window.margins.top: Design.space.md + NotificationFocus.clearance - shadowInset
+    LayerShell.Window.margins.right: Design.space.md - shadowInset
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
 
     NotificationManager.Notifications {
@@ -48,7 +50,9 @@ Window {
 
     Column {
         id: stack
-        width: parent.width
+        x: toasts.shadowInset
+        y: toasts.shadowInset
+        width: parent.width - 2 * toasts.shadowInset
         spacing: Design.space.sm
         add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140 } }
         move: Transition { NumberAnimation { property: "y"; duration: 140; easing.type: Easing.OutCubic } }
@@ -62,11 +66,20 @@ Window {
                 now: created
                 width: stack.width
                 fill: Design.colors.base
-                radius: Design.popover.radius - Design.space.md
+                radius: Design.popover.radius
                 border.width: Design.hairline
                 border.color: Design.colors.surface0
                 Component.onCompleted: fresh.stopTimeout(row())
                 onCreatedChanged: if (life.interval > 0) life.restart()
+
+                RectangularShadow {
+                    anchors.fill: parent
+                    z: -1
+                    radius: toast.radius
+                    blur: toasts.shadowInset
+                    offset: Qt.vector2d(0, Design.hairline)
+                    color: Qt.alpha(toast.border.color, Design.tone.track)
+                }
 
                 Timer {
                     id: life

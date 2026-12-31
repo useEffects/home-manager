@@ -83,6 +83,16 @@ Item {
         onTriggered: bridge.match()
     }
 
+    PanelTab {
+        // Keep the backdrop out of KDE's GridLayout so it cannot take a tray cell.
+        parent: bridge.grid ?? bridge
+        anchors.centerIn: parent
+        width: parent.width + Design.space.xs
+        z: -1
+        visible: (bridge.grid?.count ?? 0) > 0
+        highlighted: (bridge.grid?.activeFocus ?? false) || (bridge.tray?.systemTrayState.expanded ?? false)
+    }
+
     Component {
         id: artwork
         Binding {
