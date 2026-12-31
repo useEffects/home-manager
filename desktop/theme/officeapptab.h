@@ -1,12 +1,13 @@
 #pragma once
 
+#include <QGuiApplication>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPalette>
 
 namespace OfficeAppTab
 {
-inline void paint(QPainter *painter, const QRectF &rect, const QPalette &palette, bool selected, const QColor &fill)
+inline void paint(QPainter *painter, const QRectF &rect, bool selected, const QColor &fill)
 {
     constexpr qreal width = @hairline@;
     constexpr int blur = @blur@;
@@ -18,7 +19,8 @@ inline void paint(QPainter *painter, const QRectF &rect, const QPalette &palette
         return;
     }
 
-    const QColor edge = palette.color(QPalette::Active, selected ? QPalette::Highlight : QPalette::Button);
+    // The Qt Quick desktop style can replace Button with the tab's background.
+    const QColor edge = QGuiApplication::palette().color(QPalette::Active, selected ? QPalette::Highlight : QPalette::Button);
     const qreal opacity = selected ? @selectedOpacity@ : @neutralOpacity@;
     QColor shade = selected ? edge : QColor(Qt::black);
     QPainterPath body;

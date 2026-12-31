@@ -218,7 +218,7 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 +    } else if (hovered) {
 +        fill = _helper->alphaColor(palette.color(QPalette::WindowText), 0.08);
 +    }
-+    OfficeAppTab::paint(painter, option->rect, palette, selected, fill);
++    OfficeAppTab::paint(painter, option->rect, selected, fill);
      return true;
  }
 

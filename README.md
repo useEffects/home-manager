@@ -387,11 +387,13 @@ neutral shadow; selected tabs use the palette accent for both. The styles
 cover GTK 2 `GtkNotebook` (X11/XWayland, via its pixmap engine), GTK 3 and GTK 4
 `GtkNotebook`, GTK 4 libadwaita `AdwTabBar`, Qt 6 Klassy, and Qt 5 Breeze.
 The Klassy and Breeze patches affect Qt widget tabs and Qt Quick styles that
-delegate their tabs to `QStyle`, such as `org.kde.desktop`. The standalone Qt
-Quick Breeze style (`org.kde.breeze`) and Plasma's SVG tab art are separate
-and unchanged. Browser and Electron tabs, other custom tabs and apps that
-don't load the host style and palette do not inherit these changes. System
-Settings can override the default Qt widget style.
+delegate their tabs to `QStyle`, such as `org.kde.desktop`. Qt takes the
+outline colors from the application palette even when a tab supplies its
+own fill colors. The standalone Qt Quick Breeze style (`org.kde.breeze`)
+and Plasma's SVG tab art are separate and unchanged. Browser and Electron
+tabs, other custom tabs and apps that don't load the host style and palette
+do not inherit these changes. System Settings can override the default Qt
+widget style.
 
 On the lock screen, only `LockExtras.qml` may import KDE's private modules. If
 `LockScreen.qml` fails to load, KDE shows an emergency screen that can't unlock

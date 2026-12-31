@@ -241,7 +241,7 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 +            fill = hover;
 +        }
 +    }
-+    OfficeAppTab::paint(painter, option->rect, palette, selected, fill);
++    OfficeAppTab::paint(painter, option->rect, selected, fill);
      return true;
  }
 
