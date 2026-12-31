@@ -80,6 +80,14 @@ def blank(prefix, margins=None):
     return frame(prefix, 1, paint(), margins=margins)
 
 
+def underline(prefix, fill, thickness, margins):
+    return [
+        rect(0, 0, 1, thickness if part == "bottom" else 1,
+             fill if part == "bottom" else paint(), f"{prefix}-{part}")
+        for part in ("topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright")
+    ] + hints(prefix, margins)
+
+
 def dot(name, size, diameter, fill):
     centre = size / 2
     circle = f'<circle cx="{centre:g}" cy="{centre:g}" r="{diameter / 2:g}" {fill}/>'
@@ -136,8 +144,8 @@ def build(tokens, root):
           frame("focus-background", control, fill, margins=pads), frame("toolbutton-hover", control, hover, margins=pads),
           frame("toolbutton-pressed", control, pressed, margins=pads), frame("toolbutton-focus", control, paint(), margins=pads, ring=ring),
           blank("shadow"), frame("mask-normal", control, fill))  # fmt: skip
-    write(root, "widgets/lineedit", frame("base", control, fill, margins=pads), frame("hover", control, hover, margins=pads),
-          frame("focus", control, hover, margins=pads), frame("focusframe", control, hover, margins=pads))  # fmt: skip
+    write(root, "widgets/lineedit", blank("base", pads), blank("hover", pads),
+          *(underline(state, accent, tokens["hairline"], pads) for state in ("focus", "focusframe")))
     write(root, "widgets/plasmoidheading", blank("header"), blank("footer"), hints("", (popover["padding"], 4, 4, 4)))
     write(root, "widgets/frame", blank("plain", pads), frame("raised", control, fill, margins=pads), frame("sunken", control, fill, margins=pads), blank("border"))
     write(root, "widgets/line", [rect(0, 0, 8, 1, paint(), "horizontal-line"), rect(0, 0, 1, 8, paint(), "vertical-line")])
