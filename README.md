@@ -310,6 +310,9 @@ awk '
 including reclaimable cache. On the 7.4 GiB Lenovo, 20% used is about 1,517 MiB.
 After sampling, check that KRunner still finds a known indexed filename.
 
+The panel's disk percentage matches `df /home`: it excludes unused filesystem
+reserves and rounds up, rather than counting reserved blocks as used.
+
 The Plasma Files launcher gives Dolphin's Places sidebar a GNOME Files-style
 inset. Hover uses a quiet neutral fill, while selected files keep a muted
 accent. The defaults use small icons, compact preview rows, and no floating
