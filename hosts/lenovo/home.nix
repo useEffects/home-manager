@@ -66,6 +66,9 @@ in
 
   home.packages = [
     coolingStatus
+    pkgs.opencode-desktop
+    pkgs.chatgpt
+    pkgs.codex
     # Use the profile's XDG defaults, leaving the user's KConfig files writable.
     (pkgs.writeTextDir "etc/xdg/baloofilerc" ''
       [General]
