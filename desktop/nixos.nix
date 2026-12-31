@@ -7,6 +7,7 @@
 
 let
   inherit (config.catppuccin) flavor accent sources;
+  design = import ../appearance/design.nix;
   inherit (import ../appearance/window-controls.nix) geometry variants;
   appTabs = import ./theme/tab-style.nix { inherit pkgs; };
   wallpapers = import ../wallpapers {
@@ -87,6 +88,15 @@ in
     (pkgs.klassy.overrideAttrs (old: {
       patches = (old.patches or [ ]) ++ [
         ./theme/klassy-flat.patch
+        (pkgs.replaceVars ./theme/klassy-popups.patch {
+          padding = toString design.popover.padding;
+          radius = toString design.popover.radius;
+          tooltipRadius = toString design.radius.tile;
+          hairline = toString design.hairline;
+          shadowRadius = toString design.space.sm;
+          passiveShadowOpacity = toString design.tone.track;
+          activeShadowOpacity = toString design.tone.selected;
+        })
         (pkgs.replaceVars ./theme/klassy-traffic-lights.patch {
           trafficLightDiameter = toString geometry.diameter;
           trafficLightPitch = toString geometry.pitch;
