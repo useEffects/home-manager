@@ -198,6 +198,11 @@ let
         padding: ${gtkPopupInset};
       }
 
+      tooltip.background label {
+        color: ${(colors variant).text};
+        text-shadow: none;
+      }
+
       popover.background > stack, tooltip > box {
         margin: 0;
         padding: 0;
