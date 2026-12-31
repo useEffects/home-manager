@@ -9,6 +9,18 @@
 let
   inherit (config.catppuccin) flavor accent sources;
   palette = lib.importJSON "${sources.palette}/palette.json";
+  inherit (import ../appearance/window-controls.nix) variants;
+  kittyTabColors =
+    variant:
+    let
+      colors = palette.${variant}.colors;
+    in
+    ''
+      active_tab_background ${colors.${accent}.hex}
+      active_tab_foreground ${palette.mocha.colors.crust.hex}
+      inactive_tab_background ${colors.surface0.hex}
+      inactive_tab_foreground ${colors.text.hex}
+    '';
   appearance = import ./theme {
     inherit
       lib
@@ -43,6 +55,7 @@ in
   programs.firefox.profiles.default.userChrome = lib.mkAfter (
     import ./theme/firefox-tabs.nix { inherit lib palette accent; }
   );
+  programs.kitty.settings.tab_powerline_style = lib.mkForce "round";
 
   xdg.configFile =
     lib.mapAttrs' (
@@ -69,7 +82,11 @@ in
         [Service]
         Environment=PLASMA_DEFAULT_SHELL=org.useeffects.catppuccin.desktop
       '';
-    };
+    }
+    // lib.mapAttrs' (
+      scheme: variant:
+      lib.nameValuePair "kitty/${scheme}-theme.auto.conf" { text = lib.mkAfter (kittyTabColors variant); }
+    ) (variants // { no-preference = variants.light; });
   xdg.dataFile = {
     "catppuccin-plasma/appearance".source = appearance.package;
     "catppuccin-plasma/panel".source = panel;
