@@ -7,13 +7,13 @@
 
 let
   design = import ./design.nix;
-  inherit (design.appTab) shadow radius;
+  inherit (design.appTab) radius;
   notebook = "notebook > header > tabs > tab";
-  css = selectors: stroke: shade: opacity: ''
+  # A zero-blur inset stroke leaves the tab allocation and focus outline unchanged.
+  css = selectors: stroke: ''
     ${lib.concatStringsSep ",\n" selectors} {
       border-radius: ${toString radius}px;
-      box-shadow: inset 0 0 0 ${toString design.hairline}px ${stroke},
-                  0 ${toString shadow.offset}px ${toString shadow.blur}px alpha(${shade}, ${toString opacity});
+      box-shadow: inset 0 0 0 ${toString design.hairline}px ${stroke};
     }
   '';
 in
@@ -26,7 +26,7 @@ css (
     "tabbar tab:active"
     "tabbar tab:hover:not(:selected)"
   ]
-) colors.surface0 "#000000" shadow.neutralOpacity
+) colors.surface0
 + css (
   [ "${notebook}:checked" ]
   ++ lib.optionals gtk4 [
@@ -34,4 +34,4 @@ css (
     "tabbar tab:selected"
     "tabbar tab:selected:not(:active)"
   ]
-) colors.${accent} colors.${accent} shadow.selectedOpacity
+) colors.${accent}
