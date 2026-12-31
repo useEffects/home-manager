@@ -334,9 +334,15 @@ Wi-Fi settings, and **Pair New Device** opens KDE's Bluetooth wizard.
 
 **Super+Space** opens KRunner in the center of the active screen, a third of the
 way down. Type an app, a setting, a calculation, or an indexed filename; use the
-arrow keys to select, **Enter** to open, or **Esc** to dismiss. File search uses
-Baloo's filename-only indexing by default and respects existing search settings.
-**Super** still opens the app launcher. A short swipe up with three or four
+arrow keys to select, **Enter** to open, or **Esc** to dismiss. The search field
+sits directly on the popup and results use compact icons. Type `?` for search
+help. File search uses Baloo's filename-only indexing by default and respects
+existing search settings. **Super** opens the app launcher. For a repeated
+search, it puts the last result you opened first if it still matches, ignoring
+differences in case and spacing. Those choices stay in the local launcher
+configuration.
+
+A short swipe up with three or four
 fingers, **Super+W**, or the top-left corner shows open windows;
 click a preview or its title to switch to it, or use its **×** button (or
 middle-click) to close it without leaving Overview. Swipe down to go back, or
@@ -410,8 +416,9 @@ Tooltips, notification toasts and on-screen displays use a rounded 1 px neutral
 edge. Open controls such as the launcher, clock, Quick Settings and Power
 Options use the primary accent on the popup frame, not on the icon box.
 Popups and previews are shadow-free. Popups share a 12 px content inset with
-Kitty; notification cards inside the list stay borderless. Spotlight (KRunner)
-uses its shell frame, not the application outline.
+Kitty; notification cards inside the list stay borderless. Plasma input fields
+use a focus underline rather than a nested box. Spotlight (KRunner) uses its
+shell frame, not the application outline.
 
 Overview window and workspace previews have compact corners and an inset that
 keeps the previews whole. Inactive previews use the neutral hairline; selection
