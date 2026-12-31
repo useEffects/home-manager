@@ -8,7 +8,21 @@ let
   inherit (import ../../appearance/window-controls.nix) variants;
   hairline = toString design.hairline;
 in
-lib.concatStringsSep "\n" (
+''
+  #navigator-toolbox {
+    --tab-box-shadow-selected: none;
+  }
+
+  menupopup, panel {
+    --panel-box-shadow: none;
+    --panel-box-shadow-margin: 0px;
+  }
+
+  .urlbar, #searchbar {
+    --urlbar-background-box-shadow-open: none;
+  }
+''
++ lib.concatStringsSep "\n" (
   lib.mapAttrsToList (
     scheme: variant:
     let
@@ -24,7 +38,6 @@ lib.concatStringsSep "\n" (
           --tab-border-color: ${colors.surface0.hex};
           --tab-border-color-hover: var(--tab-border-color);
           --tab-border-color-selected: ${primary};
-          box-shadow: none;
         }
       }
     ''

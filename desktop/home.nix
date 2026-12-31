@@ -53,7 +53,7 @@ in
   ];
 
   programs.firefox.profiles.default.userChrome = lib.mkAfter (
-    import ./theme/firefox-tabs.nix { inherit lib palette accent; }
+    import ./theme/firefox-chrome.nix { inherit lib palette accent; }
   );
   programs.kitty.settings.tab_powerline_style = lib.mkForce "round";
 
