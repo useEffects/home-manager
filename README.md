@@ -390,9 +390,9 @@ tooltips separately from window decorations. GTK 3 and 4 use the same inset and
 palette for menus, popovers and tooltips. Qt 5 uses Breeze with the same palette;
 GTK 2 and applications that draw their own popups keep their own geometry.
 
-Native app tabs keep their original fills and contents. In Mocha and Latte,
-inactive tabs use the same Surface 0 hairline as Quick Settings and a soft
-neutral shadow; selected tabs use the palette accent for both. The styles
+Native app tabs keep their original fills and contents without drop shadows.
+In Mocha and Latte, inactive tabs use the same Surface 0 hairline as Quick
+Settings; selected tabs use a hairline in the palette accent. The styles
 cover GTK 2 `GtkNotebook` (X11/XWayland, via its pixmap engine), GTK 3 and GTK 4
 `GtkNotebook`, GTK 4 libadwaita `AdwTabBar`, Qt 6 Klassy, and Qt 5 Breeze.
 The Klassy and Breeze patches affect Qt widget tabs and Qt Quick styles that

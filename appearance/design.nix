@@ -31,15 +31,10 @@ rec {
 
   hairline = 1;
 
-  # Standalone application tabs use a hairline and a low shadow.
+  # Standalone application tabs use a rounded hairline.
   appTab = {
     radius = radius.control;
-    shadow = {
-      blur = 2;
-      offset = 1;
-      neutralOpacity = 0.18;
-      selectedOpacity = 0.28;
-    };
+    qtInset = 3;
   };
 
   popover = {

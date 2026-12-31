@@ -3,13 +3,10 @@
 let
   design = import ../../appearance/design.nix;
   header = pkgs.replaceVars ./officeapptab.h (
-    builtins.mapAttrs (_: toString) (
-      {
-        inherit (design) hairline;
-        inherit (design.appTab) radius;
-      }
-      // design.appTab.shadow
-    )
+    builtins.mapAttrs (_: toString) {
+      inherit (design) hairline;
+      inherit (design.appTab) radius qtInset;
+    }
   );
   installHeader = "\ncp ${header} kstyle/officeapptab.h\n";
 in
