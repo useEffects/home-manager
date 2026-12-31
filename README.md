@@ -362,9 +362,9 @@ to round. Klassy rounds the titlebar, but leaves bare client corners square
 where there is no decoration to round. Minimized, maximized (including partial
 maximize), and fullscreen windows get no outline. Klassy and Lenovo's GTK
 window decorations do not draw outer shadows; apps drawing their own shadows
-into their content can still show them. The square fallback can leave a gap
-at the rounded corners of native Wayland Firefox: its visible frame spans
-several surfaces, not one contour the effect can sample safely.
+into their content can still show them. Undecorated Wayland clients with
+subsurfaces, including native Wayland Firefox, keep their own chrome without
+the synthetic outline because the effect cannot sample their composed corners.
 
 | Directory | What it draws |
 | --- | --- |

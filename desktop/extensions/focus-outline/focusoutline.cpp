@@ -54,6 +54,10 @@ private:
         }
         entry->second.setZ(-1);
         const auto update = [this, window] { updateOutline(window, m_outlines.at(window)); };
+        if (const auto *surface = window->surface(); surface && effectWindow->isWaylandClient()) {
+            // The scene's earlier listener has already updated the child items.
+            connect(surface, &SurfaceInterface::childSubSurfacesChanged, &entry->second, update);
+        }
         connect(window, &Window::closed, this, [this, window] {
             disconnect(window, nullptr, this, nullptr);
             m_outlines.erase(window);
@@ -115,6 +119,13 @@ private:
         }
 
         const bool decorated = window->isDecorated();
+        auto *cornerSource = decorated ? nullptr : windowItem->surfaceItem();
+        // The root texture does not describe the composed corners of a subsurface tree.
+        if (cornerSource && window->effectWindow()->isWaylandClient() && !cornerSource->childItems().isEmpty()) {
+            detach();
+            return;
+        }
+
         const bool active = window->isActive();
         const BorderRadius radii = decorated ? window->borderRadius() : BorderRadius{};
         const qreal limit = std::min(frame.width(), frame.height()) / 2;
@@ -123,7 +134,7 @@ private:
                                    radius(radii.bottomRight()), radius(radii.bottomLeft()));
         const qreal pixel = 1 / window->targetScale();
         outline.setOutline(BorderOutline(HAIRLINE_PIXELS * pixel, active ? m_accent : m_neutral, clipped));
-        outline.setCornerSource(decorated ? nullptr : windowItem->surfaceItem());
+        outline.setCornerSource(cornerSource);
         outline.setInnerRect(frame);
         outline.setParentItem(windowItem->windowContainer());
     }
