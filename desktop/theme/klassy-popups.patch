@@ -216,7 +216,7 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 
      painter->restore();
 
-@@ -5040,16 +5039,10 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
+@@ -5040,18 +5039,12 @@ bool Style::drawPanelMenuPrimitive(const QStyleOption *option, QPainter *painter
  //___________________________________________________________________________________
  bool Style::drawPanelTipLabelPrimitive(const QStyleOption *option, QPainter *painter, const QWidget *widget) const
  {
@@ -235,3 +235,5 @@ diff --git a/kstyle/breezestyle.cpp b/kstyle/breezestyle.cpp
 +                             hasAlpha, {}, Metrics::Popup_ToolTipRadius, Metrics::Popup_Hairline);
      return true;
  }
+
+ //___________________________________________________________________________________
