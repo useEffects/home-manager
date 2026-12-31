@@ -67,6 +67,7 @@ in
   home.packages = [
     coolingStatus
     pkgs.opencode-desktop
+    (pkgs.callPackage ./claude-desktop.nix { })
     pkgs.chatgpt
     pkgs.codex
     # Use the profile's XDG defaults, leaving the user's KConfig files writable.
