@@ -9,7 +9,10 @@ let
     separateDebugInfo = false;
     patches = (old.patches or [ ]) ++ [ ./extensions/spotlight/compact.patch ];
     buildInputs = (old.buildInputs or [ ]) ++ [ plasma-workspace ];
-    cmakeFlags = [ "-DWORKSPACE_VERSION=${plasma-workspace.version}" ];
+    cmakeFlags = [
+      "-DQT_MAJOR_VERSION=6"
+      "-DWORKSPACE_VERSION=${plasma-workspace.version}"
+    ];
     postPatch = (old.postPatch or "") + ''
       # Build just KRunner against the installed Workspace libraries and reuse Milou's delegate.
       cp ${./extensions/spotlight/CMakeLists.txt} CMakeLists.txt
