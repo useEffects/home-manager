@@ -4,7 +4,7 @@ import NM from 'gi://NM';
 
 import {AudioSpectrum, CHANNELS, FRAME_BYTES, SAMPLE_RATE} from './audio-spectrum.js';
 import {formatRate, getRate} from './download-rate.js';
-import {cpuTicks, cpuUsage, memoryUsage} from './metrics.mjs';
+import {cpuTicks, cpuUsage, diskUsage, memoryUsage} from './metrics.mjs';
 
 const decode = new TextDecoder();
 const text = path => decode.decode(GLib.file_get_contents(path)[1]).trim();
@@ -70,10 +70,10 @@ function vitals() {
         previous = current;
         const ram = read('memory counters', () => memoryUsage(text('/proc/meminfo')));
         const disk = read('disk space', () => {
-            const info = diskVolume.query_filesystem_info('filesystem::size,filesystem::free', null);
-            const size = info.get_attribute_uint64('filesystem::size');
-            const free = info.get_attribute_uint64('filesystem::free');
-            return size > 0 && free <= size ? Math.round((size - free) / size * 100) : null;
+            const info = diskVolume.query_filesystem_info('filesystem::used,filesystem::free', null);
+            if (!info.has_attribute('filesystem::used') || !info.has_attribute('filesystem::free'))
+                throw new Error('Missing disk counters');
+            return diskUsage(info.get_attribute_uint64('filesystem::used'), info.get_attribute_uint64('filesystem::free'));
         });
         const temperature = sensor ? read('CPU temperature', () => {
             const value = Number(text(sensor));

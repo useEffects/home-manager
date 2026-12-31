@@ -24,3 +24,10 @@ export function memoryUsage(meminfo) {
         throw new Error('Invalid memory counters');
     return Math.round((total - available) / total * 100);
 }
+
+export function diskUsage(used, available) {
+    if (!Number.isFinite(used) || !Number.isFinite(available) || used < 0 || available < 0 || used + available <= 0)
+        throw new Error('Invalid disk counters');
+    // Match df: blocks reserved from non-root users are neither used nor available.
+    return Math.ceil(100 * used / (used + available));
+}
