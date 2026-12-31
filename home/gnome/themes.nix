@@ -141,6 +141,11 @@ let
     ''
       @import url("file://${theme.package}/share/themes/${theme.name}/gtk-3.0/gtk.css");
 
+      ${import ../../appearance/gtk-tabs.nix {
+        inherit lib accent;
+        colors = colors variant;
+      }}
+
       window.background, window.background:backdrop,
       headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
       .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
@@ -169,6 +174,12 @@ let
     ''
       @media (prefers-color-scheme: ${scheme}) and (prefers-contrast: no-preference) {
         @import url("file://${theme.package}/share/themes/${theme.name}/gtk-4.0/gtk.css");
+
+        ${import ../../appearance/gtk-tabs.nix {
+          inherit lib accent;
+          colors = p;
+          gtk4 = true;
+        }}
 
         :root {
           --window-bg-color: ${style.frame};
@@ -326,7 +337,7 @@ in
     gtk2 = {
       theme = null;
       extraConfig = import ../../appearance/gtk2-style.nix {
-        inherit lib accent;
+        inherit lib pkgs accent;
         colors = colors flavor;
         accentForeground = (colors "mocha").crust;
       };

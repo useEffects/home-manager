@@ -1,8 +1,7 @@
 # Design tokens for the Plasma desktop. The shell theme, window frames, widgets and
 # panel all read these values, so a change here restyles every surface at once.
 #
-# The language is flat and compact: solid fills and subtle hairlines, with no
-# shadows or translucency.
+# The language is flat and compact: solid fills and subtle hairlines.
 rec {
   # Point sizes that land on whole pixels at 96 DPI: 11, 12, 13, 14, 20 and 56 px.
   text = {
@@ -32,6 +31,17 @@ rec {
   };
 
   hairline = 1;
+
+  # Standalone application tabs use a hairline and a low shadow.
+  appTab = {
+    radius = radius.control;
+    shadow = {
+      blur = 2;
+      offset = 1;
+      neutralOpacity = 0.18;
+      selectedOpacity = 0.28;
+    };
+  };
 
   popover = {
     radius = 28;
