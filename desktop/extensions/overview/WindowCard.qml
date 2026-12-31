@@ -14,7 +14,8 @@ ExpoCell {
     required property real progress
     property bool animationEnabled: false
     readonly property bool activeHidden: window.skipSwitcher
-    readonly property bool marked: hover.hovered || windowHeap.selectedIndex === index
+    readonly property bool selected: windowHeap.selectedIndex < 0 ? window.active : windowHeap.selectedIndex === index
+    readonly property bool marked: hover.hovered || selected
 
     function activateWindow() {
         KWin.Workspace.activeWindow = window;
@@ -60,16 +61,16 @@ ExpoCell {
             Drag.hotSpot: Qt.point(grip.centroid.pressPosition.x, grip.centroid.pressPosition.y)
             transformOrigin: Item.Center
 
-            Rectangle {
-                anchors { fill: parent; margins: -Design.hairline }
-                color: "transparent"
-                border.width: Design.hairline
-                border.color: card.marked ? Design.accent : Design.colors.surface2
-                visible: card.progress === 1
-            }
-            KWin.WindowThumbnail {
+            PreviewFrame {
                 anchors.fill: parent
-                wId: card.window.internalId
+                selected: card.selected
+                hovered: hover.hovered
+                progress: card.progress
+
+                KWin.WindowThumbnail {
+                    anchors.fill: parent
+                    wId: card.window.internalId
+                }
             }
             TapHandler { onTapped: card.activateWindow() }
             DragHandler {

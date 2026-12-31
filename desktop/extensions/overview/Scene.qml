@@ -75,8 +75,7 @@ FocusScope {
     }
     Rectangle {
         anchors.fill: parent
-        // Lighter than any window, so each one stands out without an edge or shadow.
-        color: Design.colors.surface0
+        color: Design.colors.mantle
         opacity: scene.progress
         TapHandler { onTapped: scene.overview.close() }
     }

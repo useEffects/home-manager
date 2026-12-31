@@ -341,14 +341,16 @@ The shared palettes, fonts and window-control tokens remain under `appearance/`.
 [`appearance/design.nix`](appearance/design.nix) holds shared sizes: text, spacing,
 corners, icons, and tones. The panel, the Plasma theme, Klassy (Qt widgets and
 window frames), and Dolphin all read it, so change values there rather than in a
-component. Surfaces are flat, with no shadows, blur, or translucency. Quick
+component. Shell surfaces are flat, opaque, and unblurred. Quick
 Settings, the launcher, and the clock/notification popup get a single outer
 hairline from the shared Plasma dialog frame. Transient notification toasts use
 the same edge, as does Spotlight (KRunner); cards inside the notification list
-stay borderless. Overview
-previews have square hairlines. KWin draws a square inset hairline on the
-focused, restored app window or dialog, whether the app or Klassy provides its
-titlebar. Inactive, maximized and fullscreen windows have no outline.
+stay borderless. Overview window and workspace previews have compact corners, a
+small shadow, and an inset that keeps the previews whole. Inactive previews use
+the same neutral hairline as the popups; selection uses the Catppuccin accent.
+KWin draws a square inset hairline on the focused, restored app window or dialog,
+whether the app or Klassy provides its titlebar. Inactive, maximized and
+fullscreen windows have no outline.
 
 | Directory | What it draws |
 | --- | --- |
