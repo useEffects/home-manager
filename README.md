@@ -62,9 +62,8 @@ Firefox sets DuckDuckGo as the regular and private search default when the
 policy first applies or its search defaults change, including in existing
 profiles. Those defaults aren't locked. The Lenovo's original Firefox registry
 and browsing data are not replaced. On Lenovo, the managed Firefox tabs use
-rounded neutral edges and shadows, with the Catppuccin accent on selected tabs.
-Kitty uses its rounded Powerline separators with the same neutral and accent
-roles; its cell-rendered tab strip does not draw separate shadows.
+rounded neutral edges, with the Catppuccin accent on selected tabs. Kitty uses
+rounded Powerline separators with the same neutral and accent colors.
 For new Firefox profiles, Home Manager preloads the
 [Catppuccin userstyles catalog](https://userstyles.catppuccin.com/) with both
 desktop palettes. Gmail and LeetCode are excluded. Existing profiles

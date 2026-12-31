@@ -24,11 +24,7 @@ lib.concatStringsSep "\n" (
           --tab-border-color: ${colors.surface0.hex};
           --tab-border-color-hover: var(--tab-border-color);
           --tab-border-color-selected: ${primary};
-          box-shadow: 0 1px 3px color-mix(in srgb, var(--tab-border-color) 75%, transparent);
-        }
-
-        #tabbrowser-tabs .tab-background:is([selected], [multiselected]) {
-          box-shadow: 0 1px 3px color-mix(in srgb, var(--tab-border-color-selected) 55%, transparent);
+          box-shadow: none;
         }
       }
     ''
