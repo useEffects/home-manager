@@ -5,6 +5,8 @@
 #include <effect/effectwindow.h>
 #include <scene/outlinedborderitem.h>
 #include <scene/windowitem.h>
+#include <wayland/layershell_v1.h>
+#include <wayland/surface.h>
 #include <window.h>
 
 #include <KColorScheme>
@@ -66,6 +68,12 @@ private:
             || m_window->isPopupWindow() || (!m_window->isNormalWindow() && !m_window->isDialog())
             || m_window->maximizeMode() != MaximizeRestore || m_window->isFullScreen()
             || effects->isScreenLocked() || effects->hasActiveFullScreenEffect()) {
+            m_outline.setParentItem(nullptr);
+            return;
+        }
+
+        // Shell surfaces such as KRunner already draw the Plasma dialog frame.
+        if (const auto *surface = m_window->surface(); surface && surface->role() == LayerSurfaceV1Interface::role()) {
             m_outline.setParentItem(nullptr);
             return;
         }
