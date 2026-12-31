@@ -407,6 +407,11 @@ launcher and editor interface palette and hides the interface theme picker.
 Document colors and formatting swatches stay unchanged, and the page-background
 toggle still works in Mocha.
 
+Lenovo's Home Manager profile also installs OpenCode Desktop, Claude Desktop,
+and ChatGPT Desktop (open Codex inside ChatGPT). The `codex` command is available
+separately. Claude uses Anthropic's official Linux beta; Home Manager updates it
+without registering an apt repository. Cowork's optional VM setup is not included.
+
 ### Desktop architecture
 
 `desktop/nixos.nix` and `desktop/home.nix` are the system and user entry points.
