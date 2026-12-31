@@ -98,7 +98,7 @@ def write(root, name, *groups):
 
 
 def build(tokens, root):
-    radius, tone, panel, popover = (tokens[key] for key in ("radius", "tone", "panel", "popover"))
+    radius, tone, popover = (tokens[key] for key in ("radius", "tone", "popover"))
     control, fill, accent = radius["control"], paint("ButtonBackground"), paint("Highlight")
     hover, pressed = paint("Text", tone["hover"]), paint("Text", tone["pressed"])
     ring = ("Highlight", 2)
@@ -118,10 +118,9 @@ def build(tokens, root):
         write(root, variant + "widgets/panel-background", blank("center-only"),
               frame("", 1, paint("HeaderBackground")))
 
-    # An open panel item is marked by a capsule centred in the bar.
-    gap = (panel["height"] - panel["pill"]) / 2
+    # Native Plasma panel items must not paint an expanded or focus capsule.
     write(root, "widgets/tabbar", *(
-        frame(f"{side}-active-tab", panel["pill"] / 2, fill, inset=(0, gap) if side in ("north", "south") else (gap, 0), margins=(4, 8, 4, 8))
+        blank(f"{side}-active-tab", margins=(4, 8, 4, 8))
         for side in ("north", "south", "east", "west")
     ))  # fmt: skip
 
