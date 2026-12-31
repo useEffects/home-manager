@@ -60,6 +60,7 @@ in
     ../../desktop/home.nix
     ./albion-online.nix
     ./legacy-home.nix
+    ./mediamtx.nix
   ];
 
   home.packages = [

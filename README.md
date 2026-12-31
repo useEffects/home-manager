@@ -229,6 +229,61 @@ and registry. The `lenovo-april-migration` package remains an alias for the
 standard Lenovo Home Manager activation. The `aprilia` account and runner
 workloads belong to the desktop, not the laptop.
 
+## Phone camera for Meet on Lenovo
+
+For a live camera, Lenovo pulls encrypted SRT from the phone and serves a
+local browser player. No `sudo`, NixOS rebuild, public IP, DNS, or port
+forwarding is needed. The relay itself needs only Wi-Fi, not internet access.
+For an already-recorded video, skip the relay: share the phone screen in Meet
+and play the video on the phone.
+
+1. As your usual Lenovo user, run `home-manager switch --flake .#lenovo --max-jobs 1 --cores 1`
+   from this checkout. Connect both devices to the same trusted Wi-Fi (not a
+   guest network that isolates clients). Allow local-network access on the
+   phone if prompted, and look up its Wi-Fi IPv4 address.
+2. Generate a passphrase locally with `openssl rand -hex 24`. In
+   [Larix Broadcaster](https://softvelum.com/larix/) or another SRT camera app
+   with Listener support, add a connection with URL `srt://PHONE_IP:8890`
+   (use the phone's Wi-Fi IP), **SRT mode: Listener** (Listen), and the
+   passphrase in the **SRT passphrase** field. Leave the stream ID empty.
+   If shown, set **SRT pbkeylen** to `16` and **Max listener connections** to `1`.
+   Select H.264 video and AAC audio. Start streaming with the phone unlocked
+   and leave the camera app in the foreground.
+3. On Lenovo, create the private environment file before putting the secret
+   in it:
+
+   ```sh
+   camera_dir="${XDG_CONFIG_HOME:-$HOME/.config}/lenovo-camera"
+   install -d -m 700 "$camera_dir"
+   touch "$camera_dir/source.env"
+   chmod 600 "$camera_dir/source.env"
+   ```
+
+   Edit `source.env` in that directory and add this one line, replacing
+   `PHONE_IP` and `PASSPHRASE` (the 48 lowercase hex characters from step 2):
+
+   ```ini
+   MTX_PATHS_CAMERA_SOURCE=srt://PHONE_IP:8890?passphrase=PASSPHRASE
+   ```
+
+   Keep this file out of Git and the Nix store. If the phone's IP changes,
+   update the app connection and this file, then restart the user service.
+4. Run `systemctl --user start lenovo-camera.service`. On Lenovo, open
+   <http://127.0.0.1:8888/camera/> in Chrome or Chromium. In Meet, choose
+   **Present now → A tab** and select the player tab. To share camera audio,
+   unmute the player and turn on tab audio.
+
+Stop the service with `systemctl --user stop lenovo-camera.service` and stop
+the phone stream when done. Nothing starts at login. For errors, use
+`journalctl --user -u lenovo-camera.service`. The relay does not record or
+transcode; HLS adds a few seconds of delay and Meet still re-encodes the tab.
+The player is accessible only on Lenovo, not on a second phone.
+
+Larix documents single-peer SRT Listen for Android and iOS without listing it
+as Premium. Its [free streaming limit](https://softvelum.com/larix/premium/)
+is 30 minutes without a watermark, then up to 30 more minutes with an overlay.
+That is an app limit, not a relay requirement.
+
 ## Office Shell on Lenovo
 
 Lenovo signs in through SDDM with catppuccin.nix's theme and opens **Office
