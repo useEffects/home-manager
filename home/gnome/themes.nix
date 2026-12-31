@@ -9,6 +9,7 @@ let
   inherit (config.catppuccin) flavor accent sources;
   palette = lib.importJSON "${sources.palette}/palette.json";
   colors = variant: lib.mapAttrs (_: color: color.hex) palette.${variant}.colors;
+  design = import ../../appearance/design.nix;
   typography = import ../../appearance/font-settings.nix;
   windowControls = import ../../appearance/window-controls.nix;
   windowStyle = windowControls.forVariant palette;
@@ -132,11 +133,29 @@ let
       ) style.buttons
     );
 
+  # In GTK the border counts separately from padding, unlike Plasma's frame inset.
+  gtkPopupInset = "${toString (design.popover.padding - design.hairline)}px";
+  gtkPopupShadow = variant: role: opacity: ''
+    box-shadow: 0 ${toString design.hairline}px ${toString design.space.sm}px alpha(${(colors variant).${role}}, ${toString opacity});
+  '';
+  gtkPopupEdge = variant: role: opacity: ''
+    border: ${toString design.hairline}px solid ${(colors variant).${role}};
+    ${gtkPopupShadow variant role opacity}
+  '';
+  gtkPopupChrome = variant: ''
+    background-color: ${(colors variant).base};
+    background-image: none;
+    transition: none;
+    ${gtkPopupEdge variant "surface0" design.tone.track}
+  '';
+
   gtk3Style =
     variant:
     let
       theme = gtkTheme variant;
       style = windowStyle variant;
+      passiveShadow = gtkPopupShadow variant "surface0" design.tone.track;
+      activeShadow = gtkPopupShadow variant accent design.tone.selected;
     in
     ''
       @import url("file://${theme.package}/share/themes/${theme.name}/gtk-3.0/gtk.css");
@@ -146,7 +165,7 @@ let
         colors = colors variant;
       }}
 
-      window.background, window.background:backdrop,
+      window.background:not(.popup), window.background:not(.popup):backdrop,
       headerbar, headerbar:backdrop, .titlebar, .titlebar:backdrop,
       .titlebar.default-decoration, .titlebar.default-decoration:backdrop {
         background-color: ${style.frame};
@@ -161,6 +180,52 @@ let
         trafficLights (
           control: "button.titlebutton.${control}:not(.suggested-action):not(.destructive-action)"
         ) (windowControls.geometry.pitch - 6) style
+      }
+
+      menu, .csd menu, popover.background, .csd popover.background,
+      popover.background:backdrop, .csd popover.background:backdrop {
+        ${gtkPopupChrome variant}
+        border-radius: ${toString design.popover.radius}px;
+        margin: 0;
+        padding: ${gtkPopupInset};
+      }
+
+      menu:not(:backdrop), .csd menu:not(:backdrop),
+      popover.background:not(:backdrop), .csd popover.background:not(:backdrop) {
+        ${gtkPopupEdge variant accent design.tone.selected}
+      }
+
+      tooltip.background, tooltip.background.csd {
+        ${gtkPopupChrome variant}
+        color: ${(colors variant).text};
+        border-radius: ${toString design.radius.tile}px;
+        margin: 0;
+        padding: ${gtkPopupInset};
+      }
+
+      popover.background > stack, tooltip > box {
+        margin: 0;
+        padding: 0;
+      }
+
+      /* GtkWindow reserves room only for its decoration node's drop shadow. */
+      menu, menu:not(:backdrop), .csd menu, .csd menu:not(:backdrop),
+      tooltip.background, tooltip.background.csd {
+        box-shadow: none;
+      }
+
+      window.popup.csd decoration {
+        border-radius: ${toString design.popover.radius}px;
+        ${passiveShadow}
+      }
+
+      window.popup.csd:not(:backdrop) decoration {
+        ${activeShadow}
+      }
+
+      tooltip.csd decoration {
+        border-radius: ${toString design.radius.tile}px;
+        ${passiveShadow}
       }
     '';
 
@@ -212,9 +277,29 @@ let
           background-image: none;
         }
 
-        headerbar, headerbar.default-decoration, .card, .boxed-list, popover > contents {
+        headerbar, headerbar.default-decoration, .card, .boxed-list {
           border-color: transparent;
           box-shadow: none;
+        }
+
+        popover > contents, popover > arrow, tooltip.background {
+          ${gtkPopupChrome variant}
+          color: ${p.text};
+        }
+
+        popover > contents {
+          border-radius: ${toString design.popover.radius}px;
+          padding: ${gtkPopupInset};
+        }
+
+        popover:not(:backdrop) > contents, popover:not(:backdrop) > arrow {
+          ${gtkPopupEdge variant accent design.tone.selected}
+        }
+
+        tooltip.background {
+          border-radius: ${toString design.radius.tile}px;
+          margin: 0;
+          padding: ${gtkPopupInset};
         }
 
         windowcontrols {
