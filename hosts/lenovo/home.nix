@@ -58,6 +58,7 @@ in
 {
   imports = [
     ../../desktop/home.nix
+    ../../home/dots/onlyoffice
     ./albion-online.nix
     ./legacy-home.nix
     ./mediamtx.nix
