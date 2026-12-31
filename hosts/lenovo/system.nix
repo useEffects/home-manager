@@ -58,10 +58,7 @@ in
   boot.kernelParams = [ "zswap.enabled=0" ];
   networking.hostName = "nixos";
 
-  environment.etc."xdg/baloofilerc".text = ''
-    [General]
-    only basic indexing=true
-  '';
+  programs.firefox.enable = lib.mkForce false;
 
   zramSwap = {
     enable = true;
