@@ -57,6 +57,22 @@ in
   );
   programs.kitty.settings.tab_powerline_style = lib.mkForce "round";
 
+  # Retain the theme's transparent resize extent, not its visible shadow.
+  gtk.gtk3.extraCss = lib.mkAfter ''
+    .csd:not(.popup):not(.maximized):not(.fullscreen) > decoration {
+      box-shadow: 0 0 36px transparent;
+    }
+
+    .csd.popup > decoration {
+      box-shadow: none;
+    }
+  '';
+  gtk.gtk4.extraCss = lib.mkAfter ''
+    .background.csd:not(.maximized):not(.fullscreen) {
+      box-shadow: 0 0 36px transparent;
+    }
+  '';
+
   xdg.configFile =
     lib.mapAttrs' (
       name: source: lib.nameValuePair "catppuccin-plasma/defaults/${name}" { inherit source; }
